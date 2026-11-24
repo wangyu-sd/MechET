@@ -112,7 +112,7 @@ def prepare(
         max_slates=64,
         max_extra_requests=20,
         max_backtracks=8,
-        temperature=0.50,
+        temperature=0.80,
         epsilon=0.15,
     )
 
@@ -141,6 +141,7 @@ def prepare(
         stepwise=stepwise,
         planning_multistep_v2=dict(
             min_stratum=2,
+            exclude_in_stock=True,
             max_optimizer_steps=int(max_steps),
             validation_steps=[32, 64, int(max_steps)],
             source_checkpoint=str(initial_checkpoint),

@@ -38,7 +38,15 @@ def population(cfg, byid):
     plan_v2 = cfg.get("planning_multistep_v2")
     if plan_v2:
         min_stratum = int(plan_v2.get("min_stratum", 2))
-        filtered = [row for row in order if int(row.get("stratum", 1)) >= min_stratum]
+        in_stock = set()
+        if plan_v2.get("exclude_in_stock"):
+            stock_path = Path(cfg["dataset"]) / "stock.txt"
+            if stock_path.exists():
+                in_stock = {s.strip() for s in stock_path.read_text().splitlines() if s.strip()}
+        filtered = [
+            row for row in order
+            if int(row.get("stratum", 1)) >= min_stratum and row.get("target", "") not in in_stock
+        ]
         if not filtered:
             raise ValueError("planning_multistep_v2 filtered all training roots")
         return ([row["task_id"] for row in filtered], val,
