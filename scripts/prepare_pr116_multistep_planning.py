@@ -127,10 +127,11 @@ def prepare(
         learning_rate=float(learning_rate),
         kl_beta=float(kl_beta),
         executor_workers_per_rank=64,
+        score_max_candidates=64,
         loss_batch_size=64,
         learner_pipeline_rounds=4,
-        actor_start_stagger_seconds=0,
-        actor_start_serialized=True,
+        actor_start_stagger_seconds=4,
+        actor_start_serialized=False,
         policy_backward_warmup=True,
         policy_backward_warmup_tokens=16,
         policy_runtime_autotune=AUTOTUNE_POLICY,
@@ -144,6 +145,14 @@ def prepare(
             validation_steps=[0, 32, 64, int(max_steps)],
             source_checkpoint=str(initial_checkpoint),
             source_round=int(state["next_round"]),
+            reuse_kernel_unit=(
+                dict(
+                    source_output=str(Path(original.get("checkpoint_continuation", {}).get("source_output", original["output_dir"]))),
+                    source_contract_sha256=str(original.get("checkpoint_continuation", {}).get("source_contract_sha256", source_sha)),
+                )
+                if gpu_name == "H20"
+                else None
+            ),
         ),
         authorization=(
             "2026-11-24 user-authorized long-horizon multistep planning RL v2: "
@@ -167,18 +176,28 @@ def prepare(
     files.update({str(deployment / name): digest for name, digest in frozen.items()})
     files[str(archive)] = cfg["entry_archive_sha256"]
     files[str(initial_checkpoint / "adapter_model.safetensors")] = init_adapter_sha
+    # Reuse already-verified deterministic PR18 calibration (kernel unit is reused via reuse_kernel_unit).
+    rv_dir = output / "runtime_validation"
+    rv_dir.mkdir(parents=True, exist_ok=True)
+    src_out = Path(original.get("checkpoint_continuation", {}).get("source_output", original["output_dir"]))
     for name in ("crn_direction_calibration.json", "crn_direction_calibration_raw.json"):
-        src_out = Path(original.get("checkpoint_continuation", {}).get("source_output", original["output_dir"]))
-        calibration = src_out / "runtime_validation" / name
-        if calibration.exists():
-            files[str(calibration)] = file_sha(calibration)
+        src_file = src_out / "runtime_validation" / name
+        if src_file.exists():
+            shutil.copyfile(src_file, rv_dir / name)
+            files[str(src_file)] = file_sha(src_file)
+    kernel_src = src_out / "runtime_validation" / "l2norm_gpu_unit.json"
+    if kernel_src.exists():
+        files[str(kernel_src)] = file_sha(kernel_src)
     cfg["files_sha256"] = files
 
     contract = submission / "contract.json"
     atomic_json(contract, cfg)
     verify_contract(contract)
     from mechet.route_native_admission import require_native_admission
-    require_native_admission(cfg, file_sha(contract))
+    from mechet.route_runtime_efficiency import require_kernel_unit
+    c_sha = file_sha(contract)
+    require_native_admission(cfg, c_sha)
+    require_kernel_unit(cfg, c_sha)
     if source_files(deployment) != sorted(cfg["code_files_sha256"]):
         raise ValueError("DEPLOYED_SOURCE_INVENTORY_CHANGED")
 
