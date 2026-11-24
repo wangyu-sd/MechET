@@ -177,6 +177,8 @@ def prepare(
     contract = submission / "contract.json"
     atomic_json(contract, cfg)
     verify_contract(contract)
+    from mechet.route_native_admission import require_native_admission
+    require_native_admission(cfg, file_sha(contract))
     if source_files(deployment) != sorted(cfg["code_files_sha256"]):
         raise ValueError("DEPLOYED_SOURCE_INVENTORY_CHANGED")
 

@@ -38,6 +38,55 @@ def require_native_admission(cfg,contract_sha,*,code=None):
     if cfg.get('acceleration',{}).get('version')!='pr111_full_acceleration_v2':return
     expected=cfg.get('native_admission',{})
     if expected.get('required') is not True:raise ValueError('NATIVE_HARDWARE_ADMISSION_REQUIRED')
+    continuation=cfg.get('checkpoint_continuation')
+    if continuation:
+        source_path=Path(continuation['source_contract'])
+        if file_sha(source_path)!=continuation['source_contract_sha256']:
+            raise ValueError('NATIVE_CONTINUATION_SOURCE_CONTRACT_CHANGED')
+        source=json.loads(source_path.read_bytes())
+        # Re-run the source contract's already-published admission checks.  GPU
+        # scheduling capacity may grow; engine/software/numeric bindings may not.
+        require_native_admission(source,continuation['source_contract_sha256'])
+        def immutable_runtime(settings):
+            return {key:value for key,value in settings.items()
+                    if key not in ('cache_root','shared_triton_cache_root','max_num_batched_tokens')}
+        match=('parent_sha256','policy_precision','gpu_name','inference_backend','world_size')
+        if (any(cfg[k]!=source[k] for k in match)
+                or cfg.get('native_admission')!=source.get('native_admission')
+                or immutable_runtime(cfg['vllm_runtime'])!=immutable_runtime(source['vllm_runtime'])
+                or cfg['vllm_runtime']['max_num_batched_tokens']<source['vllm_runtime']['max_num_batched_tokens']):
+            raise ValueError('NATIVE_CONTINUATION_IMPLEMENTATION_CHANGED')
+        return
+    if expected.get('mode')=='fresh_stage2_native_baseline':
+        from .route_joint_schedule import ACTOR_SHA
+        spec=cfg['step_budget']
+        source=Path(spec['baseline_contract'])
+        parent=json.loads(source.read_bytes())
+        def native_runtime_contract(settings):
+            if spec.get('arm')!='Adaptive-Finish':
+                return settings
+            # Writable, per-run cache storage is not a version of vLLM. Exact
+            # implementations, numeric profile and immutable manifests still
+            # bind to the real four-H20 native baseline.
+            ignored = {'cache_root','shared_triton_cache_root'}
+            if cfg.get('planning_multistep_v2'):
+                ignored.add('max_num_batched_tokens')
+            return {key:value for key,value in settings.items()
+                    if key not in ignored}
+        match=('parent_sha256','policy_precision','gpu_name','inference_backend')
+        if not cfg.get('role_partition'):
+            match+=('world_size',)
+        if (file_sha(source)!=spec['baseline_sha256'] or cfg['parent_sha256']!=ACTOR_SHA
+                or any(cfg[k]!=parent[k] for k in match)
+                or native_runtime_contract(cfg['vllm_runtime'])!=native_runtime_contract(parent['vllm_runtime'])):
+            raise ValueError('FRESH_NATIVE_BASELINE_CONDITION_CHANGED')
+        folder=Path(parent['output_dir'])
+        for rank in range(parent['world_size']):
+            receipt=json.loads((folder/f'actor_ready_rank{rank}.json').read_bytes())
+            if (receipt['actor']!=ACTOR_SHA or receipt['contract']!=spec['baseline_sha256']
+                    or receipt['rank']!=rank or 'H20' not in receipt['device']):
+                raise ValueError('FRESH_NATIVE_ACTOR_READINESS_MISMATCH')
+        return
     if expected.get('mode') == TRAIN_WITH_DRIFT_TELEMETRY:
         source = cfg.get('acceleration_continuation', {})
         bindings = {
