@@ -64,7 +64,7 @@ def verify_adaptive(cfg):
             or cfg["train_targets"] != 156723 or cfg["adaptive_population"] != 149092 or cfg["epochs"] != 1
             or (not roles and (cfg["products_per_round"]!=32 or cfg["world_size"]!=4))
             or cfg["validation_targets"] != 512
-            or cfg["gpu_name"] != "H20" or cfg["inference_backend"] != "vllm"
+            or cfg["gpu_name"] not in (("H20", "A100") if cfg.get("planning_multistep_v2") else ("H20",)) or cfg["inference_backend"] != "vllm"
             or cfg["candidates"] != 4 or any(k in cfg for k in ("refit", "joint_forward", "distill_source"))
             or any(not pins.get(schedule[k]) for k in ("roots", "valid"))
             or pins[schedule["valid"]] != VALID_SHA or not pins.get(cfg["train_finish_index"])

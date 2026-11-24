@@ -41,6 +41,9 @@ def prepare(
     max_steps=96,
     learning_rate=1e-5,
     kl_beta=0.01,
+    gpu_name="H20",
+    business_flag=None,
+    location=None,
 ):
     code_root = Path(__file__).resolve().parents[1]
     source_contract = shared(source_contract)
@@ -114,6 +117,7 @@ def prepare(
     )
 
     cfg.update(
+        gpu_name=gpu_name,
         output_dir=str(output),
         code_root=str(deployment),
         entry_archive=str(archive),
@@ -147,10 +151,19 @@ def prepare(
             "proactive K2 branching, warm-start from round-000204 on 8xH20."
         ),
     )
-    cfg["vllm_runtime"] = dict(cfg["vllm_runtime"], max_num_batched_tokens=32768)
+    vllm_updates = dict(max_num_batched_tokens=32768)
+    if gpu_name == "A100":
+        # 40GB A100: cap KV cache at 16 GiB (still >8x the observed 1.5 GiB usage)
+        vllm_updates["kv_cache_memory_bytes"] = 17179869184
+        vllm_updates["gpu_memory_utilization"] = 0.5
+        cfg["fla_kernel_profile"] = None
+        cfg["policy_backward_warmup"] = False
+    cfg["vllm_runtime"] = dict(cfg["vllm_runtime"], **vllm_updates)
     cfg["acceleration"] = dict(cfg["acceleration"], dispatch_max_prefill_tokens=32768)
     cfg["code_files_sha256"] = {name: frozen[name] for name in source_files(deployment)}
-    cfg["runtime_config_files_sha256"] = {name: frozen[name] for name in CONFIG_FILES}
+    cfg["runtime_config_files_sha256"] = (
+        {name: frozen[name] for name in CONFIG_FILES} if cfg.get("fla_kernel_profile") else {}
+    )
     files.update({str(deployment / name): digest for name, digest in frozen.items()})
     files[str(archive)] = cfg["entry_archive_sha256"]
     files[str(initial_checkpoint / "adapter_model.safetensors")] = init_adapter_sha
@@ -179,7 +192,10 @@ def prepare(
         command = command.replace(old_flag, task_flag)
     payload.update(
         task_flag=task_flag,
-        readable_name="meteor MechET PR116 Long-Horizon Multistep Planning RL v2 (8xH20)",
+        GPUName=gpu_name,
+        **({"business_flag": business_flag} if business_flag else {}),
+        **({"location": location} if location else {}),
+        readable_name=f"meteor MechET PR116 Long-Horizon Multistep Planning RL v2 (8x{gpu_name})",
         output_base_model="MechET-PR116-Multistep-Planning-V2-Qwen35-08B",
         task_description=(
             f"Long-horizon multistep planning RL v2 warm-started from round-{state['next_round']:06d}; "
@@ -224,6 +240,9 @@ if __name__ == "__main__":
     parser.add_argument("--max-steps", type=int, default=96)
     parser.add_argument("--learning-rate", type=float, default=1e-5)
     parser.add_argument("--kl-beta", type=float, default=0.01)
+    parser.add_argument("--gpu-name", choices=("H20", "A100"), default="H20")
+    parser.add_argument("--business-flag", default=None)
+    parser.add_argument("--location", default=None)
     args = parser.parse_args()
     prepare(
         args.source_contract,
@@ -236,4 +255,7 @@ if __name__ == "__main__":
         max_steps=args.max_steps,
         learning_rate=args.learning_rate,
         kl_beta=args.kl_beta,
+        gpu_name=args.gpu_name,
+        business_flag=args.business_flag,
+        location=args.location,
     )

@@ -677,7 +677,8 @@ def train(contract_path):
     roles=raw_cfg.get('role_partition')
     rank,world,local=int(os.environ['RANK']),int(os.environ['WORLD_SIZE']),int(os.environ['LOCAL_RANK'])
     if roles:
-        if world!=raw_cfg['world_size'] or torch.cuda.device_count()!=world or 'H20' not in torch.cuda.get_device_name(local):
+        expected_gpu=raw_cfg.get('gpu_name','H20')
+        if world!=raw_cfg['world_size'] or torch.cuda.device_count()!=world or expected_gpu not in torch.cuda.get_device_name(local):
             raise ValueError('ROLE_PHYSICAL_GPU_ALLOCATION_CHANGED')
         torch.cuda.set_device(local)
         dist.init_process_group('nccl',timeout=timedelta(seconds=raw_cfg['collective_timeout_seconds']))
