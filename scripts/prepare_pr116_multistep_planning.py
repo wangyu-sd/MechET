@@ -142,7 +142,7 @@ def prepare(
         planning_multistep_v2=dict(
             min_stratum=2,
             max_optimizer_steps=int(max_steps),
-            validation_steps=[0, 32, 64, int(max_steps)],
+            validation_steps=[32, 64, int(max_steps)],
             source_checkpoint=str(initial_checkpoint),
             source_round=int(state["next_round"]),
             reuse_kernel_unit=(

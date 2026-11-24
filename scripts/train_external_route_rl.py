@@ -784,13 +784,14 @@ def train(contract_path):
         if roles:
             from mechet.route_stepwise_validation import validate_stepwise
             result=validate_stepwise(validation_rows,stock,validation_protected,actor,tokenizer,cfg,root,step,actor_sha)
-            adapter=cfg['_rollout_adapter_path']
-            cfg['_rollout_adapter_path']=cfg['parent']
-            try:
-                validate_stepwise(validation_rows,stock,validation_protected,reference,tokenizer,cfg,
-                                  root,0,cfg['parent_sha256'])
-            finally:
-                cfg['_rollout_adapter_path']=adapter
+            if not plan_v2:
+                adapter=cfg['_rollout_adapter_path']
+                cfg['_rollout_adapter_path']=cfg['parent']
+                try:
+                    validate_stepwise(validation_rows,stock,validation_protected,reference,tokenizer,cfg,
+                                      root,0,cfg['parent_sha256'])
+                finally:
+                    cfg['_rollout_adapter_path']=adapter
             return result
         result=full_validation(*args)
         if step==16 and cfg.get('step_budget',{}).get('arm') in ('JR','J'):
