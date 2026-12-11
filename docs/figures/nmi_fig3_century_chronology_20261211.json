@@ -1,0 +1,247 @@
+{
+  "total_reactions_scanned": 1483,
+  "total_classified_landmark_reactions": 1051,
+  "span_years": "1850-2025 (175 years)",
+  "landmarks": [
+    {
+      "name": "Williamson Ether",
+      "year": 1850,
+      "nobel": false,
+      "desc": "C\u2013O S\u20992",
+      "count": 14,
+      "mean_2e_steps": 0.0,
+      "median_jepa": null,
+      "n_cohorts": 3,
+      "cohorts": {
+        "URSA-drugs-100": 4,
+        "URSA-expert-100": 6,
+        "PaRoutes-N5": 4
+      },
+      "examples": [
+        "ursa_drugs100:A-910",
+        "ursa_drugs100:Ebastine",
+        "ursa_drugs100:Selexipag"
+      ]
+    },
+    {
+      "name": "Schotten\u2013Baumann",
+      "year": 1883,
+      "nobel": false,
+      "desc": "Amide / Sulfon.",
+      "count": 174,
+      "mean_2e_steps": 3.8,
+      "median_jepa": null,
+      "n_cohorts": 3,
+      "cohorts": {
+        "URSA-drugs-100": 69,
+        "URSA-expert-100": 52,
+        "PaRoutes-N5": 53
+      },
+      "examples": [
+        "ursa_drugs100:A-910",
+        "ursa_drugs100:ARRY-461",
+        "ursa_drugs100:ATX968"
+      ]
+    },
+    {
+      "name": "Michael / Conjugate",
+      "year": 1887,
+      "nobel": false,
+      "desc": "1,4-Addition",
+      "count": 9,
+      "mean_2e_steps": 0.0,
+      "median_jepa": null,
+      "n_cohorts": 3,
+      "cohorts": {
+        "URSA-drugs-100": 1,
+        "URSA-expert-100": 3,
+        "PaRoutes-N5": 5
+      },
+      "examples": [
+        "ursa_drugs100:LY3154885",
+        "ursa_expert100:X404-1765-1623",
+        "ursa_expert100:X404-1769-1627"
+      ]
+    },
+    {
+      "name": "Fischer / Acylation",
+      "year": 1895,
+      "nobel": false,
+      "desc": "Ester / Carbam.",
+      "count": 16,
+      "mean_2e_steps": 2.5,
+      "median_jepa": null,
+      "n_cohorts": 3,
+      "cohorts": {
+        "URSA-drugs-100": 3,
+        "URSA-expert-100": 9,
+        "PaRoutes-N5": 4
+      },
+      "examples": [
+        "ursa_drugs100:BMS-986278",
+        "ursa_drugs100:NT-0796",
+        "ursa_drugs100:Sofpironium bromide"
+      ]
+    },
+    {
+      "name": "Grignard / Organomet.",
+      "year": 1900,
+      "nobel": true,
+      "desc": "C\u2013C Addition (Nobel '12)",
+      "count": 35,
+      "mean_2e_steps": 0.0,
+      "median_jepa": null,
+      "n_cohorts": 3,
+      "cohorts": {
+        "URSA-drugs-100": 9,
+        "URSA-expert-100": 16,
+        "PaRoutes-N5": 10
+      },
+      "examples": [
+        "ursa_drugs100:Compound 17-1",
+        "ursa_drugs100:Compound 23",
+        "ursa_drugs100:GFB-12811"
+      ]
+    },
+    {
+      "name": "Diels\u2013Alder / Cycliz.",
+      "year": 1928,
+      "nobel": true,
+      "desc": "Ring Construction (Nobel '50)",
+      "count": 98,
+      "mean_2e_steps": 0.0,
+      "median_jepa": null,
+      "n_cohorts": 3,
+      "cohorts": {
+        "URSA-drugs-100": 34,
+        "URSA-expert-100": 34,
+        "PaRoutes-N5": 30
+      },
+      "examples": [
+        "ursa_drugs100:A-910",
+        "ursa_drugs100:AZD0095",
+        "ursa_drugs100:Apalutamide"
+      ]
+    },
+    {
+      "name": "Wittig / HWE",
+      "year": 1954,
+      "nobel": true,
+      "desc": "C=C Olefination (Nobel '79)",
+      "count": 15,
+      "mean_2e_steps": 2.0,
+      "median_jepa": null,
+      "n_cohorts": 3,
+      "cohorts": {
+        "URSA-drugs-100": 3,
+        "URSA-expert-100": 7,
+        "PaRoutes-N5": 5
+      },
+      "examples": [
+        "ursa_drugs100:LY3154885",
+        "ursa_drugs100:RP-6306",
+        "ursa_drugs100:RP-6306"
+      ]
+    },
+    {
+      "name": "Mitsunobu / S\u20992 C\u2013N",
+      "year": 1967,
+      "nobel": false,
+      "desc": "Stereoinv. / N-Alk.",
+      "count": 250,
+      "mean_2e_steps": 2.22,
+      "median_jepa": null,
+      "n_cohorts": 3,
+      "cohorts": {
+        "URSA-drugs-100": 72,
+        "URSA-expert-100": 113,
+        "PaRoutes-N5": 65
+      },
+      "examples": [
+        "ursa_drugs100:(R)-Crizotinib",
+        "ursa_drugs100:A-910",
+        "ursa_drugs100:A-910"
+      ]
+    },
+    {
+      "name": "Reductive Amination",
+      "year": 1971,
+      "nobel": false,
+      "desc": "C\u2013N Imine Red.",
+      "count": 119,
+      "mean_2e_steps": 2.0,
+      "median_jepa": null,
+      "n_cohorts": 3,
+      "cohorts": {
+        "URSA-drugs-100": 28,
+        "URSA-expert-100": 67,
+        "PaRoutes-N5": 24
+      },
+      "examples": [
+        "ursa_drugs100:A-910",
+        "ursa_drugs100:AZD0095",
+        "ursa_drugs100:BAY-7081"
+      ]
+    },
+    {
+      "name": "Suzuki / Cross-Coupl.",
+      "year": 1979,
+      "nobel": true,
+      "desc": "sp\u00b2\u2013sp\u00b2 C\u2013C (Nobel '10)",
+      "count": 93,
+      "mean_2e_steps": 6.33,
+      "median_jepa": null,
+      "n_cohorts": 3,
+      "cohorts": {
+        "URSA-drugs-100": 29,
+        "URSA-expert-100": 46,
+        "PaRoutes-N5": 18
+      },
+      "examples": [
+        "ursa_drugs100:(R)-Crizotinib",
+        "ursa_drugs100:A-910",
+        "ursa_drugs100:A-910"
+      ]
+    },
+    {
+      "name": "Weinreb / Acyl C\u2013C",
+      "year": 1981,
+      "nobel": false,
+      "desc": "Ketone / Aldol",
+      "count": 25,
+      "mean_2e_steps": 7.0,
+      "median_jepa": null,
+      "n_cohorts": 3,
+      "cohorts": {
+        "URSA-drugs-100": 7,
+        "URSA-expert-100": 7,
+        "PaRoutes-N5": 11
+      },
+      "examples": [
+        "ursa_drugs100:Boceprevir",
+        "ursa_drugs100:IDOR-1117-2520",
+        "ursa_drugs100:JNJ-1802"
+      ]
+    },
+    {
+      "name": "Buchwald\u2013Hartwig/S\u2099Ar",
+      "year": 1994,
+      "nobel": false,
+      "desc": "Aryl C\u2013N / C\u2013O",
+      "count": 203,
+      "mean_2e_steps": 2.96,
+      "median_jepa": null,
+      "n_cohorts": 3,
+      "cohorts": {
+        "URSA-drugs-100": 59,
+        "URSA-expert-100": 94,
+        "PaRoutes-N5": 50
+      },
+      "examples": [
+        "ursa_drugs100:12126065",
+        "ursa_drugs100:ARRY-461",
+        "ursa_drugs100:ARRY-461"
+      ]
+    }
+  ]
+}
