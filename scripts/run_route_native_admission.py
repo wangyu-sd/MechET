@@ -13,7 +13,7 @@ def main(contract):
     cfg=json.loads(contract.read_text())
     if cfg.get('acceleration',{}).get('version')!='pr111_full_acceleration_v2':return
     expected=cfg['native_admission']
-    if expected.get('mode') == TRAIN_WITH_DRIFT_TELEMETRY:
+    if expected.get('mode') in (TRAIN_WITH_DRIFT_TELEMETRY,'fresh_stage2_native_baseline'):
         require_native_admission(cfg, file_sha(contract))
         print(json.dumps({'event': 'native-training-with-drift-telemetry'}), flush=True)
         return

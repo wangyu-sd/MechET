@@ -210,11 +210,15 @@ def tokenize_shard(
                 require_tool_decision=require_tool_decision,
                 allow_upstream_endpoint_fallback=allow_fallback,
             )
-            if encoding_protocol == "qwen35_tool_span_v1":
-                from mechet.qwen35_protocol import encode_tool_decision
+            if encoding_protocol in ("qwen35_tool_span_v1", "qwen3_tool_span_v1"):
+                if encoding_protocol == "qwen3_tool_span_v1":
+                    from mechet.qwen3_protocol import encode_tool_decision
+                else:
+                    from mechet.qwen35_protocol import encode_tool_decision
                 encoded, audit = encode_tool_decision(tokenizer, row, max_length=max_length)
                 if audit["exceeds_max_length"]:
-                    raise ValueError(f"QWEN35_STATE_TRUNCATION_FORBIDDEN:{row['id']}:{audit['raw_length']}")
+                    family = 'QWEN3' if encoding_protocol == 'qwen3_tool_span_v1' else 'QWEN35'
+                    raise ValueError(f"{family}_STATE_TRUNCATION_FORBIDDEN:{row['id']}:{audit['raw_length']}")
                 windows = [encoded]
             elif encoding_protocol == "legacy_chatml_v1":
                 encoded, audit = encode_assistant_only_conversation(

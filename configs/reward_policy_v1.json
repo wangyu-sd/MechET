@@ -1,0 +1,686 @@
+{
+  "version": "1.1",
+  "owner": "E-Critic Self-Evolving Agent",
+  "description": "Hot-reloaded declarative RL reward shaping policy co-evolved live by E-Critic Agent from zero-leakage RL telemetry.",
+  "anti_nibble": {
+    "enabled": true,
+    "min_parent_heavy_atoms": 12,
+    "max_child_ratio_thresh": 0.85,
+    "penalty": 0.16
+  },
+  "core_split": {
+    "enabled": true,
+    "min_parent_heavy_atoms": 14,
+    "min_two_children_heavy_atoms": 5,
+    "max_child_ratio_thresh": 0.72,
+    "bonus": 0.22
+  },
+  "naked_reagent_blacklist": {
+    "enabled": true,
+    "smiles": [
+      "[OH-]",
+      "BrCBr"
+    ],
+    "penalty": 0.22
+  },
+  "route_conciseness": {
+    "enabled": true,
+    "soft_max_rxns": 4,
+    "extra_step_penalty": 0.05
+  },
+  "baran_ideality": {
+    "enabled": true,
+    "weight": 0.16,
+    "pg_free_bonus": 0.04
+  },
+  "chemo_penalty_scale": 0.15,
+  "bounds": {
+    "anti_nibble_penalty": [
+      0.08,
+      0.24
+    ],
+    "core_split_bonus": [
+      0.06,
+      0.22
+    ],
+    "extra_step_penalty": [
+      0.02,
+      0.08
+    ],
+    "baran_ideality_weight": [
+      0.05,
+      0.16
+    ],
+    "pg_free_bonus": [
+      0.02,
+      0.08
+    ],
+    "chemo_penalty_scale": [
+      0.35,
+      0.7
+    ]
+  },
+  "history": [
+    {
+      "step": 0,
+      "rationale": "Initial baseline RL reward shaping weights (migrated Baran ideality, PG-free bonus, and chemo_penalty_scale into live hot-reloaded policy).",
+      "weights": {
+        "anti_nibble_penalty": 0.14,
+        "core_split_bonus": 0.1,
+        "extra_step_penalty": 0.04,
+        "baran_ideality_weight": 0.08,
+        "pg_free_bonus": 0.04,
+        "chemo_penalty_scale": 0.5
+      }
+    },
+    {
+      "step": 1,
+      "rl_round": 62,
+      "total_nodes": 18,
+      "telemetry": {
+        "mean_closed_pct": 10.55,
+        "conv_ratio": 0.247,
+        "mean_lls": 1.97,
+        "mean_chemo_pen": 0.234
+      },
+      "weights": {
+        "anti_nibble_penalty": 0.14,
+        "core_split_bonus": 0.108,
+        "extra_step_penalty": 0.04,
+        "baran_ideality_weight": 0.085,
+        "pg_free_bonus": 0.04,
+        "chemo_penalty_scale": 0.5
+      }
+    },
+    {
+      "step": 2,
+      "rl_round": 62,
+      "total_nodes": 22,
+      "telemetry": {
+        "mean_closed_pct": 10.55,
+        "conv_ratio": 0.247,
+        "mean_lls": 1.97,
+        "mean_chemo_pen": 0.234
+      },
+      "weights": {
+        "anti_nibble_penalty": 0.14,
+        "core_split_bonus": 0.115,
+        "extra_step_penalty": 0.04,
+        "baran_ideality_weight": 0.09,
+        "pg_free_bonus": 0.04,
+        "chemo_penalty_scale": 0.5
+      }
+    },
+    {
+      "step": 3,
+      "rl_round": 63,
+      "total_nodes": 22,
+      "telemetry": {
+        "mean_closed_pct": 10.81,
+        "conv_ratio": 0.241,
+        "mean_lls": 2.39,
+        "mean_chemo_pen": 0.238
+      },
+      "weights": {
+        "anti_nibble_penalty": 0.14,
+        "core_split_bonus": 0.122,
+        "extra_step_penalty": 0.04,
+        "baran_ideality_weight": 0.095,
+        "pg_free_bonus": 0.04,
+        "chemo_penalty_scale": 0.5
+      }
+    },
+    {
+      "step": 4,
+      "rl_round": 64,
+      "total_nodes": 22,
+      "telemetry": {
+        "mean_closed_pct": 12.5,
+        "conv_ratio": 0.208,
+        "mean_lls": 2.62,
+        "mean_chemo_pen": 0.262
+      },
+      "weights": {
+        "anti_nibble_penalty": 0.14,
+        "core_split_bonus": 0.13,
+        "extra_step_penalty": 0.04,
+        "baran_ideality_weight": 0.1,
+        "pg_free_bonus": 0.04,
+        "chemo_penalty_scale": 0.5
+      }
+    },
+    {
+      "step": 5,
+      "rl_round": 1,
+      "total_nodes": 22,
+      "telemetry": {
+        "mean_closed_pct": 17.19,
+        "conv_ratio": 0.091,
+        "mean_lls": 1.68,
+        "mean_chemo_pen": 0.317
+      },
+      "weights": {
+        "anti_nibble_penalty": 0.14,
+        "core_split_bonus": 0.138,
+        "extra_step_penalty": 0.04,
+        "baran_ideality_weight": 0.105,
+        "pg_free_bonus": 0.04,
+        "chemo_penalty_scale": 0.5
+      }
+    },
+    {
+      "step": 6,
+      "rl_round": 2,
+      "total_nodes": 22,
+      "telemetry": {
+        "mean_closed_pct": 17.97,
+        "conv_ratio": 0.087,
+        "mean_lls": 1.69,
+        "mean_chemo_pen": 0.239
+      },
+      "weights": {
+        "anti_nibble_penalty": 0.14,
+        "core_split_bonus": 0.146,
+        "extra_step_penalty": 0.04,
+        "baran_ideality_weight": 0.11,
+        "pg_free_bonus": 0.04,
+        "chemo_penalty_scale": 0.5
+      }
+    },
+    {
+      "step": 7,
+      "rl_round": 3,
+      "total_nodes": 22,
+      "telemetry": {
+        "mean_closed_pct": 16.41,
+        "conv_ratio": 0.095,
+        "mean_lls": 2.35,
+        "mean_chemo_pen": 0.267
+      },
+      "weights": {
+        "anti_nibble_penalty": 0.14,
+        "core_split_bonus": 0.153,
+        "extra_step_penalty": 0.04,
+        "baran_ideality_weight": 0.115,
+        "pg_free_bonus": 0.04,
+        "chemo_penalty_scale": 0.5
+      }
+    },
+    {
+      "step": 8,
+      "rl_round": 4,
+      "total_nodes": 22,
+      "telemetry": {
+        "mean_closed_pct": 18.36,
+        "conv_ratio": 0.096,
+        "mean_lls": 2.57,
+        "mean_chemo_pen": 0.322
+      },
+      "weights": {
+        "anti_nibble_penalty": 0.14,
+        "core_split_bonus": 0.16,
+        "extra_step_penalty": 0.04,
+        "baran_ideality_weight": 0.12,
+        "pg_free_bonus": 0.04,
+        "chemo_penalty_scale": 0.5
+      }
+    },
+    {
+      "step": 9,
+      "rl_round": 5,
+      "total_nodes": 22,
+      "telemetry": {
+        "mean_closed_pct": 20.0,
+        "conv_ratio": 0.086,
+        "mean_lls": 2.55,
+        "mean_chemo_pen": 0.334
+      },
+      "weights": {
+        "anti_nibble_penalty": 0.14,
+        "core_split_bonus": 0.167,
+        "extra_step_penalty": 0.04,
+        "baran_ideality_weight": 0.125,
+        "pg_free_bonus": 0.04,
+        "chemo_penalty_scale": 0.5
+      }
+    },
+    {
+      "step": 10,
+      "rl_round": 6,
+      "total_nodes": 22,
+      "telemetry": {
+        "mean_closed_pct": 17.32,
+        "conv_ratio": 0.09,
+        "mean_lls": 2.53,
+        "mean_chemo_pen": 0.335
+      },
+      "weights": {
+        "anti_nibble_penalty": 0.14,
+        "core_split_bonus": 0.174,
+        "extra_step_penalty": 0.04,
+        "baran_ideality_weight": 0.13,
+        "pg_free_bonus": 0.04,
+        "chemo_penalty_scale": 0.5
+      }
+    },
+    {
+      "step": 11,
+      "rl_round": 7,
+      "total_nodes": 22,
+      "telemetry": {
+        "mean_closed_pct": 16.8,
+        "conv_ratio": 0.116,
+        "mean_lls": 2.9,
+        "mean_chemo_pen": 0.356
+      },
+      "weights": {
+        "anti_nibble_penalty": 0.14,
+        "core_split_bonus": 0.181,
+        "extra_step_penalty": 0.04,
+        "baran_ideality_weight": 0.135,
+        "pg_free_bonus": 0.04,
+        "chemo_penalty_scale": 0.5
+      }
+    },
+    {
+      "step": 12,
+      "rl_round": 8,
+      "total_nodes": 22,
+      "telemetry": {
+        "mean_closed_pct": 14.58,
+        "conv_ratio": 0.143,
+        "mean_lls": 3.16,
+        "mean_chemo_pen": 0.419
+      },
+      "weights": {
+        "anti_nibble_penalty": 0.145,
+        "core_split_bonus": 0.189,
+        "extra_step_penalty": 0.042,
+        "baran_ideality_weight": 0.14,
+        "pg_free_bonus": 0.04,
+        "chemo_penalty_scale": 0.54
+      }
+    },
+    {
+      "step": 13,
+      "rl_round": 9,
+      "total_nodes": 22,
+      "telemetry": {
+        "mean_closed_pct": 16.02,
+        "conv_ratio": 0.146,
+        "mean_lls": 2.81,
+        "mean_chemo_pen": 0.393
+      },
+      "weights": {
+        "anti_nibble_penalty": 0.145,
+        "core_split_bonus": 0.197,
+        "extra_step_penalty": 0.042,
+        "baran_ideality_weight": 0.145,
+        "pg_free_bonus": 0.04,
+        "chemo_penalty_scale": 0.56
+      }
+    },
+    {
+      "step": 14,
+      "rl_round": 10,
+      "total_nodes": 23,
+      "telemetry": {
+        "mean_closed_pct": 13.8,
+        "conv_ratio": 0.16,
+        "mean_lls": 2.64,
+        "mean_chemo_pen": 0.376
+      },
+      "weights": {
+        "anti_nibble_penalty": 0.145,
+        "core_split_bonus": 0.205,
+        "extra_step_penalty": 0.042,
+        "baran_ideality_weight": 0.15,
+        "pg_free_bonus": 0.04,
+        "chemo_penalty_scale": 0.57
+      }
+    },
+    {
+      "step": 15,
+      "rl_round": 11,
+      "total_nodes": 23,
+      "telemetry": {
+        "mean_closed_pct": 10.29,
+        "conv_ratio": 0.19,
+        "mean_lls": 2.63,
+        "mean_chemo_pen": 0.374
+      },
+      "weights": {
+        "anti_nibble_penalty": 0.145,
+        "core_split_bonus": 0.212,
+        "extra_step_penalty": 0.042,
+        "baran_ideality_weight": 0.155,
+        "pg_free_bonus": 0.04,
+        "chemo_penalty_scale": 0.575
+      }
+    },
+    {
+      "step": 16,
+      "rl_round": 12,
+      "total_nodes": 24,
+      "telemetry": {
+        "mean_closed_pct": 11.72,
+        "conv_ratio": 0.156,
+        "mean_lls": 2.56,
+        "mean_chemo_pen": 0.372
+      },
+      "weights": {
+        "anti_nibble_penalty": 0.145,
+        "core_split_bonus": 0.219,
+        "extra_step_penalty": 0.042,
+        "baran_ideality_weight": 0.16,
+        "pg_free_bonus": 0.04,
+        "chemo_penalty_scale": 0.577
+      }
+    },
+    {
+      "step": 17,
+      "rl_round": 13,
+      "total_nodes": 24,
+      "telemetry": {
+        "mean_closed_pct": 11.07,
+        "conv_ratio": 0.106,
+        "mean_lls": 2.32,
+        "mean_chemo_pen": 0.351
+      },
+      "weights": {
+        "anti_nibble_penalty": 0.145,
+        "core_split_bonus": 0.22,
+        "extra_step_penalty": 0.042,
+        "baran_ideality_weight": 0.16,
+        "pg_free_bonus": 0.04,
+        "chemo_penalty_scale": 0.538
+      }
+    },
+    {
+      "step": 18,
+      "rl_round": 14,
+      "total_nodes": 24,
+      "telemetry": {
+        "mean_closed_pct": 14.06,
+        "conv_ratio": 0.12,
+        "mean_lls": 2.17,
+        "mean_chemo_pen": 0.35
+      },
+      "weights": {
+        "anti_nibble_penalty": 0.145,
+        "core_split_bonus": 0.22,
+        "extra_step_penalty": 0.042,
+        "baran_ideality_weight": 0.16,
+        "pg_free_bonus": 0.04,
+        "chemo_penalty_scale": 0.519
+      }
+    },
+    {
+      "step": 19,
+      "rl_round": 15,
+      "total_nodes": 24,
+      "telemetry": {
+        "mean_closed_pct": 11.59,
+        "conv_ratio": 0.157,
+        "mean_lls": 2.56,
+        "mean_chemo_pen": 0.428
+      },
+      "weights": {
+        "anti_nibble_penalty": 0.145,
+        "core_split_bonus": 0.22,
+        "extra_step_penalty": 0.042,
+        "baran_ideality_weight": 0.16,
+        "pg_free_bonus": 0.04,
+        "chemo_penalty_scale": 0.549
+      }
+    },
+    {
+      "step": 20,
+      "rl_round": 16,
+      "total_nodes": 24,
+      "telemetry": {
+        "mean_closed_pct": 11.2,
+        "conv_ratio": 0.14,
+        "mean_lls": 2.83,
+        "mean_chemo_pen": 0.424
+      },
+      "weights": {
+        "anti_nibble_penalty": 0.145,
+        "core_split_bonus": 0.22,
+        "extra_step_penalty": 0.042,
+        "baran_ideality_weight": 0.16,
+        "pg_free_bonus": 0.04,
+        "chemo_penalty_scale": 0.565
+      }
+    },
+    {
+      "step": 21,
+      "rl_round": 17,
+      "total_nodes": 24,
+      "telemetry": {
+        "mean_closed_pct": 11.2,
+        "conv_ratio": 0.198,
+        "mean_lls": 2.9,
+        "mean_chemo_pen": 0.429
+      },
+      "weights": {
+        "anti_nibble_penalty": 0.145,
+        "core_split_bonus": 0.22,
+        "extra_step_penalty": 0.042,
+        "baran_ideality_weight": 0.16,
+        "pg_free_bonus": 0.04,
+        "chemo_penalty_scale": 0.573
+      }
+    },
+    {
+      "step": 22,
+      "rl_round": 18,
+      "total_nodes": 24,
+      "telemetry": {
+        "mean_closed_pct": 9.51,
+        "conv_ratio": 0.233,
+        "mean_lls": 3.24,
+        "mean_chemo_pen": 0.482
+      },
+      "weights": {
+        "anti_nibble_penalty": 0.15,
+        "core_split_bonus": 0.22,
+        "extra_step_penalty": 0.044,
+        "baran_ideality_weight": 0.16,
+        "pg_free_bonus": 0.04,
+        "chemo_penalty_scale": 0.577
+      }
+    },
+    {
+      "step": 23,
+      "rl_round": 19,
+      "total_nodes": 24,
+      "telemetry": {
+        "mean_closed_pct": 8.98,
+        "conv_ratio": 0.246,
+        "mean_lls": 3.37,
+        "mean_chemo_pen": 0.526
+      },
+      "weights": {
+        "anti_nibble_penalty": 0.155,
+        "core_split_bonus": 0.22,
+        "extra_step_penalty": 0.046,
+        "baran_ideality_weight": 0.16,
+        "pg_free_bonus": 0.04,
+        "chemo_penalty_scale": 0.579
+      }
+    },
+    {
+      "step": 24,
+      "rl_round": 20,
+      "total_nodes": 24,
+      "telemetry": {
+        "mean_closed_pct": 5.21,
+        "conv_ratio": 0.25,
+        "mean_lls": 3.63,
+        "mean_chemo_pen": 0.547
+      },
+      "weights": {
+        "anti_nibble_penalty": 0.16,
+        "core_split_bonus": 0.22,
+        "extra_step_penalty": 0.049,
+        "baran_ideality_weight": 0.16,
+        "pg_free_bonus": 0.04,
+        "chemo_penalty_scale": 0.556
+      }
+    },
+    {
+      "step": 25,
+      "rl_round": 21,
+      "total_nodes": 24,
+      "telemetry": {
+        "mean_closed_pct": 5.21,
+        "conv_ratio": 0.125,
+        "mean_lls": 3.52,
+        "mean_chemo_pen": 0.476
+      },
+      "weights": {
+        "anti_nibble_penalty": 0.165,
+        "core_split_bonus": 0.22,
+        "extra_step_penalty": 0.052,
+        "baran_ideality_weight": 0.16,
+        "pg_free_bonus": 0.04,
+        "chemo_penalty_scale": 0.545
+      }
+    },
+    {
+      "step": 26,
+      "rl_round": 22,
+      "total_nodes": 25,
+      "telemetry": {
+        "mean_closed_pct": 4.56,
+        "conv_ratio": 0.171,
+        "mean_lls": 3.38,
+        "mean_chemo_pen": 0.523
+      },
+      "weights": {
+        "anti_nibble_penalty": 0.17,
+        "core_split_bonus": 0.22,
+        "extra_step_penalty": 0.054,
+        "baran_ideality_weight": 0.16,
+        "pg_free_bonus": 0.04,
+        "chemo_penalty_scale": 0.539
+      }
+    },
+    {
+      "step": 27,
+      "rl_round": 23,
+      "total_nodes": 26,
+      "telemetry": {
+        "mean_closed_pct": 4.82,
+        "conv_ratio": 0.027,
+        "mean_lls": 3.35,
+        "mean_chemo_pen": 0.511
+      },
+      "weights": {
+        "anti_nibble_penalty": 0.175,
+        "core_split_bonus": 0.22,
+        "extra_step_penalty": 0.056,
+        "baran_ideality_weight": 0.16,
+        "pg_free_bonus": 0.04,
+        "chemo_penalty_scale": 0.536
+      }
+    },
+    {
+      "step": 28,
+      "rl_round": 24,
+      "total_nodes": 27,
+      "telemetry": {
+        "mean_closed_pct": 5.47,
+        "conv_ratio": 0.024,
+        "mean_lls": 3.04,
+        "mean_chemo_pen": 0.441
+      },
+      "weights": {
+        "anti_nibble_penalty": 0.17,
+        "core_split_bonus": 0.22,
+        "extra_step_penalty": 0.054,
+        "baran_ideality_weight": 0.16,
+        "pg_free_bonus": 0.04,
+        "chemo_penalty_scale": 0.535
+      }
+    },
+    {
+      "step": 29,
+      "rl_round": 25,
+      "total_nodes": 27,
+      "telemetry": {
+        "mean_closed_pct": 5.99,
+        "conv_ratio": 0.304,
+        "mean_lls": 3.0,
+        "mean_chemo_pen": 0.441
+      },
+      "weights": {
+        "anti_nibble_penalty": 0.165,
+        "core_split_bonus": 0.22,
+        "extra_step_penalty": 0.052,
+        "baran_ideality_weight": 0.16,
+        "pg_free_bonus": 0.04,
+        "chemo_penalty_scale": 0.534
+      }
+    },
+    {
+      "step": 30,
+      "rl_round": 26,
+      "total_nodes": 29,
+      "telemetry": {
+        "mean_closed_pct": 6.51,
+        "conv_ratio": 0.28,
+        "mean_lls": 2.73,
+        "mean_chemo_pen": 0.352
+      },
+      "weights": {
+        "anti_nibble_penalty": 0.16,
+        "core_split_bonus": 0.22,
+        "extra_step_penalty": 0.05,
+        "baran_ideality_weight": 0.16,
+        "pg_free_bonus": 0.04,
+        "chemo_penalty_scale": 0.497
+      }
+    },
+    {
+      "step": 31,
+      "rl_round": 27,
+      "total_nodes": 30,
+      "telemetry": {
+        "mean_closed_pct": 8.99,
+        "conv_ratio": 0.217,
+        "mean_lls": 2.52,
+        "mean_chemo_pen": 0.354
+      },
+      "weights": {
+        "anti_nibble_penalty": 0.16,
+        "core_split_bonus": 0.22,
+        "extra_step_penalty": 0.05,
+        "baran_ideality_weight": 0.16,
+        "pg_free_bonus": 0.04,
+        "chemo_penalty_scale": 0.498
+      }
+    },
+    {
+      "step": 32,
+      "rl_round": 28,
+      "total_nodes": 31,
+      "telemetry": {
+        "mean_closed_pct": 10.03,
+        "conv_ratio": 0.195,
+        "mean_lls": 2.33,
+        "mean_chemo_pen": 0.334
+      },
+      "weights": {
+        "anti_nibble_penalty": 0.16,
+        "core_split_bonus": 0.22,
+        "extra_step_penalty": 0.05,
+        "baran_ideality_weight": 0.16,
+        "pg_free_bonus": 0.04,
+        "chemo_penalty_scale": 0.499
+      }
+    }
+  ],
+  "updated_at": "2026-12-08T05:09:16.742530+00:00"
+}

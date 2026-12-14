@@ -26,6 +26,7 @@ def export_search_states(groups, *, actual_actor_sha, training_task_ids, behavio
     their original continuation outcome, never a descendant's improved suffix.
     Any resource-censored actual draw masks all candidates at its matched node.
     """
+    from .route_acceleration import SKIPPED, skipped_reward
     from .route_process_reward import process_sequences
     from .route_refit import decision_identity, grounded_action_key
     from .route_refit_runtime import validate_refit
@@ -42,7 +43,7 @@ def export_search_states(groups, *, actual_actor_sha, training_task_ids, behavio
     if not allowed or any(not isinstance(t,str) or not t for t in allowed):
         raise ValueError('TRAIN_TASK_ID_ALLOWLIST_REQUIRED')
     states=OrderedDict();receipt_payloads={};unique_records={};masked=set();node_tasks={}
-    checked_reports=0
+    checked_reports=0;skipped_duplicate_reports=0
     for group in groups:
         if not group:raise ValueError('EMPTY_SCORED_GROUP')
         for root in group:
@@ -64,8 +65,21 @@ def export_search_states(groups, *, actual_actor_sha, training_task_ids, behavio
                 if report.get('gt_used_for_generation_or_stopping') is not False:
                     raise ValueError('HIDDEN_REFERENCE_GENERATION_FORBIDDEN')
                 status=report.get('status')
+                records=report['records']
+                for record in records:
+                    uid=record['request_id'];signature=content_sha256(record)
+                    if uid in unique_records and unique_records[uid]!=(task_id,signature):
+                        raise ValueError('SHARED_PREFIX_RECORD_CONFLICT')
+                    unique_records[uid]=(task_id,signature)
+                if status==SKIPPED:
+                    # A duplicate proposal exists in the journal, but has no observed return.
+                    if (report is root or report['reward'] is not None
+                            or report.get('reward_evidence')!=skipped_reward(report)):
+                        raise ValueError('SKIPPED_SUFFIX_REWARD_PROOF_INVALID')
+                    skipped_duplicate_reports+=1
+                    continue
                 if status not in COMPLETE|CENSORED:raise ValueError('INCOMPLETE_REAL_STATUS_REWARD')
-                records=report['records'];credit=report.get('reward_evidence',{}).get('process_credit')
+                credit=report.get('reward_evidence',{}).get('process_credit')
                 if report['reward'] is not None:
                     try:list(process_sequences(report,[0.]*len(records)))
                     except Exception as exc:raise ValueError('PROCESS_CREDIT_INVALID') from exc
@@ -80,11 +94,6 @@ def export_search_states(groups, *, actual_actor_sha, training_task_ids, behavio
                 if any(r.get('resource_error') or r.get('truncated') for r in records) and not censored:
                     raise ValueError('REAL_RESOURCE_REWARD_MISMATCH')
                 report_sha=content_sha256(report);checked_reports+=1
-                for record in records:
-                    uid=record['request_id'];signature=content_sha256(record)
-                    if uid in unique_records and unique_records[uid]!=(task_id,signature):
-                        raise ValueError('SHARED_PREFIX_RECORD_CONFLICT')
-                    unique_records[uid]=(task_id,signature)
                 for event in report.get('refit_path',[]):
                     node=event['node_id']
                     if node not in conditions:continue
@@ -154,7 +163,8 @@ def export_search_states(groups, *, actual_actor_sha, training_task_ids, behavio
     return dict(states=list(states.values()),receipt_manifest=dict(verifier_sha=reward_contract_sha,
         receipts=receipt_payloads,scope=SCOPE,actual_actor_sha=actual_actor_sha,
         independent_executor_replay_verified=False),statistics=dict(checked_reports=checked_reports,
-        unique_journal_requests=len(unique_records),exported_decision_states=len(states),
+        unique_journal_requests=len(unique_records),skipped_duplicate_reports=skipped_duplicate_reports,
+        exported_decision_states=len(states),
         exported_receipts=len(receipt_payloads),masked_matched_nodes=len(set(states)&masked)),
         status='prepared_not_trained')
 

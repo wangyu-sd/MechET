@@ -83,6 +83,21 @@ class WorkBroker:
             self._check()
             return [deepcopy(self.done[k]) for k in self.rows if k in self.done]
 
+    def wait_targets(self,task_ids,timeout):
+        """Return durable result rows for an exact ordered optimizer unit."""
+        expected=list(task_ids)
+        if len(expected)!=len(set(expected)) or any(k not in self.rows for k in expected):
+            raise ValueError('UNKNOWN_OR_DUPLICATE_LEARNER_TARGET')
+        deadline=time.monotonic()+timeout
+        with self.cv:
+            while True:
+                self._check()
+                if all(k in self.done for k in expected):
+                    return [deepcopy(self.done[k]) for k in expected]
+                remaining=deadline-time.monotonic()
+                if remaining<=0:return None
+                self.cv.wait(remaining)
+
     def snapshot(self):
         with self.cv:
             result=dict(expected=len(self.rows),complete=len(self.done),unclaimed=len(self.unclaimed),

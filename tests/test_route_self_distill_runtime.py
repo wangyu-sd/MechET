@@ -194,3 +194,37 @@ def test_update_validates_every_example_before_parameter_update(change,code):
     else:rows.append(deepcopy(rows[0]))
     with pytest.raises(ValueError,match=code):api().distillation_update(actor,torch.optim.SGD(actor.parameters(),lr=.1),rows,update_cfg())
     assert all(torch.equal(actor.state_dict()[k],v) for k,v in before.items())
+
+
+def test_pruned_duplicate_suffix_has_no_distillation_return(scored):
+    from mechet.route_acceleration import SKIPPED, skipped_reward
+
+    groups, oracle, _ = scored
+    groups = deepcopy(groups)
+    root = groups[0][0]
+    suffix = deepcopy(root['refit']['suffix_reports'][0])
+    suffix['status'] = SKIPPED
+    suffix['reward'] = None
+    suffix['reward_evidence'] = skipped_reward(suffix)
+    before = export(groups, oracle)
+    root['refit']['suffix_reports'].append(suffix)
+    after = export(groups, oracle)
+
+    # The parent report checksum covers its suffix inventory. The observed
+    # actions, returns and censorship must still match the original export.
+    def outcomes(result):
+        receipts = result['receipt_manifest']['receipts']
+        return [
+            (state['node_id'], state['matched_group_censored'],
+             [(c['receipt_id'], c['Q_search'], receipts[c['receipt_id']]['censored'])
+              for c in state['candidates']])
+            for state in result['states']
+        ]
+
+    assert outcomes(after) == outcomes(before)
+    assert after['statistics']['exported_receipts'] == before['statistics']['exported_receipts']
+    assert after['statistics']['skipped_duplicate_reports'] == 1
+
+    suffix['reward'] = 0.5
+    with pytest.raises(ValueError, match='SKIPPED_SUFFIX'):
+        export(groups, oracle)

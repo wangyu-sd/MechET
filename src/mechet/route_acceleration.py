@@ -33,8 +33,9 @@ def validate_acceleration(cfg):
         expected=full_acceleration(refit=bool(cfg.get('refit')))
         variable={'execution_cache_capacity','dispatch_max_prefill_tokens',
                   'dispatch_max_estimated_tokens','dispatch_max_pending','reference_cache_capacity','refit_lanes'}
+        valid_worlds=(4,8) if cfg.get('role_partition') else (4,)
         if (set(value)!=set(expected) or any(value[k]!=v for k,v in expected.items() if k not in variable)
-                or cfg.get('inference_backend','hf')!='vllm' or cfg.get('candidates')!=4 or cfg.get('world_size')!=4
+                or cfg.get('inference_backend','hf')!='vllm' or cfg.get('candidates')!=4 or cfg.get('world_size') not in valid_worlds
                 or any(type(value[k]) is not int or value[k]<(0 if k=='reference_cache_capacity' else 1)
                        for k in variable-{'refit_lanes'})):
             raise ValueError('FULL_ACCELERATION_EXPLICIT_NATIVE_CONDITION_REQUIRED')

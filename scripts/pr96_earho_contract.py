@@ -105,7 +105,7 @@ def token_logps(model, prompt, response):
     return result.logits[0].float().log_softmax(-1).gather(-1, selected[:, None]).squeeze(-1)
 
 
-def token_logps_batch(model, sequences, pad_token_id=0):
+def token_logps_batch(model, sequences, pad_token_id=0, *, precision='legacy_fp32_lora'):
     """Align response starts, project only response positions, retain each mask.
 
     Left-pad prompts and right-pad responses. Position IDs count real tokens,
@@ -127,8 +127,10 @@ def token_logps_batch(model, sequences, pad_token_id=0):
         attention[i,prefix-len(p):prefix+len(r)] = 1
     position_ids = (attention.cumsum(-1)-1).clamp_min(0)
     positions = torch.arange(prefix-1,prefix+response-1,device=device)
-    result = model(input_ids=ids,attention_mask=attention,position_ids=position_ids,
-                   logits_to_keep=positions,use_cache=False)
+    from mechet.route_precision import policy_autocast
+    with policy_autocast(model, precision):
+        result = model(input_ids=ids,attention_mask=attention,position_ids=position_ids,
+                       logits_to_keep=positions,use_cache=False)
     values = []
     for i,(_,r) in enumerate(sequences):
         logits = result.logits[i,:len(r)].float()

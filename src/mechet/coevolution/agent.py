@@ -59,6 +59,11 @@ Your responsibilities (use scientific reasoning, NOT blind rule stacking):
      `lr` in [2e-7, 3e-6], `failed_or_weight` in [0.0, 0.30], `chemo_penalty_scale` in [0.15, 0.65],
      `refresh_kl_ref`: bool). If closure or reward is degrading, diagnose why and relax/prune/rollback;
      respect `rollback_cooldown_remaining`.
+     ANTI-STAGNATION DIRECTIVE: If `lr <= 3.0e-7` and `kl_beta >= 0.06` while `grad_norm < 5.5` and
+     recent average closure is stagnant (< 12%) over >= 2 waves, the policy is OVER-CONSTRAINED / FROZEN
+     near the KL anchor! Do NOT stay pinned at tiny `lr` and max `kl_beta`; actively UNLOCK learning by
+     raising `lr` to [6e-7, 1.2e-6], lowering `kl_beta` to [0.02, 0.04], raising `entropy_alpha` to
+     [0.008, 0.014], and setting `refresh_kl_ref=true` when advancing to a better basin.
   2. `darwinian_pruning`: True Darwinian selection! Deactivate redundant or overly harsh/false-positive
      step critics (`deactivate_step_critics`, up to 4) or route leaves (`deactivate_route_leaves`, up to 2),
      or reweight nodes (`reweight_nodes`, weight in [0.1, 2.0]) to prevent critic bloat.
@@ -465,11 +470,12 @@ def run_wave(
     def _safe_call(mdl: str) -> tuple[dict[str, Any], bool]:
         if not mdl:
             return {}, False
-        try:
-            return _call_llm(prof["base_url"], prof["api_key"], mdl, user_prompt), True
-        except Exception as exc:
-            print(f"[Unified CoEvolution Agent] LLM ({mdl}) failed ({exc}).", flush=True)
-            return {}, False
+        for attempt in range(2):
+            try:
+                return _call_llm(prof["base_url"], prof["api_key"], mdl, user_prompt), True
+            except Exception as exc:
+                print(f"[Unified CoEvolution Agent] LLM ({mdl}) attempt {attempt+1} failed ({exc}).", flush=True)
+        return {}, False
 
     if challenger_model and challenger_model != model:
         with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
@@ -479,6 +485,12 @@ def run_wave(
             parsed_chal, chal_ok = f_chal.result()
     else:
         parsed, llm_ok = _safe_call(model)
+        parsed_chal, chal_ok = {}, False
+
+    # Seamless Chief Governor failover: if primary fails JSON parse, promote successful Challenger!
+    if (not llm_ok or not parsed) and chal_ok and parsed_chal:
+        print(f"[Unified CoEvolution Agent] Promoting Challenger ({challenger_model}) as Chief Governor failover!", flush=True)
+        parsed, llm_ok = parsed_chal, True
         parsed_chal, chal_ok = {}, False
 
     promoted, pruned = [], []

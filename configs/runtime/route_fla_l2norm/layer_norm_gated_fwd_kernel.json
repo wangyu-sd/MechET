@@ -1,0 +1,9 @@
+{
+  "kernel_name": "layer_norm_gated_fwd_kernel",
+  "triton_version": "3.2.0",
+  "default_config": {
+    "kwargs": {"BT": 64},
+    "num_warps": 4,
+    "num_stages": 2
+  }
+}

@@ -22,11 +22,22 @@ def validate_process_protocol(cfg):
             raise ValueError('PROCESS_REWARD_REQUIRES_EXPLICIT_ALGORITHM')
         return
     from .route_native_observation import NATIVE_SFT_ROUTE
-    if (cfg.get('process_reward')!=CONFIG or cfg.get('reward_contract')!=VERSION or
+    from .route_failure_policy import FIRST_REJECTION, REWARD_VERSION, check_failure_policy
+    policy=check_failure_policy(cfg.get('route_failure_policy'))
+    version=REWARD_VERSION if policy==FIRST_REJECTION else VERSION
+    expected=dict(CONFIG,version=version)
+    if (cfg.get('process_reward')!=expected or cfg.get('reward_contract')!=version or
             cfg.get('advantage_estimator')!='centered_action_return_to_go_no_std' or
             cfg.get('public_observation_contract')!=NATIVE_SFT_ROUTE or
             cfg.get('partial_reward_weight')!=.2):
         raise ValueError('PROCESS_PROTOCOL_CHANGED')
+    if policy==FIRST_REJECTION and cfg.get('max_consecutive_recoveries')!=1:
+        raise ValueError('PROCESS_PROTOCOL_FIRST_REJECTION_CEILING')
+    if 'flow_credit_alpha' in cfg:
+        from .route_flow_credit import validate_alpha
+        alpha=validate_alpha(cfg['flow_credit_alpha'])
+        if alpha and policy!=FIRST_REJECTION:
+            raise ValueError('PROCESS_PROTOCOL_FLOW_CREDIT_FAILURE_POLICY')
 
 
 def digest(value):
@@ -59,12 +70,22 @@ def process_group_advantages(rewards):
 
 
 class ProcessRouteReward(HiddenRouteReward):
+    def __init__(self,*args,flow_credit_alpha=0.,**kwargs):
+        from .route_flow_credit import validate_alpha
+        from .route_failure_policy import FIRST_REJECTION
+        self.flow_credit_alpha=validate_alpha(flow_credit_alpha)
+        if self.flow_credit_alpha and kwargs.get('failure_policy')!=FIRST_REJECTION:
+            raise ValueError('FLOW_CREDIT_REQUIRES_FIRST_REJECTION_CONTRACT')
+        super().__init__(*args,**kwargs)
+
     def score(self, task_id, report):
+        from .route_failure_policy import FIRST_REJECTION, REWARD_VERSION
+        version=REWARD_VERSION if self.failure_policy==FIRST_REJECTION else VERSION
         result = super().score(task_id, report, include_progress=True)
         if result['reward'] is None:
-            return dict(result, process_reward_version=VERSION, process_credit=None)
+            return dict(result, process_reward_version=version, process_credit=None)
         records = report['records']
-        if not records:
+        if not records and report['status']!='already_stock':
             raise ValueError('PROCESS_OBSERVED_DECISIONS_REQUIRED')
         ids = [r['request_id'] for r in records]
         if len(set(ids)) != len(ids):
@@ -75,15 +96,21 @@ class ProcessRouteReward(HiddenRouteReward):
         if [o for _, o in commits] != [r['occurrence'] for r in report['reactions']]:
             raise ValueError('PROCESS_COMMIT_RECEIPT_MISMATCH')
         events = [0.] * len(records)
+        increments=[]
         progress = 0.
         for item in result.pop('progress_events'):
             supported = item['supported_reactions']
             next_progress = .2 * min(supported/max(result['reference_steps'], 1), 1.)
             index = commits[item['reaction_index']][0]
             events[index] += next_progress-progress
+            increments.append((index,next_progress-progress))
             progress = next_progress
+        from .route_flow_credit import redistribute_progress
+        events,attribution=redistribute_progress(records,events,increments,alpha=self.flow_credit_alpha)
         task_reward = (1. if result['verified_stock_closed'] else
                        0. if result['graph_error'] else progress)
+        if self.failure_policy==FIRST_REJECTION and report['status']=='rejected_action':
+            task_reward=0.
         error_weight = 0.
         cost = 0.
         penalty_scale = .05/max(result['reference_steps'], 1)
@@ -95,29 +122,33 @@ class ProcessRouteReward(HiddenRouteReward):
             key = (record['occurrence'], record['state_before'],
                    action[0] if action else record.get('raw', ''))
             error_weight += (2. if error.startswith('ROUTE_CYCLE') else 1.)
-            if seen[key]:
+            if seen[key] or record.get('executor_skipped')=='repeated_rejected_action':
                 error_weight += 1.
             seen[key] += 1
             next_cost = -math.expm1(-error_weight/4.)
             events[i] -= penalty_scale*(next_cost-cost)
             cost = next_cost
-        events[-1] += task_reward-progress
+        if events:events[-1] += task_reward-progress
         final_reward = task_reward-penalty_scale*cost
         if not math.isclose(math.fsum(events), final_reward, rel_tol=1e-10, abs_tol=1e-12):
             raise ValueError('PROCESS_REWARD_CONSERVATION_FAILED')
-        credit = dict(version=VERSION, request_ids=ids, event_rewards=events,
+        credit = dict(version=version, request_ids=ids, event_rewards=events,
                       returns=returns_to_go(events), task_reward=task_reward,
                       validator_cost=cost, validator_error_weight=error_weight,
                       validator_penalty_scale=penalty_scale)
+        if self.flow_credit_alpha:
+            credit['flow_credit']=dict(alpha=self.flow_credit_alpha,evidence=attribution)
         credit['sha256'] = digest(credit)
         return dict(result, base_route_reward=result['reward'], reward=final_reward,
-                    route_task_reward=task_reward, process_reward_version=VERSION,
+                    route_task_reward=task_reward, process_reward_version=version,
                     process_credit=credit)
 
 
 def process_sequences(report, advantages):
+    from .route_failure_policy import FIRST_REJECTION, REWARD_VERSION
+    version=REWARD_VERSION if report.get('route_failure_policy')==FIRST_REJECTION else VERSION
     credit = report['reward_evidence'].get('process_credit')
-    if not isinstance(credit, dict) or credit.get('version') != VERSION:
+    if not isinstance(credit, dict) or credit.get('version') != version:
         raise ValueError('PROCESS_CREDIT_REQUIRED')
     payload = {k:v for k,v in credit.items() if k!='sha256'}
     records = report['records']

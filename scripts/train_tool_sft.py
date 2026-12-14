@@ -31,7 +31,11 @@ from mechet.model_revision import (
 
 
 def load_yaml(path: Path) -> dict[str, Any]:
-    return dict(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
+    text = path.read_text(encoding="utf-8")
+    # JSON scientific notation (5e-06) is a number. YAML1.1 safe_load can
+    # reinterpret the same spelling as a string, breaking strict run contracts.
+    value = json.loads(text) if path.suffix.lower() == '.json' else yaml.safe_load(text)
+    return dict(value or {})
 
 
 def file_sha256(path: Path) -> str:
@@ -252,8 +256,16 @@ def validate_conversation(
             "compressed_history_tool_decision_v1",
             "unified_inventory_tool_decision_v2",
             "unified_inventory_compressed_history_tool_decision_v2",
+            "agentic_route_memory_decision_v1",
         }:
             raise ValueError(f"invalid tool-decision metadata: {identifier}")
+        if decision_contract == 'agentic_route_memory_decision_v1':
+            if (metadata.get('executor_replayed') is not True
+                    or len(metadata.get('source_snapshot_sha256', '')) != 64
+                    or metadata.get('history_contains_failed_actions') is not True
+                    or metadata.get('history_model_visible_gold_horizon') is not False
+                    or len(metadata.get('memory_snapshot_sha256', '')) not in (0,64)):
+                raise ValueError(f"invalid agentic-history metadata: {identifier}")
         if decision_contract in {
             "compressed_history_tool_decision_v1",
             "unified_inventory_compressed_history_tool_decision_v2",
@@ -348,6 +360,9 @@ def tokenize_rows(
         encoder = encode_assistant_only_conversation
         if encoding_protocol == "qwen35_tool_span_v1":
             from mechet.qwen35_protocol import encode_tool_decision
+            encoder = encode_tool_decision
+        elif encoding_protocol == "qwen3_tool_span_v1":
+            from mechet.qwen3_protocol import encode_tool_decision
             encoder = encode_tool_decision
         elif encoding_protocol != "legacy_chatml_v1":
             raise ValueError(f"unknown encoding_protocol: {encoding_protocol}")
@@ -604,6 +619,20 @@ def main() -> int:
     env_max_steps = int(os.environ.get("MECHET_MAX_STEPS", "0") or 0)
     max_steps = int(args.max_steps or env_max_steps or configured_max_steps)
     pr96 = dict(cfg.get("pr96") or {})
+    if cfg.get('qwen3_continuation'):
+        from mechet.qwen3_continuation import validate_config, verify_bindings
+        # Bind overrides as well as YAML: a CLI limit/step override is not a full run.
+        checked = dict(cfg, training=dict(training, max_steps=max_steps),
+                       limit_examples=args.limit or cfg.get('limit_examples', 0))
+        validate_config(checked)
+        if resume_checkpoint is not None:
+            from mechet.qwen3_continuation import verify_resume
+            verify_resume(checked, resume_checkpoint)
+        if not args.dry_run:
+            import torch
+            validate_config(checked, world_size=int(os.environ.get('WORLD_SIZE', '1')),
+                            gpu_names=[torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())])
+            verify_bindings(checked, cache_manifest)
     if pr96:
         from mechet.pr96_trainer import validate_pr96_config
         validate_pr96_config({**cfg, "training": training}, max_steps=max_steps)
@@ -989,13 +1018,16 @@ def main() -> int:
                                                    "training_identity": training_identity({**cfg, "training": training}),
                                                    "train_file_sha256": report["train_file_sha256"]},
                                           resume_checkpoint=resume_checkpoint))
+    if cfg.get('qwen3_continuation'):
+        from mechet.qwen3_continuation import checkpoint_callback
+        trainer.add_callback(checkpoint_callback(cfg))
     trainer.train(
         resume_from_checkpoint=(
             str(resume_checkpoint) if resume_checkpoint is not None else None
         )
     )
     trainer.save_model()
-    if pr96:
+    if pr96 or cfg.get('qwen3_continuation'):
         if torch.distributed.is_available() and torch.distributed.is_initialized():
             torch.distributed.barrier()
         if not trainer.is_world_process_zero():
@@ -1034,11 +1066,19 @@ def main() -> int:
             "supervised_tokens_consumed_rank0": trainer.supervised_tokens_consumed,
             "examples_consumed_rank0": trainer.examples_consumed,
         }
-    (output / "data_contract.json").write_text(
-        json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8"
-    )
-    adapter_hash = (file_sha256(output / "adapter_model.safetensors")
-                    if pr96 else selected_directory_sha256(output))
+    if cfg.get('qwen3_continuation'):
+        from mechet.route_training_contract import atomic_json
+        atomic_json(output/'data_contract.json',report)
+    else:
+        (output / "data_contract.json").write_text(
+            json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
+    if cfg.get('qwen3_continuation'):
+        from mechet.qwen3_continuation import adapter_identity
+        adapter_hash = adapter_identity(output)
+    else:
+        adapter_hash = (file_sha256(output / "adapter_model.safetensors")
+                        if pr96 else selected_directory_sha256(output))
     adapter_manifest = {
         "artifact_type": "trainable_peft_adapter",
         "adapter_path": str(output),
@@ -1056,13 +1096,19 @@ def main() -> int:
         "seed": seed,
         "data_seed": data_seed,
     }
-    if pr96:
+    if pr96 or cfg.get('qwen3_continuation'):
         adapter_manifest["adapter_hash_kind"] = "adapter_model_safetensors_sha256"
+    if cfg.get('qwen3_continuation'):
+        adapter_manifest['qwen3_continuation'] = cfg['qwen3_continuation']
+    if pr96:
         adapter_manifest["pr96"] = report["pr96"]
-    (output / "adapter_manifest.json").write_text(
-        json.dumps(adapter_manifest, indent=2, ensure_ascii=False),
-        encoding="utf-8",
-    )
+    if cfg.get('qwen3_continuation'):
+        atomic_json(output/'adapter_manifest.json',adapter_manifest)
+    else:
+        (output / "adapter_manifest.json").write_text(
+            json.dumps(adapter_manifest, indent=2, ensure_ascii=False),
+            encoding="utf-8",
+        )
     return 0
 
 

@@ -30,6 +30,12 @@ def bidirectional_score(raw, calibration):
 def escalation(candidates, spec, spent, *, known_failure=False, proactive_fork=False):
     size = len(candidates)
     available = [c for c in candidates if c["accepted"] and not c["censored"]]
+    # Opt-in soft retry on empty slate (pure syntax/atom-index rejection):
+    # prevent a single typo from terminating an otherwise valid multi-step route
+    # even after max_extra_requests is exhausted.
+    rescue_k = int(spec.get("rescue_empty_slate_k") or 0)
+    if rescue_k > 0 and not available and size < rescue_k:
+        return min(rescue_k, size * 2)
     good = any(c["teacher_score"] is None or c["teacher_score"] >= spec["low_score_threshold"]
                for c in available)
     if size == 1 and spent < spec["max_extra_requests"] and (known_failure or not good or proactive_fork):
@@ -160,7 +166,15 @@ def search(episode,sampler,teacher,calibration,spec,lane,max_finishes,index,jour
                 slate["outcomes"][chosen] = "closed"
             break
         if request is not None:
-            if len(slates)>=spec["max_slates"]:
+            max_macro_rxns = int(spec.get("max_macro_reactions") or 0)
+            if max_macro_rxns > 0:
+                # Complete macro reactions count as retrosynthetic steps;
+                # elementary IMPORT/FLOW slates are mechanistic chain-of-thought.
+                max_cot_slates = int(spec.get("max_cot_slates") or max(spec["max_slates"], max_macro_rxns * 32))
+                if len(episode.reactions) >= max_macro_rxns or len(slates) >= max_cot_slates:
+                    episode._end("resource_censored",None,"ADAPTIVE_TARGET_DECISION_BUDGET")
+                    break
+            elif len(slates)>=spec["max_slates"]:
                 episode._end("resource_censored",None,"ADAPTIVE_TARGET_DECISION_BUDGET")
                 break
             slate,legal,rejected,censored = controller.proposal_group(episode,len(slates))
