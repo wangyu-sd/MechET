@@ -272,6 +272,7 @@ def test_frontier_curriculum_mixer_and_optional_ceph_load() -> None:
 
 def test_stage2i_protocol_and_upgraded_daemon_wave(tmp_path: Path) -> None:
     import json
+    from retro_e.coevolution import FrontierControllerState
     from retro_e.coevolution.daemon import run_unified_stage2_wave
     from retro_e.training import (
         Stage2ProtocolState,
@@ -283,47 +284,90 @@ def test_stage2i_protocol_and_upgraded_daemon_wave(tmp_path: Path) -> None:
     assert state.electron_mode is ElectronMode.UNIFIED_1E_2E
     assert state.anchor_weight == pytest.approx(0.15)
 
-    # Test hot-reload from ACK
+    # 1. Sticky/monotonic electron_mode: POLAR_2E ACK must NOT downgrade UNIFIED_1E_2E
     state.update_from_ack(
         {
-            "electron_mode": "unified_1e_2e",
+            "electron_mode": "polar_2e",
             "anchor_weight": 0.05,
             "domain_weights": {"multistep_tree": 2.0, "asymmetric_catalysis": 2.0},
         }
     )
+    assert state.electron_mode is ElectronMode.UNIFIED_1E_2E
     assert state.anchor_weight == pytest.approx(0.05)
     assert state.domain_weights["asymmetric_catalysis"] == pytest.approx(0.5)
 
-    # Test unified episode reward blending (endpoint-only frontier vs multi-step tree)
-    r_tree = compute_unified_episode_reward(
-        target_record={"task_type": "multi_step_tree", "target": "CCO"},
-        base_tree_reward=0.42,
-        proposed_precursors=["CC=O"],
-        protocol_state=state,
-    )
-    assert r_tree["total_reward"] == pytest.approx(0.42)
-
-    r_end = compute_unified_episode_reward(
+    # 2. Open-system bimolecular retrosynthesis endpoint reward (no .split('.')[0] truncation, no false -0.25!)
+    # Example: oxidative C-H coupling biaryl + butyl acrylate -> product (net -H2, open-system)
+    r_open = compute_unified_episode_reward(
         target_record={
             "task_type": "endpoint_frontier",
-            "target": "CC[C@H](C)O",
-            "product_smiles": "CC[C@H](C)O",
-            "reactants_smiles": "CC[C@H](C)O",
+            "target": "CCCCOC(=O)/C=C/c1ccc2ccccc2c1-c1ccccc1C=O",
+            "reactants_smiles": "C=CC(=O)OCCCC.O=Cc1ccccc1-c1cccc2ccccc12",
+            "electron_mode": "unified_1e_2e",
+            "allow_external_set": True,
         },
         base_tree_reward=0.0,
-        proposed_precursors=["CC[C@H](C)O"],
+        proposed_precursors=["O=Cc1ccccc1-c1cccc2ccccc12", "C=CC(=O)OCCCC"],
         protocol_state=state,
     )
-    assert r_end["conservation_ok"] is True
-    assert r_end["stereo_match"] is True
-    assert r_end["total_reward"] == pytest.approx(0.95)  # (1 - 0.05) * 1.0 + 0.05 * 0.0
+    assert r_open["conservation_ok"] is True
+    assert r_open["topology_f1"] == pytest.approx(1.0)
+    assert r_open["solved"] is True
+    assert r_open["total_reward"] == pytest.approx(0.95)  # (1 - 0.05) * 1.0
 
-    # Test upgraded Co-Evolution Daemon wave end-to-end
+    # Partial match (only 1 of 2 precursors matched) gets partial F1 (< 1.0), NOT full 1.0
+    r_partial = compute_unified_episode_reward(
+        target_record={
+            "task_type": "endpoint_frontier",
+            "target": "CCCCOC(=O)/C=C/c1ccc2ccccc2c1-c1ccccc1C=O",
+            "reactants_smiles": "C=CC(=O)OCCCC.O=Cc1ccccc1-c1cccc2ccccc12",
+        },
+        base_tree_reward=0.0,
+        proposed_precursors=["C=CC(=O)OCCCC"],
+        protocol_state=state,
+    )
+    assert r_partial["topology_f1"] < 0.75
+    assert r_partial["solved"] is False
+
+    # 3. E/Z double-bond stereochemistry sensitivity in EndpointOutcomeReward
+    rewarder = EndpointOutcomeReward(mode=ElectronMode.UNIFIED_1E_2E)
+    e_alkene = "C/C=C/C"
+    z_alkene = "C/C=C\\C"
+    r_ez_match = rewarder.score_precursor_set(predicted_precursors=[e_alkene], target_reactants_smiles=e_alkene)
+    r_ez_flip = rewarder.score_precursor_set(predicted_precursors=[z_alkene], target_reactants_smiles=e_alkene)
+    assert r_ez_match.stereo_match is True
+    assert r_ez_flip.stereo_match is False
+    assert r_ez_flip.total_reward < r_ez_match.total_reward
+
+    # 4. Decision-coupled Co-Evolution Controller: ROLLBACK_AND_RELAX freezes annealing & damps weights
+    controller = Stage2CoEvolutionController(min_parsed_for_boost=2)
+    fstate = FrontierControllerState(
+        effective_anneal_wave=4,
+        electron_mode="unified_1e_2e",
+        domain_weights={
+            "multistep_tree": 0.30,
+            "elementary_1e_2e": 0.40,
+            "asymmetric_catalysis": 0.20,
+            "biocatalysis_and_hard": 0.10,
+        },
+    )
+    w_rb = controller.plan_wave(
+        wave_index=5,
+        unsolved_smiles=["C1CCCCCCCCCCCCC1", "C1CCCCCCCCCCCCC1O"],
+        homeostasis_decision="ROLLBACK_AND_RELAX",
+        prev_state=fstate,
+    )
+    assert w_rb.effective_anneal_wave == 4  # frozen!
+    assert w_rb.domain_weights["multistep_tree"] > 0.35  # damped halfway back toward 0.50!
+    assert w_rb.electron_mode is ElectronMode.UNIFIED_1E_2E
+
+    # 5. Run-local daemon wave (ZERO repo-level mutation + rejects stale round unsolved file)
     sync_dir = tmp_path / "stage2i_sync"
     sync_dir.mkdir(parents=True, exist_ok=True)
     (sync_dir / "unsolved_targets_wave.json").write_text(
         json.dumps(
             {
+                "run_id": "run_abc123",
                 "round": 8,
                 "unsolved_smiles": [
                     "C1CCCCCCCCCCCCC1",
@@ -334,7 +378,6 @@ def test_stage2i_protocol_and_upgraded_daemon_wave(tmp_path: Path) -> None:
         ),
         encoding="utf-8",
     )
-    controller = Stage2CoEvolutionController()
     ack = run_unified_stage2_wave(
         sync_dir=sync_dir,
         metrics_jsonl=sync_dir / "metrics.jsonl",
@@ -342,22 +385,29 @@ def test_stage2i_protocol_and_upgraded_daemon_wave(tmp_path: Path) -> None:
         req_round=8,
         current_ctrl={"lr": 1e-6},
         controller=controller,
-        enable_legacy_ast_wave=False,
+        run_id="run_abc123",
     )
     assert ack["round"] == 8
+    assert ack["run_id"] == "run_abc123"
     assert ack["electron_mode"] == "unified_1e_2e"
     assert ack["frontier_deficit"]["total_unsolved"] == 3
-    assert (sync_dir / "coevolution_frontier_log.jsonl").is_file()
+    assert (sync_dir / "retro_e_coevolution_state.json").is_file()
+    assert (sync_dir / "coevolution_wave_log.jsonl").is_file()
 
-    # Test UnifiedCurriculumPool sampling
+    # 6. UnifiedCurriculumPool: sampling without replacement (no task_id collisions) + missing-domain remap
     pool = UnifiedCurriculumPool(
         {
-            "multistep_tree": [{"task_id": "m1", "target": "CCO", "domain": "multistep_tree"}],
-            "asymmetric_catalysis": [{"task_id": "a1", "target": "CC[C@H](C)O", "domain": "asymmetric_catalysis"}],
+            "multistep_tree": [{"target": f"C{'C' * i}O"} for i in range(1, 12)],
+            "biocatalysis_and_hard": [{"target": f"C{'C' * i}N"} for i in range(1, 12)],
         }
     )
-    batch = pool.sample_round_targets(round_idx=1, total_targets=16, domain_weights=state.domain_weights)
-    assert len(batch) == 16
+    batch = pool.sample_round_targets(
+        round_idx=1,
+        total_targets=8,
+        domain_weights={"multistep_tree": 0.5, "ord_frontier": 0.5},  # missing ord_frontier remapped!
+    )
+    assert len(batch) == 8
+    assert len({r["task_id"] for r in batch}) == 8  # zero duplicate task_ids!
 
 
 # ---------------------------------------------------------------------------

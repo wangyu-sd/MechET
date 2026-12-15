@@ -201,11 +201,13 @@ def collect_group_rollouts_hf(
 ) -> list[tuple[dict, list[tuple[str, str, list[dict]]], list[list[dict]]]]:
     """Collect G diverse tree-structured rollouts per target directly on GPU using batched HF generate."""
     model.eval()
+    prev_use_cache = getattr(model.config, "use_cache", False)
+    model.config.use_cache = True
     temp_ladder = [0.75, 0.85, 0.95, 1.05, 1.15, 1.25, 0.90, 1.10]
     states = []
     for t_idx, row in enumerate(targets):
         for g in range(group_size):
-            tid = f"{row['task_id']}__g{g:02d}"
+            tid = f"{row['task_id']}__s{t_idx:02d}__g{g:02d}"
             states.append(CompactRouteState(tid, row["target"], stock, temp_ladder[g % len(temp_ladder)], seed + t_idx * 31 + g, prune_errors=prune_errors))
 
     ep_conversations: dict[str, list[tuple[str, str, list[dict]]]] = {st.task_id: [] for st in states}
@@ -237,6 +239,7 @@ def collect_group_rollouts_hf(
                     do_sample=True,
                     temperature=1.0,
                     top_p=0.95,
+                    use_cache=True,
                     pad_token_id=tokenizer.pad_token_id,
                 )
             for idx, st in enumerate(chunk):
@@ -254,6 +257,7 @@ def collect_group_rollouts_hf(
                     saved = prev_msgs + [{"role": "assistant", "content": txt}]
                     ep_conversations[st.task_id].append(("__failed__", cur_prod, saved))
 
+    model.config.use_cache = prev_use_cache
     model.train()
     return [(st.to_report(), ep_conversations[st.task_id], st.failed_or_branches) for st in states]
 
@@ -606,7 +610,8 @@ def main():
         model.set_adapter("default")
         has_kl_ref = True
     ddp_model = DDP(model, device_ids=[local], find_unused_parameters=False)
-    optimizer = torch.optim.AdamW(ddp_model.parameters(), lr=args.lr, betas=(0.9, 0.95), weight_decay=0.01, fused=True)
+    trainable_params = [p for p in ddp_model.parameters() if p.requires_grad]
+    optimizer = torch.optim.AdamW(trainable_params, lr=args.lr, betas=(0.9, 0.95), weight_decay=0.01, fused=True)
     jepa_policy = _load_crn_jepa_policy(args.jepa_checkpoint, device)
     macro_scorer = None
     if args.enable_macro_scorer and (args.shard_macro_scorer or rank == 0):
@@ -668,9 +673,47 @@ def main():
         for k, v in ddp_model.module.named_parameters()
         if v.requires_grad
     }
+    import uuid
+    from retro_e.coevolution.daemon import atomic_write_json
+
+    run_id_box = [uuid.uuid4().hex[:12]]
+    start_round = 1
+    trainer_state_path = args.out_dir / "trainer_state.json"
+    if rank == 0 and trainer_state_path.is_file():
+        try:
+            ts = json.loads(trainer_state_path.read_text(encoding="utf-8"))
+            saved_rnd = int(ts.get("round", 0))
+            resume_ckpt = args.out_dir / f"round-{saved_rnd:06d}"
+            if saved_rnd > 0 and (resume_ckpt / "adapter_model.safetensors").is_file():
+                run_id_box[0] = str(ts.get("run_id") or run_id_box[0])
+                start_round = saved_rnd + 1
+                print(f"[Retro-E Stage-2i Resume] Found complete checkpoint {resume_ckpt}; resuming at round {start_round} (run_id={run_id_box[0]})", flush=True)
+        except Exception as exc:
+            print(f"[Retro-E Stage-2i Resume] Ignoring unreadable trainer_state.json: {exc}", flush=True)
+    resume_box = [run_id_box[0], start_round]
+    dist.broadcast_object_list(resume_box, src=0)
+    run_id, start_round = str(resume_box[0]), int(resume_box[1])
+    if start_round > 1:
+        resume_ckpt = args.out_dir / f"round-{start_round - 1:06d}"
+        from safetensors.torch import load_file as _st_load
+        sd_resume = _st_load(str(resume_ckpt / "adapter_model.safetensors"), device="cpu")
+        ddp_model.module.load_state_dict(sd_resume, strict=False)
+        if trainer_state_path.is_file():
+            try:
+                ts = json.loads(trainer_state_path.read_text(encoding="utf-8"))
+                protocol_state.update_from_ack(ts)
+                live_kl_beta = float(ts.get("kl_beta", live_kl_beta))
+                live_entropy_alpha = float(ts.get("entropy_alpha", live_entropy_alpha))
+                live_lr = float(ts.get("lr", live_lr))
+                live_failed_or_weight = float(ts.get("failed_or_weight", live_failed_or_weight))
+                for pg in optimizer.param_groups:
+                    pg["lr"] = live_lr
+            except Exception:
+                pass
+
     recent_round_recs: list[dict] = []
     wave_unsolved_smiles: list[str] = []
-    for rnd in range(1, args.rounds + 1):
+    for rnd in range(start_round, args.rounds + 1):
         t_rnd = time.time()
         per_round = world * args.targets_per_rank
         all_round_targets = curriculum_pool.sample_round_targets(
@@ -680,7 +723,7 @@ def main():
             seed=17,
         )
         my_targets = all_round_targets[rank * args.targets_per_rank : (rank + 1) * args.targets_per_rank]
-        target_meta_by_id = {str(t.get("task_id", "")): t for t in my_targets}
+        target_meta_by_id = {f"{t.get('task_id', '')}__s{idx:02d}": t for idx, t in enumerate(my_targets)}
 
         # 1. Collect G=8 tree-structured multi-step trajectories per target on this GPU
         if vllm_engine is not None:
@@ -751,6 +794,9 @@ def main():
         by_target: dict[str, list] = {}
         anchor_vals: dict[str, list[float]] = {}
         local_suspects: list[dict] = []
+        endpoint_terms_local = 0
+        endpoint_rew_sum_local = 0.0
+        endpoint_solved_local = 0
         for (rep, conv_items, failed_or_branches), jmap, tmap, mmap in zip(raw_rollouts, jepa_maps, jepa_turn_maps, macro_maps):
             rew = score_multi_objective_route(rep, jepa_step_scores=jmap, macro_step_scores=mmap)
             base_tid = rep["task_id"].rsplit("__g", 1)[0]
@@ -761,12 +807,20 @@ def main():
                 u_rew = compute_unified_episode_reward(
                     target_record=t_meta,
                     base_tree_reward=float(rew["total_reward"]),
+                    base_tree_closed=bool(rew.get("closed")),
                     proposed_precursors=prop_prec,
                     protocol_state=protocol_state,
                 )
                 rew["total_reward"] = float(u_rew["total_reward"])
                 rew["endpoint_reward"] = u_rew["endpoint_reward"]
                 rew["endpoint_conservation_ok"] = u_rew["conservation_ok"]
+                rew["solved"] = bool(u_rew["solved"])
+                endpoint_terms_local += 1
+                endpoint_rew_sum_local += float(u_rew["endpoint_reward"] or 0.0)
+                if u_rew["solved"]:
+                    endpoint_solved_local += 1
+            else:
+                rew["solved"] = bool(rew.get("closed"))
             node_credits = compute_tree_node_credits(rep, jepa_step_scores=jmap, macro_step_scores=mmap)
             for occ, nc in node_credits.items():
                 psmi = nc.get("product") or ""
@@ -939,10 +993,14 @@ def main():
                     opsd_terms += 1
                     loss_terms += 1
 
-        # One synchronized dummy backward so ALL 8 DDP ranks always allreduce gradients in lockstep!
-        sync_dummy = 0.0 * sum(p.sum() for p in ddp_model.parameters() if p.requires_grad)
-        sync_dummy.backward()
-        grad_norm = float(torch.nn.utils.clip_grad_norm_(ddp_model.parameters(), 1.0).item())
+        # Explicit flattened all_reduce over trainable LoRA grads so ALL ranks synchronize identically (fixes no_sync DDP bug!)
+        trainable = [p for p in ddp_model.module.parameters() if p.requires_grad]
+        grads = [p.grad if p.grad is not None else torch.zeros_like(p) for p in trainable]
+        flat_grads = torch._utils._flatten_dense_tensors(grads)
+        dist.all_reduce(flat_grads, op=dist.ReduceOp.AVG)
+        for p, g in zip(trainable, torch._utils._unflatten_dense_tensors(flat_grads, grads)):
+            p.grad = g
+        grad_norm = float(torch.nn.utils.clip_grad_norm_(trainable, 1.0).item())
         optimizer.step()
         t_round_tot = time.time() - t_rnd
 
@@ -952,6 +1010,7 @@ def main():
                 sum_lls, sum_ae, sum_chemo, opsd_kl_sum,
                 float(opsd_terms), float(loss_terms),
                 sum_jgate, sum_stereo, float(n_clean_subtrees), sum_mgate,
+                float(endpoint_terms_local), float(endpoint_rew_sum_local), float(endpoint_solved_local),
             ],
             device=device,
         )
@@ -985,6 +1044,12 @@ def main():
                 "failed_or_weight": round(float(live_failed_or_weight), 3),
                 "ctrl_regime": ctrl_regime,
                 "rollback_count": int(rollback_count),
+                "electron_mode": protocol_state.electron_mode.value,
+                "anchor_weight": round(float(protocol_state.anchor_weight), 4),
+                "domain_weights": dict(protocol_state.domain_weights),
+                "endpoint_terms": int(stats_t[14].item()),
+                "mean_endpoint_reward": round(stats_t[15].item() / max(1.0, stats_t[14].item()), 4) if stats_t[14].item() > 0 else 0.0,
+                "endpoint_solve_rate_pct": round(100.0 * stats_t[16].item() / max(1.0, stats_t[14].item()), 2) if stats_t[14].item() > 0 else 0.0,
                 "rollout_seconds": round(t_rollout, 1),
                 "jepa_seconds": round(t_jepa, 2),
                 "macro_seconds": round(t_macro, 2),
@@ -1005,13 +1070,30 @@ def main():
             )
             if rnd % args.save_every == 0 or rnd == args.rounds:
                 ckpt = args.out_dir / f"round-{rnd:06d}"
+                tstate = {
+                    "run_id": run_id,
+                    "round": rnd,
+                    "kl_beta": live_kl_beta,
+                    "entropy_alpha": live_entropy_alpha,
+                    "lr": live_lr,
+                    "failed_or_weight": live_failed_or_weight,
+                    "electron_mode": protocol_state.electron_mode.value,
+                    "anchor_weight": protocol_state.anchor_weight,
+                    "domain_weights": dict(protocol_state.domain_weights),
+                }
                 if args.no_async_save or rnd == args.rounds:
                     if save_thread is not None:
                         save_thread.join()
                         save_thread = None
-                    ddp_model.module.save_pretrained(str(ckpt))
-                    tokenizer.save_pretrained(str(ckpt))
-                    (args.out_dir / "progress.json").write_text(json.dumps(rec, indent=2) + "\n")
+                    tmp_ckpt = args.out_dir / f"round-{rnd:06d}.tmp"
+                    shutil.rmtree(tmp_ckpt, ignore_errors=True)
+                    ddp_model.module.save_pretrained(str(tmp_ckpt))
+                    tokenizer.save_pretrained(str(tmp_ckpt))
+                    if ckpt.exists():
+                        shutil.rmtree(ckpt, ignore_errors=True)
+                    os.replace(tmp_ckpt, ckpt)
+                    atomic_write_json(args.out_dir / "progress.json", rec)
+                    atomic_write_json(trainer_state_path, tstate)
                 else:
                     if save_thread is not None:
                         save_thread.join()
@@ -1019,14 +1101,21 @@ def main():
                     shutil.rmtree(stage_dir, ignore_errors=True)
                     ddp_model.module.save_pretrained(str(stage_dir))
                     tokenizer.save_pretrained(str(stage_dir))
-                    prog_txt = json.dumps(rec, indent=2) + "\n"
-                    def _bg_copy(src: Path, dst: Path, ptxt: str, out_root: Path):
+                    def _bg_copy(src: Path, dst: Path, rec_obj: dict, ts_obj: dict, out_root: Path):
                         try:
-                            shutil.copytree(src, dst, dirs_exist_ok=True)
-                            (out_root / "progress.json").write_text(ptxt)
+                            tmp_dst = out_root / f"{dst.name}.tmp"
+                            shutil.rmtree(tmp_dst, ignore_errors=True)
+                            shutil.copytree(src, tmp_dst)
+                            if dst.exists():
+                                shutil.rmtree(dst, ignore_errors=True)
+                            os.replace(tmp_dst, dst)
+                            atomic_write_json(out_root / "progress.json", rec_obj)
+                            atomic_write_json(out_root / "trainer_state.json", ts_obj)
+                        except Exception as exc:
+                            print(f"[Async Save ERROR] {dst}: {exc!r}", flush=True)
                         finally:
                             shutil.rmtree(src, ignore_errors=True)
-                    save_thread = threading.Thread(target=_bg_copy, args=(stage_dir, ckpt, prog_txt, args.out_dir), daemon=False)
+                    save_thread = threading.Thread(target=_bg_copy, args=(stage_dir, ckpt, dict(rec), dict(tstate), args.out_dir), daemon=False)
                     save_thread.start()
 
         # Track best healthy in-memory LoRA snapshot across all ranks in lockstep
@@ -1048,9 +1137,9 @@ def main():
                 if v.requires_grad
             }
 
-        # Collect unsolved targets in this round for FrontierDeficitAnalyzer wave diagnosis
+        # Collect unsolved targets in this round (using unified `solved` flag so solved endpoint tasks don't flood unsolved!)
         for base_tid, items in by_target.items():
-            if not any(bool(x[3].get("closed")) for x in items):
+            if not any(bool(x[3].get("solved", x[3].get("closed"))) for x in items):
                 t_meta = target_meta_by_id.get(base_tid)
                 if t_meta and t_meta.get("target"):
                     wave_unsolved_smiles.append(str(t_meta["target"]))
@@ -1064,9 +1153,9 @@ def main():
             ctrl_payload = [None]
             if rank == 0:
                 flat_unsolved = sorted({s for sub in gathered_unsolved for s in (sub or []) if s})
-                (args.out_dir / "unsolved_targets_wave.json").write_text(
-                    json.dumps({"round": rnd, "unsolved_smiles": flat_unsolved}, indent=2) + "\n",
-                    encoding="utf-8",
+                atomic_write_json(
+                    args.out_dir / "unsolved_targets_wave.json",
+                    {"run_id": run_id, "round": rnd, "unsolved_smiles": flat_unsolved},
                 )
                 cur_ctrl = {
                     "kl_beta": live_kl_beta,
@@ -1077,33 +1166,38 @@ def main():
                 }
                 req_path = args.out_dir / "coevolution_sync_req.json"
                 ack_path = args.out_dir / "coevolution_sync_ack.json"
-                req_path.write_text(json.dumps({
-                    "round": rnd,
-                    "timestamp": time.time(),
-                    "training_control": cur_ctrl,
-                }) + "\n")
+                atomic_write_json(
+                    req_path,
+                    {
+                        "run_id": run_id,
+                        "round": rnd,
+                        "timestamp": time.time(),
+                        "training_control": cur_ctrl,
+                    },
+                )
                 got_ack = None
                 t_wait = time.time()
                 while time.time() - t_wait < float(args.sync_coevolution_timeout):
                     if ack_path.exists():
                         try:
                             ack = json.loads(ack_path.read_text(encoding="utf-8"))
-                            if int(ack.get("round", -1)) >= rnd:
+                            ack_rnd = int(ack.get("round", -1))
+                            ack_run = str(ack.get("run_id", ""))
+                            if ack_rnd == rnd and (not ack_run or ack_run == run_id):
                                 got_ack = ack
                                 break
                         except Exception:
                             pass
                     time.sleep(2.0)
                 if got_ack is None:
-                    # Built-in deterministic fallback homeostasis guard if host daemon is unreachable
+                    # Run-local deterministic fallback homeostasis guard (never reads frozen repo DEFAULT_STATE_PATH)
                     try:
                         from mechet.coevolution.agent import compute_homeostasis_control
-                        from mechet.coevolution.reward_ast import DEFAULT_STATE_PATH
-                        doc_fb = json.loads(DEFAULT_STATE_PATH.read_text(encoding="utf-8")) if DEFAULT_STATE_PATH.exists() else {}
-                        fb_dec, fb_reg, fb_ctrl, _ = compute_homeostasis_control(recent_round_recs, cur_ctrl, doc_fb, llm_action="HOLD")
+                        fb_dec, fb_reg, fb_ctrl, _ = compute_homeostasis_control(recent_round_recs, cur_ctrl, {}, llm_action="HOLD")
                     except Exception:
                         fb_dec, fb_reg, fb_ctrl = "CONTINUE", "FALLBACK_HOLD", cur_ctrl
                     got_ack = {
+                        "run_id": run_id,
                         "round": rnd,
                         "decision": fb_dec,
                         "regime": f"{fb_reg}_LOCAL_FB",

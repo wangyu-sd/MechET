@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""Build the Unified Multi-Domain Stage-2 Post-Training Dataset for Retro-E-Plan.
+"""Build the Clean v2 Unified Multi-Domain Stage-2 Post-Training Dataset for Retro-E-Plan.
 
-Integrates real deployed Ceph corpora across all 5 Stage-2 domains:
-  1. multistep_tree:        Stage-2f frontier hard multi-step retrosynthesis curriculum (6,600)
-  2. elementary_1e_2e:      radical_1e_hat_bde + atom_mapped_radical_polar_ea (rad6re, e2sn2)
-                            + asymmetric_chemselml (radical-arene site-selective C-H)
-  3. asymmetric_catalysis:  asymmetric_art (ART_ind + hydrogenation) + asymmetric_electro_ch (Pd C-H)
-  4. biocatalysis_and_hard: Rhea balanced enzymatic reactions (drug-like organic filter)
-                            + 99 unsolved FDA physics-boundary targets (cages, macrocycles, poly-chiral)
-  5. ord_frontier:          Optional ORD / RMechDB / PMechDB drop-in records
-
-Outputs a clean, RDKit-verified, deduplicated JSONL + summary manifest on shared Ceph storage.
+Applies every scientific & software-engineering quality gate from the 3-expert audit:
+  1. Quarantines forward-only %ee datasets without ground-truth chiral product SMILES
+     (`asymmetric_art`, `asymmetric_hydrogenation`) so the model never retrosynthesizes
+     starting alkenes or BINOL ligands.
+  2. Filters out degenerate identity reactions (`reactants == products`), open-shell
+     radical target fragments (`has_radicals=True`), and micro-fragments (`MW < 100`)
+     from retrosynthesis tree targets.
+  3. Filters Rhea biocatalysis reactions to clean, neutral, drug-like organic targets
+     (excluding ATP/ADP/AMP/NAD(P)(H)/CoA/phosphate cofactors & physiological ions).
+  4. Ingests all 99 real unsolved FDA physics-boundary drug targets (bridged cages,
+     macrocycles >= 12, poly-chiral/glycosides) from the FDA-2329 pharmacopoeia audit.
+  5. Guarantees non-empty `task_id` and active 4-domain schema alignment.
 """
 from __future__ import annotations
 
@@ -19,7 +21,7 @@ import csv
 import json
 from collections import Counter
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional
+from typing import Any, Dict, List, Optional
 
 from rdkit import Chem, RDLogger
 from rdkit.Chem import Descriptors, rdMolDescriptors
@@ -32,12 +34,32 @@ DEFAULT_CORPORA_ROOT = Path(
 DEFAULT_STAGE2F_ROOTS = Path(
     "/aaa/fionafyang/buddy1/whaleywang/MechET/data/rl_high_quality_20261206/stage2f_frontier_hard_curriculum.jsonl"
 )
-DEFAULT_DEEP_AUDIT = Path(
-    "/aaa/fionafyang/buddy1/whaleywang/MechET/outputs/diagnostics/fig4_grand_campaign_20261214/fig45_deep_mechanisms_audit_20261215.json"
+DEFAULT_FDA_META = Path(
+    "/aaa/fionafyang/buddy1/whaleywang/MechET/outputs/shared_host_storage/fda_approved_drugs_20261214/fda_approved_small_molecules_full.jsonl"
+)
+DEFAULT_V20_CACHE = Path(
+    "/aaa/fionafyang/buddy1/whaleywang/MechET/outputs/diagnostics/fig4_grand_campaign_20261214/fda2329_fig4_v20_plot_cache.json"
 )
 DEFAULT_OUT_DIR = Path(
-    "/aaa/fionafyang/buddy1/whaleywang/MechET/outputs/shared_host_storage/retro_e_stage2_unified_dataset_20261215"
+    "/aaa/fionafyang/buddy1/whaleywang/MechET/outputs/shared_host_storage/retro_e_stage2_unified_dataset_20261215_v2"
 )
+
+# Substructure/formula tokens for biochemical cofactors & inorganic phosphates to exclude from Rhea targets
+_COFACTOR_SMARTS = [
+    Chem.MolFromSmarts("c1nc(N)c2ncn([C@@H]3O[C@H](COP(=O)(O)OP(=O))C(O)C3O)c2n1"),  # ADP/ATP/NAD adenine-diphosphate
+    Chem.MolFromSmarts("P(=O)(O)OP(=O)"),  # pyrophosphate / nucleoside polyphosphate
+]
+
+
+def _is_cofactor_or_charged_salt(mol: Chem.Mol) -> bool:
+    if Chem.GetFormalCharge(mol) != 0:
+        return True
+    if any(a.GetFormalCharge() != 0 for a in mol.GetAtoms()):
+        return True
+    for pat in _COFACTOR_SMARTS:
+        if pat is not None and mol.HasSubstructMatch(pat):
+            return True
+    return False
 
 
 def _strip_map_and_canon(smiles: str) -> Optional[str]:
@@ -51,13 +73,15 @@ def _strip_map_and_canon(smiles: str) -> Optional[str]:
     return Chem.MolToSmiles(mol, canonical=True, isomericSmiles=True)
 
 
-def _major_product(smiles: str) -> Optional[str]:
+def _major_product(smiles: str, *, reject_charged: bool = False) -> Optional[str]:
     frags = [f.strip() for f in smiles.split(".") if f.strip()]
     best_smi: Optional[str] = None
     best_heavy = -1
     for f in frags:
         mol = Chem.MolFromSmiles(f)
         if mol is None:
+            continue
+        if reject_charged and _is_cofactor_or_charged_salt(mol):
             continue
         n_heavy = mol.GetNumHeavyAtoms()
         if n_heavy > best_heavy:
@@ -73,7 +97,7 @@ def _mol_stats(smiles: str) -> Optional[Dict[str, Any]]:
     if mol is None:
         return None
     n_heavy = mol.GetNumHeavyAtoms()
-    if n_heavy < 4:
+    if n_heavy < 5:
         return None
     mw = round(float(Descriptors.MolWt(mol)), 1)
     fsp3 = round(float(rdMolDescriptors.CalcFractionCSP3(mol)), 3)
@@ -114,7 +138,8 @@ def _split_rxn(rxn: str) -> tuple[str, str, str]:
 def build_dataset(
     corpora_root: Path,
     stage2f_roots: Path,
-    deep_audit_json: Path,
+    fda_meta_jsonl: Path,
+    v20_cache_json: Path,
     out_dir: Path,
     *,
     max_per_external_source: int = 8000,
@@ -124,10 +149,12 @@ def build_dataset(
     seen_keys: set[tuple[str, str]] = set()
     domain_counts: Counter[str] = Counter()
     source_counts: Counter[str] = Counter()
+    filtered_stats: Counter[str] = Counter()
 
     def _add(rec: Dict[str, Any]) -> bool:
         key = (rec["domain"], rec["target"])
         if key in seen_keys:
+            filtered_stats["duplicate"] += 1
             return False
         seen_keys.add(key)
         records.append(rec)
@@ -135,10 +162,10 @@ def build_dataset(
         source_counts[rec["source"]] += 1
         return True
 
-    # 1. Multistep Tree Curriculum (existing 6,600 hard targets)
+    # 1. Multistep Tree Curriculum (6,600 hard targets)
     if stage2f_roots.is_file():
         with stage2f_roots.open("r", encoding="utf-8") as fh:
-            for line in fh:
+            for idx, line in enumerate(fh):
                 line = line.strip()
                 if not line:
                     continue
@@ -146,6 +173,7 @@ def build_dataset(
                 tgt = _strip_map_and_canon(str(row.get("target", "")))
                 if not tgt:
                     continue
+                row["task_id"] = str(row.get("task_id") or f"stage2f_{idx}")
                 row["target"] = tgt
                 row["domain"] = "multistep_tree"
                 row["task_type"] = "multi_step_tree"
@@ -153,77 +181,7 @@ def build_dataset(
                 row["source"] = str(row.get("source", "stage2f_curriculum"))
                 _add(row)
 
-    # 2a. radical_1e_hat_bde (1e- HAT with DFT DG_TS)
-    hat_csv = corpora_root / "radical_1e_hat_bde" / "data" / "reactivity_database_mapped.csv"
-    if hat_csv.is_file():
-        added = 0
-        with hat_csv.open("r", encoding="utf-8", errors="replace", newline="") as fh:
-            for idx, row in enumerate(csv.DictReader(fh)):
-                if added >= max_per_external_source:
-                    break
-                r, reag, p = _split_rxn(row.get("rxn_smiles") or "")
-                tgt = _major_product(p)
-                r_clean = _strip_map_and_canon(r)
-                if not tgt or not r_clean:
-                    continue
-                st = _mol_stats(tgt)
-                if not st:
-                    continue
-                if _add(
-                    {
-                        "task_id": f"retroe_hat_bde:{row.get('rxn_id', idx)}",
-                        "target": tgt,
-                        "reactants_smiles": r_clean,
-                        "reagent_smiles": reag,
-                        "product_smiles": _strip_map_and_canon(p) or tgt,
-                        "domain": "elementary_1e_2e",
-                        "task_type": "elementary_1e_2e",
-                        "electron_mode": "unified_1e_2e",
-                        "source": "radical_1e_hat_bde",
-                        "stratum": 3,
-                        "barrier_kcal": _safe_float(row.get("DG_TS")),
-                        **st,
-                    }
-                ):
-                    added += 1
-
-    # 2b. atom_mapped_radical_polar_ea (rad6re + e2sn2)
-    for fname, src_tag in (("rad6re.csv", "rad6re_1e"), ("e2sn2.csv", "e2sn2_polar")):
-        fpath = corpora_root / "atom_mapped_radical_polar_ea" / "data" / fname
-        if not fpath.is_file():
-            continue
-        added = 0
-        with fpath.open("r", encoding="utf-8", errors="replace", newline="") as fh:
-            for idx, row in enumerate(csv.DictReader(fh)):
-                if added >= max_per_external_source:
-                    break
-                r, reag, p = _split_rxn(row.get("AAM") or row.get("rxn_smiles") or "")
-                tgt = _major_product(p)
-                r_clean = _strip_map_and_canon(r)
-                if not tgt or not r_clean:
-                    continue
-                st = _mol_stats(tgt)
-                if not st:
-                    continue
-                if _add(
-                    {
-                        "task_id": f"retroe_{src_tag}:{idx}",
-                        "target": tgt,
-                        "reactants_smiles": r_clean,
-                        "reagent_smiles": reag,
-                        "product_smiles": _strip_map_and_canon(p) or tgt,
-                        "domain": "elementary_1e_2e",
-                        "task_type": "elementary_1e_2e",
-                        "electron_mode": "unified_1e_2e",
-                        "source": f"atom_mapped_{src_tag}",
-                        "stratum": 3,
-                        "barrier_kcal": _safe_float(row.get("dh") or row.get("ea")),
-                        **st,
-                    }
-                ):
-                    added += 1
-
-    # 2c. asymmetric_chemselml (site-selective radical-arene C-H additions with DFT barrier)
+    # 2a. chemselml_radical_ch (closed-shell site-selective radical-arene C-H additions, MW >= 100)
     chemsel_csv = corpora_root / "asymmetric_chemselml" / "DataSet" / "Canonicalized_SMILES_Reactions_input_data.csv"
     if chemsel_csv.is_file():
         added = 0
@@ -234,10 +192,12 @@ def build_dataset(
                 r, reag, p = _split_rxn(row.get("rxn") or "")
                 tgt = _major_product(row.get("Product_smi") or p)
                 r_clean = _strip_map_and_canon(r)
-                if not tgt or not r_clean:
+                if not tgt or not r_clean or tgt == r_clean:
+                    filtered_stats["chemselml_invalid_or_identity"] += 1
                     continue
                 st = _mol_stats(tgt)
-                if not st:
+                if not st or st["has_radicals"] or st["mw"] < 100.0:
+                    filtered_stats["chemselml_radical_or_small"] += 1
                     continue
                 if _add(
                     {
@@ -249,6 +209,7 @@ def build_dataset(
                         "domain": "elementary_1e_2e",
                         "task_type": "elementary_1e_2e",
                         "electron_mode": "unified_1e_2e",
+                        "allow_external_set": True,
                         "source": "chemselml_radical_ch",
                         "stratum": 3,
                         "barrier_kcal": _safe_float(row.get("Output")),
@@ -257,7 +218,86 @@ def build_dataset(
                 ):
                     added += 1
 
-    # 3a. asymmetric_electro_ch (Pd electro-oxidative atroposelective C-H olefination)
+    # 2b. radical_1e_hat_bde (closed-shell products only, MW >= 100, non-identity)
+    hat_csv = corpora_root / "radical_1e_hat_bde" / "data" / "reactivity_database_mapped.csv"
+    if hat_csv.is_file():
+        added = 0
+        with hat_csv.open("r", encoding="utf-8", errors="replace", newline="") as fh:
+            for idx, row in enumerate(csv.DictReader(fh)):
+                if added >= max_per_external_source:
+                    break
+                r, reag, p = _split_rxn(row.get("rxn_smiles") or "")
+                tgt = _major_product(p)
+                r_clean = _strip_map_and_canon(r)
+                p_clean = _strip_map_and_canon(p)
+                if not tgt or not r_clean or not p_clean or r_clean == p_clean:
+                    filtered_stats["hat_invalid_or_identity"] += 1
+                    continue
+                st = _mol_stats(tgt)
+                if not st or st["has_radicals"] or st["mw"] < 100.0:
+                    filtered_stats["hat_radical_or_small"] += 1
+                    continue
+                if _add(
+                    {
+                        "task_id": f"retroe_hat_bde:{row.get('rxn_id', idx)}",
+                        "target": tgt,
+                        "reactants_smiles": r_clean,
+                        "reagent_smiles": reag,
+                        "product_smiles": p_clean,
+                        "domain": "elementary_1e_2e",
+                        "task_type": "elementary_1e_2e",
+                        "electron_mode": "unified_1e_2e",
+                        "allow_external_set": False,
+                        "source": "radical_1e_hat_bde",
+                        "stratum": 3,
+                        "barrier_kcal": _safe_float(row.get("DG_TS")),
+                        **st,
+                    }
+                ):
+                    added += 1
+
+    # 2c. atom_mapped_radical_polar_ea (e2sn2 + rad6re, closed-shell non-identity products with MW >= 100)
+    for fname, src_tag in (("e2sn2.csv", "e2sn2_polar"), ("rad6re.csv", "rad6re_1e")):
+        fpath = corpora_root / "atom_mapped_radical_polar_ea" / "data" / fname
+        if not fpath.is_file():
+            continue
+        added = 0
+        with fpath.open("r", encoding="utf-8", errors="replace", newline="") as fh:
+            for idx, row in enumerate(csv.DictReader(fh)):
+                if added >= max_per_external_source:
+                    break
+                r, reag, p = _split_rxn(row.get("AAM") or row.get("rxn_smiles") or "")
+                tgt = _major_product(p)
+                r_clean = _strip_map_and_canon(r)
+                p_clean = _strip_map_and_canon(p)
+                if not tgt or not r_clean or not p_clean or r_clean == p_clean:
+                    filtered_stats[f"{src_tag}_invalid_or_identity"] += 1
+                    continue
+                st = _mol_stats(tgt)
+                if not st or st["has_radicals"] or st["mw"] < 100.0:
+                    filtered_stats[f"{src_tag}_radical_or_small"] += 1
+                    continue
+                if _add(
+                    {
+                        "task_id": f"retroe_{src_tag}:{idx}",
+                        "target": tgt,
+                        "reactants_smiles": r_clean,
+                        "reagent_smiles": reag,
+                        "product_smiles": p_clean,
+                        "domain": "elementary_1e_2e",
+                        "task_type": "elementary_1e_2e",
+                        "electron_mode": "unified_1e_2e",
+                        "allow_external_set": False,
+                        "source": f"atom_mapped_{src_tag}",
+                        "stratum": 3,
+                        "barrier_kcal": _safe_float(row.get("dh") or row.get("ea")),
+                        **st,
+                    }
+                ):
+                    added += 1
+
+    # 3. asymmetric_catalysis: ONLY real product-bearing Pd electro-oxidative C-H olefination
+    # (asymmetric_art & asymmetric_hydrogenation are quarantined because they lack product SMILES)
     electro_csv = corpora_root / "asymmetric_electro_ch" / "datasets" / "dataset.csv"
     if electro_csv.is_file():
         with electro_csv.open("r", encoding="utf-8", errors="replace", newline="") as fh:
@@ -267,10 +307,10 @@ def build_dataset(
                 olefin = (row.get("Olefin") or "").strip()
                 r_clean = _strip_map_and_canon(".".join(x for x in (biaryl, olefin) if x))
                 cat = ".".join(x for x in ((row.get("Catalyst") or "").strip(), (row.get("TDG") or "").strip()) if x)
-                if not tgt or not r_clean:
+                if not tgt or not r_clean or tgt == r_clean:
                     continue
                 st = _mol_stats(tgt)
-                if not st:
+                if not st or st["has_radicals"]:
                     continue
                 _add(
                     {
@@ -282,6 +322,8 @@ def build_dataset(
                         "domain": "asymmetric_catalysis",
                         "task_type": "endpoint_frontier",
                         "electron_mode": "unified_1e_2e",
+                        "allow_external_set": True,
+                        "has_tetrahedral_chiral": st["n_chiral"] > 0,
                         "source": "asymmetric_electro_ch",
                         "stratum": 4,
                         "ee_percent": _safe_float(row.get("ee") or row.get("ee/%")),
@@ -289,68 +331,7 @@ def build_dataset(
                     }
                 )
 
-    # 3b. asymmetric_art (alkene + chiral ligand + substrate -> %ee)
-    art_csv = corpora_root / "asymmetric_art" / "dataset" / "ART_ind.csv"
-    if art_csv.is_file():
-        with art_csv.open("r", encoding="utf-8", errors="replace", newline="") as fh:
-            for idx, row in enumerate(csv.DictReader(fh)):
-                alkene = (row.get("alkene") or "").strip()
-                sub = (row.get("substrate") or "").strip()
-                lig = (row.get("ligand") or "").strip()
-                tgt = _major_product(alkene)
-                r_clean = _strip_map_and_canon(".".join(x for x in (alkene, sub) if x))
-                if not tgt or not r_clean:
-                    continue
-                st = _mol_stats(tgt)
-                if not st:
-                    continue
-                _add(
-                    {
-                        "task_id": f"retroe_asym_art:{idx}",
-                        "target": tgt,
-                        "reactants_smiles": r_clean,
-                        "reagent_smiles": lig,
-                        "product_smiles": "",
-                        "domain": "asymmetric_catalysis",
-                        "task_type": "endpoint_frontier",
-                        "electron_mode": "unified_1e_2e",
-                        "source": "asymmetric_art",
-                        "stratum": 4,
-                        "ee_percent": _safe_float(row.get("ee")),
-                        **st,
-                    }
-                )
-
-    # 3c. asymmetric_art hydrogenation
-    hydro_csv = corpora_root / "asymmetric_art" / "dataset" / "Asymmetric_hydrogenation_reaction.csv"
-    if hydro_csv.is_file():
-        with hydro_csv.open("r", encoding="utf-8", errors="replace", newline="") as fh:
-            for idx, row in enumerate(csv.DictReader(fh)):
-                smi = (row.get("smiles") or "").strip()
-                tgt = _major_product(smi)
-                if not tgt:
-                    continue
-                st = _mol_stats(tgt)
-                if not st:
-                    continue
-                _add(
-                    {
-                        "task_id": f"retroe_asym_hydro:{idx}",
-                        "target": tgt,
-                        "reactants_smiles": _strip_map_and_canon(smi) or tgt,
-                        "reagent_smiles": "",
-                        "product_smiles": "",
-                        "domain": "asymmetric_catalysis",
-                        "task_type": "endpoint_frontier",
-                        "electron_mode": "unified_1e_2e",
-                        "source": "asymmetric_hydrogenation",
-                        "stratum": 4,
-                        "ee_percent": _safe_float(row.get("ee")),
-                        **st,
-                    }
-                )
-
-    # 4a. Rhea balanced enzymatic reactions (drug-like organic filter)
+    # 4a. Rhea balanced enzymatic reactions (neutral drug-like organics, excluding cofactors/ions)
     rhea_tsv = corpora_root / "rhea" / "rhea-reaction-smiles.tsv"
     if rhea_tsv.is_file():
         added = 0
@@ -359,61 +340,77 @@ def build_dataset(
                 if added >= max_per_external_source:
                     break
                 parts = line.strip().split("\t")
-                if len(parts) < 2 or ">>" not in parts[1]:
+                if len(parts) < 2 or ">" not in parts[1]:
                     continue
                 rhea_id, rxn = parts[0].strip(), parts[1].strip()
                 r, reag, p = _split_rxn(rxn)
-                tgt = _major_product(p)
+                tgt = _major_product(p, reject_charged=True)
                 r_clean = _strip_map_and_canon(r)
-                if not tgt or not r_clean:
+                p_clean = _strip_map_and_canon(p)
+                if not tgt or not r_clean or not p_clean or r_clean == p_clean:
+                    filtered_stats["rhea_invalid_charged_or_identity"] += 1
                     continue
                 st = _mol_stats(tgt)
-                if not st or not (100.0 <= st["mw"] <= 850.0):
+                if not st or st["has_radicals"] or not (120.0 <= st["mw"] <= 800.0):
+                    filtered_stats["rhea_mw_or_radical"] += 1
                     continue
+                # Route chiral neutral Rhea reactions into asymmetric_catalysis when they have >=2 chiral centers
+                dom = "asymmetric_catalysis" if st["n_chiral"] >= 2 else "biocatalysis_and_hard"
                 if _add(
                     {
                         "task_id": f"retroe_rhea:{rhea_id or idx}",
                         "target": tgt,
                         "reactants_smiles": r_clean,
                         "reagent_smiles": reag,
-                        "product_smiles": _strip_map_and_canon(p) or tgt,
-                        "domain": "biocatalysis_and_hard",
+                        "product_smiles": p_clean,
+                        "domain": dom,
                         "task_type": "endpoint_frontier",
                         "electron_mode": "polar_2e",
-                        "source": "rhea_biocatalysis",
-                        "stratum": 3,
+                        "allow_external_set": False,
+                        "source": "rhea_chiral_biocatalysis" if dom == "asymmetric_catalysis" else "rhea_biocatalysis",
+                        "stratum": 4 if dom == "asymmetric_catalysis" else 3,
                         **st,
                     }
                 ):
                     added += 1
 
-    # 4b. Unsolved FDA physics-boundary targets from deep mechanism audit (if present)
-    if deep_audit_json.is_file():
-        audit = json.loads(deep_audit_json.read_text(encoding="utf-8"))
-        unsolved_block = audit.get("unsolved_2e_physics_boundaries") or {}
-        for cat_name, items in (unsolved_block.get("examples_by_category") or {}).items():
-            if not isinstance(items, list):
+    # 4b. Ingest ALL 99 real unsolved FDA physics-boundary targets (cages, macrocycles, poly-chiral)
+    if fda_meta_jsonl.is_file() and v20_cache_json.is_file():
+        meta_by_cid: Dict[str, str] = {}
+        with fda_meta_jsonl.open("r", encoding="utf-8") as fh:
+            for line in fh:
+                if not line.strip():
+                    continue
+                r = json.loads(line)
+                cid = str(r.get("chembl_id") or r.get("cid") or "")
+                smi = str(r.get("canonical_smiles") or r.get("smiles") or "")
+                if cid and smi:
+                    meta_by_cid[cid] = smi
+        v20 = json.loads(v20_cache_json.read_text(encoding="utf-8"))
+        for drug in v20.get("drugs") or []:
+            tier = drug.get("re_tier")
+            if tier is not None and int(tier) >= 0:
                 continue
-            for idx, item in enumerate(items):
-                smi = item.get("smiles") if isinstance(item, dict) else str(item)
-                tgt = _strip_map_and_canon(smi)
-                if not tgt:
-                    continue
-                st = _mol_stats(tgt)
-                if not st:
-                    continue
-                _add(
-                    {
-                        "task_id": f"retroe_fda_boundary:{cat_name}:{idx}",
-                        "target": tgt,
-                        "domain": "biocatalysis_and_hard",
-                        "task_type": "multi_step_tree",
-                        "electron_mode": "unified_1e_2e",
-                        "source": f"fda_unsolved_{cat_name}",
-                        "stratum": 4,
-                        **st,
-                    }
-                )
+            cid = str(drug.get("cid") or "")
+            smi = meta_by_cid.get(cid, "")
+            tgt = _strip_map_and_canon(smi)
+            if not tgt:
+                continue
+            st = _mol_stats(tgt)
+            if not st:
+                continue
+            _add(
+                {
+                    "task_id": f"retroe_fda_unsolved:{cid}",
+                    "target": tgt,
+                    "domain": "biocatalysis_and_hard",
+                    "task_type": "multi_step_tree",
+                    "electron_mode": "unified_1e_2e",
+                    "source": "fda_unsolved_physics_boundary",
+                    "stratum": 4,
+                    **st,
+                }
+            )
 
     out_jsonl = out_dir / "retro_e_stage2_unified_curriculum.jsonl"
     with out_jsonl.open("w", encoding="utf-8") as fh:
@@ -421,10 +418,12 @@ def build_dataset(
             fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
     summary = {
+        "version": "v2_audited_clean",
         "total_records": len(records),
         "output_jsonl": str(out_jsonl),
         "domain_counts": dict(domain_counts),
         "source_counts": dict(source_counts),
+        "filtered_stats": dict(filtered_stats),
         "recommended_wave0_weights": {
             "multistep_tree": 0.50,
             "elementary_1e_2e": 0.25,
@@ -442,14 +441,16 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--corpora-root", type=Path, default=DEFAULT_CORPORA_ROOT)
     ap.add_argument("--stage2f-roots", type=Path, default=DEFAULT_STAGE2F_ROOTS)
-    ap.add_argument("--deep-audit-json", type=Path, default=DEFAULT_DEEP_AUDIT)
+    ap.add_argument("--fda-meta-jsonl", type=Path, default=DEFAULT_FDA_META)
+    ap.add_argument("--v20-cache-json", type=Path, default=DEFAULT_V20_CACHE)
     ap.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     ap.add_argument("--max-per-external-source", type=int, default=8000)
     args = ap.parse_args()
     summary = build_dataset(
         args.corpora_root,
         args.stage2f_roots,
-        args.deep_audit_json,
+        args.fda_meta_jsonl,
+        args.v20_cache_json,
         args.out_dir,
         max_per_external_source=args.max_per_external_source,
     )

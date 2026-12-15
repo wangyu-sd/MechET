@@ -1,6 +1,7 @@
 """Co-evolution engine and Frontier Deficit Analyzer for Retro-E-Plan."""
 from .engine import (
     DEFAULT_STAGE2_DOMAIN_WEIGHTS,
+    FrontierControllerState,
     HybridAnnealingSchedule,
     Stage2CoEvolutionController,
     Stage2WaveDirective,

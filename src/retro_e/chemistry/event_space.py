@@ -35,6 +35,10 @@ _WEAK_HOMOLYSIS_PAIRS = frozenset(
         (50, 1),   # Sn-H
         (6, 16),   # C-S (thioester / xanthate)
         (7, 7),    # N-N (azo / diazo)
+        (6, 34),   # C-Se (organoselenium radical precursor)
+        (6, 52),   # C-Te (organotellurium radical precursor)
+        (7, 8),    # N-O (NHPI redox-active esters / oxime esters)
+        (5, 6),    # B-C (alkylboron radical precursors)
     }
 )
 
@@ -120,12 +124,23 @@ class UnifiedMoveInventory:
                 pi_bonds.append(pair)
             if mode == ElectronMode.UNIFIED_1E_2E:
                 zpair = (min(a1.GetAtomicNum(), a2.GetAtomicNum()), max(a1.GetAtomicNum(), a2.GetAtomicNum()))
-                is_alpha_hetero = (
-                    (a1.GetAtomicNum() == 6 and any(n.GetAtomicNum() in (7, 8, 16) for n in a1.GetNeighbors()))
-                    or (a2.GetAtomicNum() == 6 and any(n.GetAtomicNum() in (7, 8, 16) for n in a2.GetNeighbors()))
-                )
-                if zpair in _WEAK_HOMOLYSIS_PAIRS or (bo == 1.0 and is_alpha_hetero and (a1.GetAtomicNum() == 1 or a2.GetAtomicNum() == 1)):
+                if zpair in _WEAK_HOMOLYSIS_PAIRS:
                     hom_bonds.append(pair)
+
+        # In UNIFIED_1E_2E mode, also detect alpha-heteroatom C-H HAT/homolysis sites via explicit Hs
+        if mode == ElectronMode.UNIFIED_1E_2E:
+            try:
+                mol_h = Chem.AddHs(kek)
+                for bond in mol_h.GetBonds():
+                    a1, a2 = bond.GetBeginAtom(), bond.GetEndAtom()
+                    if {a1.GetAtomicNum(), a2.GetAtomicNum()} == {1, 6}:
+                        c_atom = a1 if a1.GetAtomicNum() == 6 else a2
+                        if any(n.GetAtomicNum() in (7, 8, 16) for n in c_atom.GetNeighbors()):
+                            i1 = a1.GetAtomMapNum() or (a1.GetIdx() + 1)
+                            i2 = a2.GetAtomMapNum() or (a2.GetIdx() + 1)
+                            hom_bonds.append((min(i1, i2), max(i1, i2)))
+            except Exception:
+                pass
 
         return cls(
             state_smiles=state_smiles,

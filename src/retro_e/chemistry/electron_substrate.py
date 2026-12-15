@@ -92,7 +92,7 @@ def _parse_mol_with_hs(smiles: str) -> Chem.Mol | None:
     try:
         mol_h = Chem.AddHs(mol)
     except Exception:
-        mol_h = mol
+        return None
     return mol_h
 
 

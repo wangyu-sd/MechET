@@ -14,6 +14,7 @@ from enum import Enum
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 from rdkit import Chem
+from rdkit.Chem import rdMolDescriptors
 
 from ..chemistry.electron_substrate import ElectronMode
 from ..rewards.router import Stage2TaskType
@@ -88,14 +89,27 @@ def classify_target_deficit(smiles: str) -> Optional[PhysicsDeficitCategory]:
     if max_ring_size >= 12:
         return PhysicsDeficitCategory.MACROCYCLE
 
-    # 4. Bridged / fused polycyclic cages (>= 4 rings)
-    if n_rings >= 4:
+    # 4. Bridged / spiro / 3D polycyclic cages (avoid misclassifying flat 4-ring polyaromatics)
+    n_bridgehead = rdMolDescriptors.CalcNumBridgeheadAtoms(mol)
+    n_spiro = rdMolDescriptors.CalcNumSpiroAtoms(mol)
+    fsp3 = float(rdMolDescriptors.CalcFractionCSP3(mol))
+    if n_bridgehead >= 2 or n_spiro >= 1 or (n_rings >= 4 and fsp3 >= 0.25):
         return PhysicsDeficitCategory.BRIDGED_POLYCYCLIC_CAGE
 
     # 5. Dense stereochemical / glycoside targets (>= 4 chiral centers)
     chiral_centers = Chem.FindMolChiralCenters(mol, includeUnassigned=True)
     if len(chiral_centers) >= 4:
         return PhysicsDeficitCategory.POLY_CHIRAL_GLYCOSIDE
+
+    # 6. Closed-shell radical/photoredox-demanding motifs (quaternary sp3 C or strained 3/4-membered rings)
+    has_quat_sp3 = any(
+        a.GetAtomicNum() == 6
+        and a.GetHybridization() == Chem.HybridizationType.SP3
+        and sum(1 for n in a.GetNeighbors() if n.GetAtomicNum() == 6) >= 4
+        for a in mol.GetAtoms()
+    )
+    if has_quat_sp3:
+        return PhysicsDeficitCategory.RADICAL_1E_OR_PHOTO
 
     return PhysicsDeficitCategory.OTHER
 
@@ -111,29 +125,29 @@ _DIRECTIVE_SPECS = {
     PhysicsDeficitCategory.MACROCYCLE: (
         ElectronMode.UNIFIED_1E_2E,
         Stage2TaskType.ENDPOINT_FRONTIER,
-        "ord_frontier",
-        ("ord_data", "pd_ch_activation", "rhea"),
+        "biocatalysis_and_hard",
+        ("rhea", "fda_unsolved_macrocycles", "pd_ch_activation"),
         "Macrocycles require RCM, macrolactonization, and late-stage ring-closing operators.",
     ),
     PhysicsDeficitCategory.POLY_CHIRAL_GLYCOSIDE: (
-        ElectronMode.POLAR_2E,
+        ElectronMode.UNIFIED_1E_2E,
         Stage2TaskType.ENDPOINT_FRONTIER,
         "asymmetric_catalysis",
-        ("asymmetric_chemselml", "asymmetric_art", "asymmetric_ch_sp3", "rhea"),
+        ("asymmetric_electro_ch", "rhea", "fda_unsolved_poly_chiral"),
         "Poly-chiral and glycosidic targets require asymmetric catalysis and stereoselective biocatalysis.",
     ),
     PhysicsDeficitCategory.RADICAL_1E_OR_PHOTO: (
         ElectronMode.UNIFIED_1E_2E,
         Stage2TaskType.ELEMENTARY_1E_2E,
         "elementary_1e_2e",
-        ("radical_1e_hat_bde", "atom_mapped_radical_polar_ea", "rmechdb"),
-        "Open-shell targets require 1e- homolysis, HAT, and photoredox SET operators.",
+        ("radical_1e_hat_bde", "atom_mapped_radical_polar_ea", "chemselml_radical_ch", "rmechdb"),
+        "Open-shell and quaternary-sp3 targets require 1e- homolysis, HAT, and photoredox SET operators.",
     ),
     PhysicsDeficitCategory.ORGANOMETALLIC_OR_INORGANIC: (
         ElectronMode.UNIFIED_1E_2E,
         Stage2TaskType.ENDPOINT_FRONTIER,
-        "ord_frontier",
-        ("pd_ch_activation", "asymmetric_electro_ch", "ord_data"),
+        "asymmetric_catalysis",
+        ("pd_ch_activation", "asymmetric_electro_ch"),
         "Organometallic substrates require transition-metal C-H activation and cross-coupling priors.",
     ),
 }
