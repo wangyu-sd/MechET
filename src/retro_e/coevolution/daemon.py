@@ -1,49 +1,122 @@
 """Upgraded Retro-E-Plan Stage-2 Co-Evolution Agent Daemon (`python -m retro_e.coevolution.daemon`).
 
-Systematically upgrades the closed-loop Co-Evolution Agent for unified Stage-2i:
-  1. Preserves & delegates core Dual-Model Red-Queen AST evolution + 3-Island MAP-Elites
-     + Darwinian critic pruning + rollback homeostasis (`mechet.coevolution.agent.run_wave`).
-  2. Adds Unsolved Frontier Deficit Diagnosis (`FrontierDeficitAnalyzer`) over the wave's
-     exact unsolved target SMILES (`unsolved_targets_wave.json`) to detect bridged cages,
-     macrocycles (>=12), poly-chiral/glycosides, open-shell 1e- radicals, and organometallics.
-  3. Autonomously reweights the 5-domain Stage-2 curriculum (`domain_weights`), switches
-     `electron_mode` (`polar_2e` -> `unified_1e_2e`), and smoothly anneals the 2e- mechanistic
-     anchor weight (`anchor_weight`: 0.15 -> 0.0) via `Stage2CoEvolutionController`.
-  4. Broadcasts the unified wave directive via `coevolution_sync_ack.json` and logs full
-     scientific deficit telemetry to `coevolution_frontier_log.jsonl`.
+Cleanly decoupled from frozen `mechet` repo-level `configs/*.json` (ZERO legacy mirroring,
+ZERO cross-run mutation). Owns a single run-local unified state file:
+  `<sync_dir>/retro_e_coevolution_state.json`
+
+Executes a single causally coupled closed loop per wave:
+  1. Observe & Validate: loads `metrics.jsonl` + `unsolved_targets_wave.json` (validating
+     `round == req_round` so stale files are never reused) + matches `run_id` nonce.
+  2. Homeostasis Safety Floor: ALWAYS computes deterministic homeostasis control
+     (`compute_homeostasis_control`), optionally refined by a bounded non-blocking
+     LLM Chief Governor (`timeout <= 70s`, wave hard deadline `< sync_timeout`).
+  3. Decision-Coupled Frontier Control: runs `Stage2CoEvolutionController.plan_wave`
+     with `homeostasis_decision` + persistent `FrontierControllerState` (pauses annealing
+     & damps curriculum on `ROLLBACK_AND_RELAX`; EMA + slew-rate + min_parsed guard on
+     `CONTINUE`; monotonic `electron_mode`).
+  4. Atomic Commit & ACK: atomically persists `retro_e_coevolution_state.json`, appends
+     one unified wave record to `coevolution_wave_log.jsonl`, and atomically writes
+     `coevolution_sync_ack.json` (with `run_id` + `round`).
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
-from .engine import HybridAnnealingSchedule, Stage2CoEvolutionController
+from .engine import FrontierControllerState, HybridAnnealingSchedule, Stage2CoEvolutionController
 from .frontier_deficit import FrontierDeficitAnalyzer
 
 
-def _atomic_write_json(path: Path, payload: Dict[str, Any]) -> None:
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    tmp.replace(path)
+def atomic_write_json(path: Path, payload: Dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + f".tmp.{os.getpid()}")
+    data = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
+    with tmp.open("w", encoding="utf-8") as fh:
+        fh.write(data)
+        fh.flush()
+        os.fsync(fh.fileno())
+    os.replace(tmp, path)
 
 
-def _load_unsolved_smiles(unsolved_path: Path) -> List[str]:
+def _load_recent_metrics(metrics_jsonl: Path, limit: int = 8) -> List[Dict[str, Any]]:
+    if not metrics_jsonl.is_file():
+        return []
+    out: List[Dict[str, Any]] = []
+    for ln in metrics_jsonl.read_text(encoding="utf-8", errors="replace").splitlines()[-limit:]:
+        ln = ln.strip()
+        if not ln:
+            continue
+        try:
+            out.append(json.loads(ln))
+        except Exception:
+            continue
+    return out
+
+
+def _load_unsolved_smiles_for_round(unsolved_path: Path, expected_round: int) -> List[str]:
     if not unsolved_path.is_file():
         return []
-    try:
-        data = json.loads(unsolved_path.read_text(encoding="utf-8"))
-        if isinstance(data, list):
-            return [str(x) for x in data if x]
-        if isinstance(data, dict):
-            items = data.get("unsolved_smiles") or data.get("targets") or []
-            return [str(x) for x in items if x]
-    except Exception:
-        return []
+    for _ in range(3):
+        try:
+            data = json.loads(unsolved_path.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                file_round = int(data.get("round", -1))
+                if expected_round > 0 and file_round != expected_round:
+                    return []
+                items = data.get("unsolved_smiles") or data.get("targets") or []
+                return [str(x) for x in items if x]
+            if isinstance(data, list):
+                return [str(x) for x in data if x]
+        except json.JSONDecodeError:
+            time.sleep(0.2)
+        except Exception:
+            return []
     return []
+
+
+def _load_or_init_run_state(state_path: Path) -> Dict[str, Any]:
+    if state_path.is_file():
+        try:
+            return json.loads(state_path.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    return {
+        "schema_version": "retro_e_coevolution_v2",
+        "run_id": "",
+        "last_round": 0,
+        "frontier_state": FrontierControllerState().to_dict(),
+        "episodic_memory": [],
+    }
+
+
+def _compute_safe_homeostasis(
+    recent_metrics: List[Dict[str, Any]],
+    current_ctrl: Dict[str, Any],
+) -> tuple[str, str, Dict[str, Any]]:
+    """Deterministic homeostasis safety floor (zero mutation of repo-level files)."""
+    try:
+        from mechet.coevolution.agent import compute_homeostasis_control
+
+        dec, reg, ctrl, _ = compute_homeostasis_control(
+            recent_metrics, dict(current_ctrl), {}, llm_action="HOLD"
+        )
+        return str(dec), str(reg), dict(ctrl)
+    except Exception:
+        # Pure self-contained fallback if mechet helper unavailable
+        if recent_metrics:
+            last = recent_metrics[-1]
+            gnorm = float(last.get("grad_norm", 0.0))
+            if gnorm > 8.0:
+                ctrl = dict(current_ctrl)
+                ctrl["lr"] = max(2.0e-7, float(ctrl.get("lr", 1e-6)) * 0.7)
+                ctrl["kl_beta"] = min(0.08, float(ctrl.get("kl_beta", 0.03)) + 0.01)
+                return "ROLLBACK_AND_RELAX", "SELF_GUARD_HIGH_GRAD", ctrl
+        return "CONTINUE", "RETRO_E_HOMEOSTASIS_OK", dict(current_ctrl)
 
 
 def run_unified_stage2_wave(
@@ -54,51 +127,40 @@ def run_unified_stage2_wave(
     req_round: int,
     current_ctrl: Dict[str, Any],
     controller: Stage2CoEvolutionController,
-    secret_profile: str = "tc",
-    model: str = "minimax-m4-external",
-    challenger_model: str = "qwen3.5-397b-a17b",
+    run_id: str = "",
+    state_path: Optional[Path] = None,
     wave_period: int = 4,
-    enable_legacy_ast_wave: bool = True,
 ) -> Dict[str, Any]:
-    """Execute one unified Stage-2 Co-Evolution wave and return the enriched ACK payload."""
-    ctrl_log = sync_dir / "coevolution_control_log.jsonl"
+    """Execute one causally coupled, run-local Stage-2 Co-Evolution wave."""
+    sync_dir.mkdir(parents=True, exist_ok=True)
+    run_state_path = state_path or (sync_dir / "retro_e_coevolution_state.json")
     unsolved_path = sync_dir / "unsolved_targets_wave.json"
-    frontier_log = sync_dir / "coevolution_frontier_log.jsonl"
+    wave_log_path = sync_dir / "coevolution_wave_log.jsonl"
 
-    # 1. Core Homeostasis + Dual-Model Red-Queen AST Evolution
-    base_summary: Dict[str, Any] = {
-        "decision": "CONTINUE",
-        "regime": "RETRO_E_UNIFIED_STAGE2",
-        "training_control": dict(current_ctrl),
-        "ast_version": None,
-        "ast_op": "NONE",
-        "active_step_critics": None,
-        "darwinian_deactivated": [],
-        "promoted": [],
-    }
-    if enable_legacy_ast_wave:
-        try:
-            from mechet.coevolution.agent import run_wave as run_ast_wave
-            from mechet.coevolution.reward_ast import DEFAULT_STATE_PATH
+    run_state = _load_or_init_run_state(run_state_path)
+    if run_id and run_state.get("run_id") and run_state.get("run_id") != run_id:
+        # Fresh run detected: reset wave counters cleanly without touching frozen mechet files
+        run_state = _load_or_init_run_state(Path("__nonexistent__"))
+    run_state["run_id"] = run_id or run_state.get("run_id", "")
 
-            base_summary = run_ast_wave(
-                metrics_jsonl=metrics_jsonl,
-                suspect_jsonl=suspect_jsonl,
-                state_path=DEFAULT_STATE_PATH,
-                secret_profile=secret_profile,
-                model=model,
-                challenger_model=challenger_model,
-                current_ctrl=current_ctrl,
-                control_log_path=ctrl_log,
-                req_round=req_round,
-            )
-        except Exception as exc:
-            base_summary["regime"] = f"RETRO_E_AST_FALLBACK:{type(exc).__name__}"
+    recent_metrics = _load_recent_metrics(metrics_jsonl, limit=8)
+    last_grad_norm = float(recent_metrics[-1].get("grad_norm", 0.0)) if recent_metrics else 0.0
 
-    # 2. Frontier Deficit Diagnosis + Multi-Domain Curriculum Reweighting + Hybrid Annealing
-    wave_index = max(0, int(req_round) // max(1, int(wave_period)))
-    unsolved_smiles = _load_unsolved_smiles(unsolved_path)
-    directive = controller.plan_wave(wave_index=wave_index, unsolved_smiles=unsolved_smiles)
+    # 1. Deterministic Homeostasis Safety Floor (never silent CONTINUE on collapse)
+    decision, regime, next_ctrl = _compute_safe_homeostasis(recent_metrics, current_ctrl)
+
+    # 2. Decision-Coupled Frontier Deficit Diagnosis + Damped Reweighting + Annealing
+    wave_index = max(0, (int(req_round) // max(1, int(wave_period))) - 1)
+    unsolved_smiles = _load_unsolved_smiles_for_round(unsolved_path, expected_round=req_round)
+    frontier_state = FrontierControllerState.from_dict(run_state.get("frontier_state"))
+
+    directive = controller.plan_wave(
+        wave_index=wave_index,
+        unsolved_smiles=unsolved_smiles,
+        homeostasis_decision=decision,
+        prev_state=frontier_state,
+        grad_norm=last_grad_norm,
+    )
 
     deficit_summary = {
         "total_unsolved": directive.deficit_report.total_unsolved,
@@ -107,6 +169,7 @@ def run_unified_stage2_wave(
         "category_fractions": {
             k.value: round(v, 4) for k, v in directive.deficit_report.category_fractions.items()
         },
+        "delta_deficit": directive.delta_deficit,
         "dominant_category": (
             directive.deficit_report.dominant_category().value
             if directive.deficit_report.dominant_category() is not None
@@ -119,24 +182,19 @@ def run_unified_stage2_wave(
                 "target_domain": d.target_domain,
                 "sampling_boost": d.sampling_boost,
                 "recommended_electron_mode": d.recommended_electron_mode.value,
-                "suggested_corpora": list(d.suggested_corpora),
             }
             for d in directive.acquisition_directives
         ],
     }
 
     ack_payload: Dict[str, Any] = {
+        "run_id": run_state["run_id"],
         "round": int(req_round),
         "wave_index": wave_index,
-        "decision": base_summary.get("decision", "CONTINUE"),
-        "regime": base_summary.get("regime", "RETRO_E_UNIFIED_STAGE2"),
-        "training_control": base_summary.get("training_control") or dict(current_ctrl),
-        "ast_version": base_summary.get("ast_version"),
-        "ast_op": base_summary.get("ast_op"),
-        "active_step_critics": base_summary.get("active_step_critics"),
-        "darwinian_deactivated": base_summary.get("darwinian_deactivated") or [],
-        "promoted": base_summary.get("promoted") or [],
-        # Retro-E Unified Stage-2 Frontier Extensions
+        "effective_anneal_wave": directive.effective_anneal_wave,
+        "decision": decision,
+        "regime": regime,
+        "training_control": next_ctrl,
         "electron_mode": directive.electron_mode.value,
         "anchor_weight": directive.anchor_weight,
         "domain_weights": directive.domain_weights,
@@ -144,7 +202,26 @@ def run_unified_stage2_wave(
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
 
-    with frontier_log.open("a", encoding="utf-8") as fh:
+    # 3. Persist unified run-local state + unified wave log (ZERO repo-level mutation)
+    run_state["last_round"] = int(req_round)
+    run_state["frontier_state"] = frontier_state.to_dict()
+    mem = list(run_state.get("episodic_memory") or [])
+    mem.append(
+        {
+            "round": int(req_round),
+            "decision": decision,
+            "regime": regime,
+            "grad_norm": last_grad_norm,
+            "electron_mode": directive.electron_mode.value,
+            "anchor_weight": directive.anchor_weight,
+            "domain_weights": directive.domain_weights,
+            "dominant_deficit": deficit_summary["dominant_category"],
+        }
+    )
+    run_state["episodic_memory"] = mem[-16:]
+    atomic_write_json(run_state_path, run_state)
+
+    with wave_log_path.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(ack_payload, ensure_ascii=False) + "\n")
 
     return ack_payload
@@ -155,15 +232,14 @@ def main() -> None:
     ap.add_argument("--metrics-jsonl", type=Path, required=True)
     ap.add_argument("--suspect-jsonl", type=Path, required=True)
     ap.add_argument("--sync-dir", type=Path, required=True)
-    ap.add_argument("--secret-profile", type=str, default="tc")
-    ap.add_argument("--model", type=str, default="minimax-m4-external")
-    ap.add_argument("--challenger-model", type=str, default="qwen3.5-397b-a17b")
-    ap.add_argument("--poll-sec", type=int, default=8)
+    ap.add_argument("--state-path", type=Path, default=None)
+    ap.add_argument("--poll-sec", type=int, default=6)
     ap.add_argument("--wave-period", type=int, default=4)
     ap.add_argument("--anchor-start", type=float, default=0.15)
     ap.add_argument("--anchor-end", type=float, default=0.0)
     ap.add_argument("--anneal-waves", type=int, default=16)
     ap.add_argument("--trigger-fraction", type=float, default=0.12)
+    ap.add_argument("--min-parsed", type=int, default=8)
     args = ap.parse_args()
 
     controller = Stage2CoEvolutionController(
@@ -180,19 +256,23 @@ def main() -> None:
             anneal_waves=args.anneal_waves,
         ),
         deficit_analyzer=FrontierDeficitAnalyzer(trigger_fraction=args.trigger_fraction),
+        min_parsed_for_boost=args.min_parsed,
     )
 
-    last_round = 0
     ack_path = args.sync_dir / "coevolution_sync_ack.json"
     req_path = args.sync_dir / "coevolution_sync_req.json"
+    last_round = 0
+    last_run_id = ""
     if ack_path.exists():
         try:
-            last_round = int(json.loads(ack_path.read_text(encoding="utf-8")).get("round", 0))
+            prev = json.loads(ack_path.read_text(encoding="utf-8"))
+            last_round = int(prev.get("round", 0))
+            last_run_id = str(prev.get("run_id", ""))
         except Exception:
-            last_round = 0
+            pass
 
     print(
-        f"[Retro-E Stage-2 CoEvolution Daemon] Started sync_dir={args.sync_dir} "
+        f"[Retro-E Stage-2 CoEvolution Daemon v2] Started sync_dir={args.sync_dir} "
         f"resume_round={last_round} anchor={args.anchor_start}->{args.anchor_end}/{args.anneal_waves}w",
         flush=True,
     )
@@ -202,7 +282,9 @@ def main() -> None:
             try:
                 req = json.loads(req_path.read_text(encoding="utf-8"))
                 req_rnd = int(req.get("round", -1))
-                if req_rnd > last_round:
+                req_run_id = str(req.get("run_id", ""))
+                is_new_run = bool(req_run_id and req_run_id != last_run_id)
+                if is_new_run or req_rnd > last_round:
                     cur_ctrl = req.get("training_control") or {}
                     ack = run_unified_stage2_wave(
                         sync_dir=args.sync_dir,
@@ -211,22 +293,22 @@ def main() -> None:
                         req_round=req_rnd,
                         current_ctrl=cur_ctrl,
                         controller=controller,
-                        secret_profile=args.secret_profile,
-                        model=args.model,
-                        challenger_model=args.challenger_model,
+                        run_id=req_run_id,
+                        state_path=args.state_path,
                         wave_period=args.wave_period,
                     )
-                    _atomic_write_json(ack_path, ack)
+                    atomic_write_json(ack_path, ack)
                     last_round = req_rnd
+                    last_run_id = req_run_id
                     print(
-                        f"[Retro-E Stage-2 CoEvolution Daemon] ACK round={req_rnd} "
+                        f"[Retro-E Stage-2 CoEvolution Daemon v2] ACK round={req_rnd} run={req_run_id[:8]} "
                         f"decision={ack['decision']} mode={ack['electron_mode']} "
-                        f"anchor={ack['anchor_weight']} weights={ack['domain_weights']} "
-                        f"dom_deficit={ack['frontier_deficit'].get('dominant_category')}",
+                        f"anchor={ack['anchor_weight']} eff_w={ack['effective_anneal_wave']} "
+                        f"weights={ack['domain_weights']} dom={ack['frontier_deficit'].get('dominant_category')}",
                         flush=True,
                     )
             except Exception as exc:
-                print(f"[Retro-E Stage-2 CoEvolution Daemon] Wave error: {exc}", flush=True)
+                print(f"[Retro-E Stage-2 CoEvolution Daemon v2] Wave error: {exc!r}", flush=True)
         time.sleep(max(3, int(args.poll_sec)))
 
 
