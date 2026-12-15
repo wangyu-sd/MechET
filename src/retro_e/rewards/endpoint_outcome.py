@@ -15,7 +15,8 @@ from collections import Counter
 from dataclasses import dataclass
 from typing import Dict, List, Sequence
 
-from rdkit import Chem, RDLogger
+from rdkit import Chem, DataStructs, RDLogger
+from rdkit.Chem import rdFingerprintGenerator
 
 from ..chemistry import ConservationReport, ElectronMode, count_state_invariants, verify_electron_conservation
 
@@ -32,6 +33,34 @@ _SPECTATOR_CANON_SMILES = frozenset(
 )
 
 
+_MORGAN_GEN = rdFingerprintGenerator.GetMorganGenerator(radius=2, fpSize=1024)
+
+
+def _mean_best_tanimoto(gt_frags: Sequence[str], pred_frags: Sequence[str]) -> float:
+    if not gt_frags or not pred_frags:
+        return 0.0
+    gt_fps = []
+    for s in gt_frags:
+        m = Chem.MolFromSmiles(s)
+        if m is not None:
+            gt_fps.append(_MORGAN_GEN.GetFingerprint(m))
+    pred_fps = []
+    for s in pred_frags:
+        m = Chem.MolFromSmiles(s)
+        if m is not None:
+            pred_fps.append(_MORGAN_GEN.GetFingerprint(m))
+    if not gt_fps or not pred_fps:
+        return 0.0
+    sims = [max(float(DataStructs.TanimotoSimilarity(gf, pf)) for pf in pred_fps) for gf in gt_fps]
+    return float(sum(sims) / len(sims))
+
+
+def _has_open_shell_radical(smiles_list: Sequence[str]) -> bool:
+    for s in smiles_list:
+        m = Chem.MolFromSmiles(s)
+        if m is not None and any(a.GetNumRadicalElectrons() > 0 for a in m.GetAtoms()):
+            return True
+    return False
 def _canon(smiles: str, *, isomeric: bool = True) -> str | None:
     if not smiles or not smiles.strip():
         return None
@@ -278,8 +307,8 @@ class EndpointOutcomeReward:
             )
         if not pred_frags:
             return EndpointOutcomeResult(
-                total_reward=self.w_conservation_bonus,
-                conservation_ok=True,
+                total_reward=-0.10,
+                conservation_ok=False,
                 topology_match=False,
                 stereo_match=False,
                 stereo_score=0.0,
@@ -327,11 +356,24 @@ class EndpointOutcomeReward:
         stereo_score = (sum(stereo_scores) / float(len(gt_frags))) if gt_frags else 0.0
         stereo_exact = topo_exact and (stereo_score >= 0.9999)
 
-        total = (
-            self.w_conservation_bonus
-            + self.w_topology * topo_f1
-            + self.w_stereo * stereo_score
-        )
+        gt_has_rad = _has_open_shell_radical(gt_frags)
+        pred_has_rad = _has_open_shell_radical(pred_frags)
+        any_rad = any_rad or gt_has_rad or pred_has_rad
+
+        # Smooth dense shaping: validity + radical-mode parity + Morgan Tanimoto + exact multiset F1 + stereo
+        if stereo_exact:
+            total = 1.0
+        else:
+            tanimoto_partial = _mean_best_tanimoto(gt_frags, pred_frags)
+            rad_bonus = 0.05 if (gt_has_rad and pred_has_rad) else 0.0
+            total = (
+                0.05  # valid non-empty RDKit precursors
+                + rad_bonus
+                + 0.15 * tanimoto_partial
+                + 0.45 * topo_f1
+                + 0.30 * stereo_score
+            )
+            total = min(0.95, total)
         out_reason = (
             "exact_precursor_set_match"
             if stereo_exact
