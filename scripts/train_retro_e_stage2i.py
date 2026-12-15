@@ -35,6 +35,8 @@ from peft import PeftModel
 
 from mechet.multi_objective_reward_v3 import compute_tree_node_credits, score_multi_objective_route
 from mechet.qwen3_compact_protocol import COMPACT_TOOLS
+from retro_e.rewards import EndpointOutcomeReward
+from retro_e.search import build_endpoint_teacher_messages, rollout_endpoint_batch
 from scripts.retroe_v3_compact_harness_8h20 import CompactRouteState, _canon
 
 
@@ -752,37 +754,53 @@ def main():
             seed=17,
         )
         my_targets = all_round_targets[rank * args.targets_per_rank : (rank + 1) * args.targets_per_rank]
-        target_meta_by_id = {f"{t.get('task_id', '')}__s{idx:02d}": t for idx, t in enumerate(my_targets)}
+        tree_targets = [t for t in my_targets if str(t.get("task_type", "multi_step_tree")) == "multi_step_tree"]
+        endpoint_targets = [t for t in my_targets if str(t.get("task_type", "multi_step_tree")) != "multi_step_tree"]
 
-        # 1. Collect G=8 tree-structured multi-step trajectories per target on this GPU
-        if vllm_engine is not None:
-            from vllm.lora.request import LoRARequest
-            lora_shm = Path(f"/dev/shm/refit_opsd_lora_r{rank}_step{rnd}")
-            if lora_shm.exists():
-                shutil.rmtree(lora_shm, ignore_errors=True)
-            ddp_model.module.save_pretrained(str(lora_shm))
-            if prev_lora_shm is not None and prev_lora_shm.exists():
-                shutil.rmtree(prev_lora_shm, ignore_errors=True)
-            prev_lora_shm = lora_shm
-            raw_rollouts = collect_group_rollouts_vllm(
-                vllm_engine,
-                LoRARequest(f"refit_r{rnd}", rnd, str(lora_shm)),
-                tokenizer, my_targets, stock,
-                group_size=args.group_size,
-                max_macro_reactions=args.max_macro_reactions,
-                max_cot_steps=args.max_cot_steps,
-                seed=17 + rnd * 1009 + rank,
-            )
-        else:
-            raw_rollouts = collect_group_rollouts_hf(
-                ddp_model.module, tokenizer, my_targets, stock,
-                group_size=args.group_size,
-                max_macro_reactions=args.max_macro_reactions,
-                max_cot_steps=args.max_cot_steps,
-                max_new_tokens=args.max_new_tokens,
-                rollout_chunk_size=args.rollout_chunk_size,
-                device=device, seed=17 + rnd * 1009 + rank,
-            )
+        # 1a. Multi-step tree track: collect G=8 tree-structured trajectories on closed-shell AND-OR engine
+        raw_rollouts: list = []
+        if tree_targets:
+            if vllm_engine is not None:
+                from vllm.lora.request import LoRARequest
+                lora_shm = Path(f"/dev/shm/refit_opsd_lora_r{rank}_step{rnd}")
+                if lora_shm.exists():
+                    shutil.rmtree(lora_shm, ignore_errors=True)
+                ddp_model.module.save_pretrained(str(lora_shm))
+                if prev_lora_shm is not None and prev_lora_shm.exists():
+                    shutil.rmtree(prev_lora_shm, ignore_errors=True)
+                prev_lora_shm = lora_shm
+                raw_rollouts = collect_group_rollouts_vllm(
+                    vllm_engine,
+                    LoRARequest(f"refit_r{rnd}", rnd, str(lora_shm)),
+                    tokenizer, tree_targets, stock,
+                    group_size=args.group_size,
+                    max_macro_reactions=args.max_macro_reactions,
+                    max_cot_steps=args.max_cot_steps,
+                    seed=17 + rnd * 1009 + rank,
+                )
+            else:
+                raw_rollouts = collect_group_rollouts_hf(
+                    ddp_model.module, tokenizer, tree_targets, stock,
+                    group_size=args.group_size,
+                    max_macro_reactions=args.max_macro_reactions,
+                    max_cot_steps=args.max_cot_steps,
+                    max_new_tokens=args.max_new_tokens,
+                    rollout_chunk_size=args.rollout_chunk_size,
+                    device=device, seed=17 + rnd * 1009 + rank,
+                )
+
+        # 1b. Native unified 1e-/2e- & chiral endpoint track (unconstrained by 2e- FastV3 simulator!)
+        endpoint_rollouts = rollout_endpoint_batch(
+            ddp_model.module,
+            tokenizer,
+            endpoint_targets,
+            group_size=args.group_size,
+            temperature=0.85,
+            top_p=0.95,
+            max_new_tokens=160,
+            rollout_chunk_size=max(16, args.rollout_chunk_size),
+            device=device,
+        )
         t_rollout = time.time() - t_rnd
 
         # 2. Score every elementary flow event with frozen CRN-JEPA PR18 + every macro reaction with RetroChimera!
@@ -819,37 +837,22 @@ def main():
                 macro_maps[r_idx][occ] = ms
         t_macro = time.time() - t_mac0
 
-        # 3. Compute Outer Synthesis AND-OR Subtree Credits (Triple Zero-Leakage Gate) + Anchor-Molecule GiGPO
+        # 3. Score multi-step trees (AND-OR credits) + native endpoint rollouts (1e-/2e- & chiral GRPO)
         by_target: dict[str, list] = {}
         anchor_vals: dict[str, list[float]] = {}
         local_suspects: list[dict] = []
+        local_domain_stats: dict[str, list[float]] = {}
         endpoint_terms_local = 0
         endpoint_rew_sum_local = 0.0
         endpoint_solved_local = 0
         for (rep, conv_items, failed_or_branches), jmap, tmap, mmap in zip(raw_rollouts, jepa_maps, jepa_turn_maps, macro_maps):
             rew = score_multi_objective_route(rep, jepa_step_scores=jmap, macro_step_scores=mmap)
             base_tid = rep["task_id"].rsplit("__g", 1)[0]
-            t_meta = target_meta_by_id.get(base_tid)
-            if t_meta is not None and str(t_meta.get("task_type", "multi_step_tree")) != "multi_step_tree":
-                rxns_prop = rep.get("reactions") or []
-                prop_prec = (rxns_prop[0].get("precursors") or []) if rxns_prop else []
-                u_rew = compute_unified_episode_reward(
-                    target_record=t_meta,
-                    base_tree_reward=float(rew["total_reward"]),
-                    base_tree_closed=bool(rew.get("closed")),
-                    proposed_precursors=prop_prec,
-                    protocol_state=protocol_state,
-                )
-                rew["total_reward"] = float(u_rew["total_reward"])
-                rew["endpoint_reward"] = u_rew["endpoint_reward"]
-                rew["endpoint_conservation_ok"] = u_rew["conservation_ok"]
-                rew["solved"] = bool(u_rew["solved"])
-                endpoint_terms_local += 1
-                endpoint_rew_sum_local += float(u_rew["endpoint_reward"] or 0.0)
-                if u_rew["solved"]:
-                    endpoint_solved_local += 1
-            else:
-                rew["solved"] = bool(rew.get("closed"))
+            rew["solved"] = bool(rew.get("closed"))
+            ds = local_domain_stats.setdefault("multistep_tree", [0.0, 0.0, 0.0])
+            ds[0] += 1.0
+            ds[1] += 1.0 if rew["solved"] else 0.0
+            ds[2] += float(rew["total_reward"])
             node_credits = compute_tree_node_credits(rep, jepa_step_scores=jmap, macro_step_scores=mmap)
             for occ, nc in node_credits.items():
                 psmi = nc.get("product") or ""
@@ -870,6 +873,30 @@ def main():
                             "step_jepa": sj,
                             "step_macro": sm,
                         })
+
+        # Score native endpoint rollouts cleanly via EndpointOutcomeReward (supports open-shell 1e- & R/S!)
+        ep_by_target: dict[str, list[tuple[dict, list[dict], float, bool]]] = {}
+        ep_scorer = EndpointOutcomeReward(mode=protocol_state.electron_mode)
+        for rec_ep, full_msgs, precs, _raw_txt in endpoint_rollouts:
+            tid_ep = str(rec_ep.get("task_id") or rec_ep.get("target") or "")
+            dom_ep = str(rec_ep.get("domain") or "elementary_1e_2e")
+            gold_reactants = str(rec_ep.get("reactants_smiles") or "").strip()
+            ep_scorer.allow_external_set = bool(rec_ep.get("allow_external_set", False))
+            ep_res = ep_scorer.score_precursor_set(
+                predicted_precursors=precs,
+                target_reactants_smiles=gold_reactants,
+            )
+            ep_r = float(ep_res.total_reward)
+            ep_ok = bool(ep_res.stereo_match and ep_res.topology_match)
+            endpoint_terms_local += 1
+            endpoint_rew_sum_local += ep_r
+            if ep_ok:
+                endpoint_solved_local += 1
+            ds = local_domain_stats.setdefault(dom_ep, [0.0, 0.0, 0.0])
+            ds[0] += 1.0
+            ds[1] += 1.0 if ep_ok else 0.0
+            ds[2] += ep_r
+            ep_by_target.setdefault(tid_ep, []).append((rec_ep, full_msgs, ep_r, ep_ok))
         gathered_suspects: list[list[dict]] = [None for _ in range(world)]
         dist.all_gather_object(gathered_suspects, local_suspects)
         if rank == 0:
@@ -995,6 +1022,25 @@ def main():
                         for s_msgs, t_msgs in _build_opsd_pairs(conv_items, rep, node_credits, teacher_hint=thint)[:3]:
                             opsd_queue.append((s_msgs, t_msgs, 1.0 / max(1, len(items))))
 
+            # Pure group-relative GRPO + annealed online teacher-anchor for unified 1e-/2e- & chiral endpoints
+            for _tid_ep, ep_items in ep_by_target.items():
+                ep_rews = [x[2] for x in ep_items]
+                ep_mean = sum(ep_rews) / max(1, len(ep_rews))
+                ep_var = sum((r - ep_mean) ** 2 for r in ep_rews) / max(1, len(ep_rews))
+                ep_std = max(0.05, math.sqrt(ep_var))
+                group_solved = any(x[3] for x in ep_items)
+                inv_g = 1.0 / max(1, len(ep_items))
+                for _rec_ep, full_msgs, ep_r, _ep_ok in ep_items:
+                    adv_ep = max(-2.0, min(2.0, (ep_r - ep_mean) / ep_std))
+                    if abs(adv_ep) >= 1e-4:
+                        pg_queue.append((full_msgs, [adv_ep], inv_g, bool(has_kl_ref)))
+                # Annealed online SFT anchor when endpoint group has 0 exact solves (eliminates 1e-/AHO cold-start!)
+                if not group_solved and float(protocol_state.anchor_weight) > 1e-4 and ep_items:
+                    rec0 = ep_items[0][0]
+                    if str(rec0.get("reactants_smiles") or "").strip():
+                        t_msgs = build_endpoint_teacher_messages(rec0)
+                        pg_queue.append((t_msgs, [float(protocol_state.anchor_weight)], 1.0, False))
+
             # Length-sorted micro-batched PG + entropy + exact KL backward (2.5-3x faster Tensor Cores!)
             if pg_queue:
                 pg_queue.sort(key=lambda x: sum(len(str(m.get("content") or "")) for m in x[0]))
@@ -1032,6 +1078,23 @@ def main():
         grad_norm = float(torch.nn.utils.clip_grad_norm_(trainable, 1.0).item())
         optimizer.step()
         t_round_tot = time.time() - t_rnd
+
+        gathered_dom: list[dict] = [None for _ in range(world)]
+        dist.all_gather_object(gathered_dom, local_domain_stats)
+        merged_domain_metrics: dict[str, dict] = {}
+        if rank == 0:
+            agg_d: dict[str, list[float]] = {}
+            for sub in gathered_dom:
+                for dk, vals in (sub or {}).items():
+                    cur = agg_d.setdefault(dk, [0.0, 0.0, 0.0])
+                    cur[0] += float(vals[0]); cur[1] += float(vals[1]); cur[2] += float(vals[2])
+            for dk, (dn, ds_ok, d_rsum) in sorted(agg_d.items()):
+                merged_domain_metrics[dk] = {
+                    "n": int(dn),
+                    "solved": int(ds_ok),
+                    "solve_rate_pct": round(100.0 * ds_ok / max(1.0, dn), 2),
+                    "mean_reward": round(d_rsum / max(1.0, dn), 4),
+                }
 
         stats_t = torch.tensor(
             [
@@ -1079,6 +1142,7 @@ def main():
                 "endpoint_terms": int(stats_t[14].item()),
                 "mean_endpoint_reward": round(stats_t[15].item() / max(1.0, stats_t[14].item()), 4) if stats_t[14].item() > 0 else 0.0,
                 "endpoint_solve_rate_pct": round(100.0 * stats_t[16].item() / max(1.0, stats_t[14].item()), 2) if stats_t[14].item() > 0 else 0.0,
+                "domain_metrics": merged_domain_metrics,
                 "rollout_seconds": round(t_rollout, 1),
                 "jepa_seconds": round(t_jepa, 2),
                 "macro_seconds": round(t_macro, 2),
