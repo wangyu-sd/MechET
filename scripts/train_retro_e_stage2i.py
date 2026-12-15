@@ -645,6 +645,14 @@ def main():
                 os.environ[_k] = _v
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
+    # Bind Reward AST runtime strictly to run-local <out_dir>/retro_e_ast_state.json (seeded from evolved ast_v=15, zero repo mutation!)
+    from mechet.coevolution import reward_ast as _reward_ast
+    _local_ast = args.out_dir / "retro_e_ast_state.json"
+    if rank == 0 and not _local_ast.is_file() and _reward_ast.DEFAULT_STATE_PATH.is_file():
+        shutil.copy2(_reward_ast.DEFAULT_STATE_PATH, _local_ast)
+    dist.barrier()
+    if _local_ast.is_file():
+        _reward_ast.DEFAULT_STATE_PATH = _local_ast
     t0 = time.time()
     if rank == 0:
         print(
