@@ -119,6 +119,32 @@ def _compute_safe_homeostasis(
         return "CONTINUE", "RETRO_E_HOMEOSTASIS_OK", dict(current_ctrl)
 
 
+def _mirror_ast_to_run_dir(doc: Dict[str, Any], sync_dir: Path) -> None:
+    """Mirror evolved AST state into run-local files inside `sync_dir` (ZERO repo mutation!)."""
+    step_nodes = list(doc.get("step_critics") or [])
+    route_leaves = list(doc.get("route_leaves") or [])
+    reward_policy = dict(doc.get("reward_policy") or {})
+    atomic_write_json(
+        sync_dir / "ecritic_theory_graph_v1.json",
+        {"version": doc.get("ast_version", 1), "nodes": step_nodes},
+    )
+    atomic_write_json(
+        sync_dir / "autoreward_tree_v4.json",
+        {
+            "version": doc.get("ast_version", 1),
+            "step_nodes": step_nodes,
+            "route_nodes": route_leaves,
+            "reward_ast": doc.get("reward_ast"),
+            "composer": doc.get("composer") or {},
+        },
+    )
+    if reward_policy:
+        atomic_write_json(sync_dir / "reward_policy_v1.json", reward_policy)
+
+
+_AST_WAVE_LOCK = __import__("threading").Lock()
+
+
 def _run_isolated_ast_wave(
     *,
     ast_state_path: Path,
@@ -135,35 +161,38 @@ def _run_isolated_ast_wave(
     """Run Dual-Model Red-Queen AST evolution strictly on run-local `ast_state_path`.
 
     Seeds `ast_state_path` read-only from the evolved `configs/coevolution_state.json`
-    (ast_v=15) if absent, suppresses `_mirror_to_legacy` so frozen repo-level `configs/*.json`
-    are NEVER mutated, and bounds execution to `timeout_sec` so GPUs never stall.
+    (ast_v=15) if absent, mirrors evolved state strictly into `<sync_dir>/*.json`
+    (NEVER touching frozen repo-level `configs/*.json`), guards global patch with a
+    lock, and bounds execution to `timeout_sec` so GPUs never stall.
     """
     import concurrent.futures
     import shutil
     from mechet.coevolution import agent as mechet_agent
     from mechet.coevolution.reward_ast import DEFAULT_STATE_PATH
 
+    sync_dir = ast_state_path.parent
     if not ast_state_path.is_file() and DEFAULT_STATE_PATH.is_file():
-        ast_state_path.parent.mkdir(parents=True, exist_ok=True)
+        sync_dir.mkdir(parents=True, exist_ok=True)
         shutil.copy2(DEFAULT_STATE_PATH, ast_state_path)
 
     def _exec() -> Dict[str, Any]:
-        orig_mirror = mechet_agent._mirror_to_legacy
-        try:
-            mechet_agent._mirror_to_legacy = lambda _doc: None  # Isolate strictly to run-local state!
-            return mechet_agent.run_wave(
-                metrics_jsonl=metrics_jsonl,
-                suspect_jsonl=suspect_jsonl,
-                state_path=ast_state_path,
-                secret_profile=secret_profile,
-                model=model,
-                challenger_model=challenger_model,
-                current_ctrl=current_ctrl,
-                control_log_path=ctrl_log_path,
-                req_round=req_round,
-            )
-        finally:
-            mechet_agent._mirror_to_legacy = orig_mirror
+        with _AST_WAVE_LOCK:
+            orig_mirror = mechet_agent._mirror_to_legacy
+            try:
+                mechet_agent._mirror_to_legacy = lambda d: _mirror_ast_to_run_dir(d, sync_dir)
+                return mechet_agent.run_wave(
+                    metrics_jsonl=metrics_jsonl,
+                    suspect_jsonl=suspect_jsonl,
+                    state_path=ast_state_path,
+                    secret_profile=secret_profile,
+                    model=model,
+                    challenger_model=challenger_model,
+                    current_ctrl=current_ctrl,
+                    control_log_path=ctrl_log_path,
+                    req_round=req_round,
+                )
+            finally:
+                mechet_agent._mirror_to_legacy = orig_mirror
 
     pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
     fut = pool.submit(_exec)
