@@ -133,7 +133,7 @@ def collect_group_rollouts_vllm(
     states = []
     for t_idx, row in enumerate(targets):
         for g in range(group_size):
-            tid = f"{row['task_id']}__g{g:02d}"
+            tid = f"{row['task_id']}__s{t_idx:02d}__g{g:02d}"
             states.append(CompactRouteState(tid, row["target"], stock, temp_ladder[g % len(temp_ladder)], seed + t_idx * 31 + g, prune_errors=prune_errors))
 
     ep_conversations: dict[str, list[tuple[str, str, list[dict]]]] = {st.task_id: [] for st in states}
@@ -645,14 +645,35 @@ def main():
                 os.environ[_k] = _v
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    # Bind Reward AST runtime strictly to run-local <out_dir>/retro_e_ast_state.json (seeded from evolved ast_v=15, zero repo mutation!)
+    # Bind ALL AST/Critic/Policy loaders strictly to run-local <out_dir>/*.json (seeded read-only from evolved ast_v=15, ZERO repo mutation!)
     from mechet.coevolution import reward_ast as _reward_ast
+    from mechet import autoreward_tree as _ar_tree
+    from mechet import ecritic_theory_graph as _tg
     _local_ast = args.out_dir / "retro_e_ast_state.json"
-    if rank == 0 and not _local_ast.is_file() and _reward_ast.DEFAULT_STATE_PATH.is_file():
-        shutil.copy2(_reward_ast.DEFAULT_STATE_PATH, _local_ast)
+    _local_tg = args.out_dir / "ecritic_theory_graph_v1.json"
+    _local_ar = args.out_dir / "autoreward_tree_v4.json"
+    _local_pol = args.out_dir / "reward_policy_v1.json"
+    if rank == 0:
+        for _src, _dst in (
+            (_reward_ast.DEFAULT_STATE_PATH, _local_ast),
+            (_tg.DEFAULT_THEORY_GRAPH_PATH, _local_tg),
+            (_ar_tree.DEFAULT_AUTOREWARD_TREE_PATH, _local_ar),
+            (_tg.DEFAULT_POLICY_PATH, _local_pol),
+        ):
+            if not _dst.is_file() and _src.is_file():
+                shutil.copy2(_src, _dst)
     dist.barrier()
     if _local_ast.is_file():
         _reward_ast.DEFAULT_STATE_PATH = _local_ast
+    if _local_ar.is_file():
+        _ar_tree.DEFAULT_AUTOREWARD_TREE_PATH = _local_ar
+    if _local_tg.is_file():
+        _tg.DEFAULT_THEORY_GRAPH_PATH = _local_tg
+        _tg.load_theory_graph.__defaults__ = (_local_tg,)
+    if _local_pol.is_file():
+        _tg.DEFAULT_POLICY_PATH = _local_pol
+        if hasattr(_tg, "load_reward_policy"):
+            _tg.load_reward_policy.__defaults__ = (_local_pol,)
     t0 = time.time()
     if rank == 0:
         print(
