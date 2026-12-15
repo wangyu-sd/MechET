@@ -267,7 +267,101 @@ def test_frontier_curriculum_mixer_and_optional_ceph_load() -> None:
 
 
 # ---------------------------------------------------------------------------
-# 6. Frozen `mechet` Package Non-Regression
+# 6. Stage-2i Unified Protocol & Upgraded Co-Evolution Daemon Wave
+# ---------------------------------------------------------------------------
+
+def test_stage2i_protocol_and_upgraded_daemon_wave(tmp_path: Path) -> None:
+    import json
+    from retro_e.coevolution.daemon import run_unified_stage2_wave
+    from retro_e.training import (
+        Stage2ProtocolState,
+        UnifiedCurriculumPool,
+        compute_unified_episode_reward,
+    )
+
+    state = Stage2ProtocolState()
+    assert state.electron_mode is ElectronMode.UNIFIED_1E_2E
+    assert state.anchor_weight == pytest.approx(0.15)
+
+    # Test hot-reload from ACK
+    state.update_from_ack(
+        {
+            "electron_mode": "unified_1e_2e",
+            "anchor_weight": 0.05,
+            "domain_weights": {"multistep_tree": 2.0, "asymmetric_catalysis": 2.0},
+        }
+    )
+    assert state.anchor_weight == pytest.approx(0.05)
+    assert state.domain_weights["asymmetric_catalysis"] == pytest.approx(0.5)
+
+    # Test unified episode reward blending (endpoint-only frontier vs multi-step tree)
+    r_tree = compute_unified_episode_reward(
+        target_record={"task_type": "multi_step_tree", "target": "CCO"},
+        base_tree_reward=0.42,
+        proposed_precursors=["CC=O"],
+        protocol_state=state,
+    )
+    assert r_tree["total_reward"] == pytest.approx(0.42)
+
+    r_end = compute_unified_episode_reward(
+        target_record={
+            "task_type": "endpoint_frontier",
+            "target": "CC[C@H](C)O",
+            "product_smiles": "CC[C@H](C)O",
+            "reactants_smiles": "CC[C@H](C)O",
+        },
+        base_tree_reward=0.0,
+        proposed_precursors=["CC[C@H](C)O"],
+        protocol_state=state,
+    )
+    assert r_end["conservation_ok"] is True
+    assert r_end["stereo_match"] is True
+    assert r_end["total_reward"] == pytest.approx(0.95)  # (1 - 0.05) * 1.0 + 0.05 * 0.0
+
+    # Test upgraded Co-Evolution Daemon wave end-to-end
+    sync_dir = tmp_path / "stage2i_sync"
+    sync_dir.mkdir(parents=True, exist_ok=True)
+    (sync_dir / "unsolved_targets_wave.json").write_text(
+        json.dumps(
+            {
+                "round": 8,
+                "unsolved_smiles": [
+                    "C1CCCCCCCCCCCCC1",
+                    "C1CCC2C(C1)CCC3C2CCC4C3CCCC4",
+                    "OC[C@H]1O[C@H](O)[C@H](O)[C@@H](O)[C@@H]1O",
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    controller = Stage2CoEvolutionController()
+    ack = run_unified_stage2_wave(
+        sync_dir=sync_dir,
+        metrics_jsonl=sync_dir / "metrics.jsonl",
+        suspect_jsonl=sync_dir / "suspect_reactions.jsonl",
+        req_round=8,
+        current_ctrl={"lr": 1e-6},
+        controller=controller,
+        enable_legacy_ast_wave=False,
+    )
+    assert ack["round"] == 8
+    assert ack["electron_mode"] == "unified_1e_2e"
+    assert ack["frontier_deficit"]["total_unsolved"] == 3
+    assert (sync_dir / "coevolution_frontier_log.jsonl").is_file()
+
+    # Test UnifiedCurriculumPool sampling
+    pool = UnifiedCurriculumPool(
+        {
+            "multistep_tree": [{"task_id": "m1", "target": "CCO", "domain": "multistep_tree"}],
+            "asymmetric_catalysis": [{"task_id": "a1", "target": "CC[C@H](C)O", "domain": "asymmetric_catalysis"}],
+        }
+    )
+    batch = pool.sample_round_targets(round_idx=1, total_targets=16, domain_weights=state.domain_weights)
+    assert len(batch) == 16
+
+
+# ---------------------------------------------------------------------------
+# 7. Frozen `mechet` Package Non-Regression
 # ---------------------------------------------------------------------------
 
 def test_frozen_mechet_package_intact() -> None:
