@@ -119,6 +119,63 @@ def _compute_safe_homeostasis(
         return "CONTINUE", "RETRO_E_HOMEOSTASIS_OK", dict(current_ctrl)
 
 
+def _run_isolated_ast_wave(
+    *,
+    ast_state_path: Path,
+    metrics_jsonl: Path,
+    suspect_jsonl: Path,
+    ctrl_log_path: Path,
+    req_round: int,
+    current_ctrl: Dict[str, Any],
+    secret_profile: str,
+    model: str,
+    challenger_model: str,
+    timeout_sec: float = 120.0,
+) -> Optional[Dict[str, Any]]:
+    """Run Dual-Model Red-Queen AST evolution strictly on run-local `ast_state_path`.
+
+    Seeds `ast_state_path` read-only from the evolved `configs/coevolution_state.json`
+    (ast_v=15) if absent, suppresses `_mirror_to_legacy` so frozen repo-level `configs/*.json`
+    are NEVER mutated, and bounds execution to `timeout_sec` so GPUs never stall.
+    """
+    import concurrent.futures
+    import shutil
+    from mechet.coevolution import agent as mechet_agent
+    from mechet.coevolution.reward_ast import DEFAULT_STATE_PATH
+
+    if not ast_state_path.is_file() and DEFAULT_STATE_PATH.is_file():
+        ast_state_path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(DEFAULT_STATE_PATH, ast_state_path)
+
+    def _exec() -> Dict[str, Any]:
+        orig_mirror = mechet_agent._mirror_to_legacy
+        try:
+            mechet_agent._mirror_to_legacy = lambda _doc: None  # Isolate strictly to run-local state!
+            return mechet_agent.run_wave(
+                metrics_jsonl=metrics_jsonl,
+                suspect_jsonl=suspect_jsonl,
+                state_path=ast_state_path,
+                secret_profile=secret_profile,
+                model=model,
+                challenger_model=challenger_model,
+                current_ctrl=current_ctrl,
+                control_log_path=ctrl_log_path,
+                req_round=req_round,
+            )
+        finally:
+            mechet_agent._mirror_to_legacy = orig_mirror
+
+    pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+    fut = pool.submit(_exec)
+    try:
+        return fut.result(timeout=timeout_sec)
+    except Exception as exc:
+        print(f"[Retro-E AST Wave] Bounded timeout/error ({timeout_sec:.0f}s): {exc!r}; falling back to deterministic homeostasis.", flush=True)
+        return None
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+
+
 def run_unified_stage2_wave(
     *,
     sync_dir: Path,
@@ -130,24 +187,50 @@ def run_unified_stage2_wave(
     run_id: str = "",
     state_path: Optional[Path] = None,
     wave_period: int = 4,
+    enable_ast_evolution: bool = False,
+    secret_profile: str = "tc",
+    model: str = "minimax-m4-external",
+    challenger_model: str = "qwen3.5-397b-a17b",
+    ast_timeout_sec: float = 120.0,
 ) -> Dict[str, Any]:
-    """Execute one causally coupled, run-local Stage-2 Co-Evolution wave."""
+    """Execute one causally coupled, run-local Stage-2 Co-Evolution wave (AST + Frontier)."""
     sync_dir.mkdir(parents=True, exist_ok=True)
     run_state_path = state_path or (sync_dir / "retro_e_coevolution_state.json")
+    ast_state_path = sync_dir / "retro_e_ast_state.json"
+    ctrl_log_path = sync_dir / "coevolution_control_log.jsonl"
     unsolved_path = sync_dir / "unsolved_targets_wave.json"
     wave_log_path = sync_dir / "coevolution_wave_log.jsonl"
 
     run_state = _load_or_init_run_state(run_state_path)
     if run_id and run_state.get("run_id") and run_state.get("run_id") != run_id:
-        # Fresh run detected: reset wave counters cleanly without touching frozen mechet files
         run_state = _load_or_init_run_state(Path("__nonexistent__"))
     run_state["run_id"] = run_id or run_state.get("run_id", "")
 
     recent_metrics = _load_recent_metrics(metrics_jsonl, limit=8)
     last_grad_norm = float(recent_metrics[-1].get("grad_norm", 0.0)) if recent_metrics else 0.0
 
-    # 1. Deterministic Homeostasis Safety Floor (never silent CONTINUE on collapse)
-    decision, regime, next_ctrl = _compute_safe_homeostasis(recent_metrics, current_ctrl)
+    # 1. Dual-Model Red-Queen AST Evolution (strictly isolated to run-local ast_state_path)
+    ast_summary: Optional[Dict[str, Any]] = None
+    if enable_ast_evolution:
+        ast_summary = _run_isolated_ast_wave(
+            ast_state_path=ast_state_path,
+            metrics_jsonl=metrics_jsonl,
+            suspect_jsonl=suspect_jsonl,
+            ctrl_log_path=ctrl_log_path,
+            req_round=req_round,
+            current_ctrl=current_ctrl,
+            secret_profile=secret_profile,
+            model=model,
+            challenger_model=challenger_model,
+            timeout_sec=ast_timeout_sec,
+        )
+
+    if ast_summary is not None:
+        decision = str(ast_summary.get("decision", "CONTINUE"))
+        regime = str(ast_summary.get("regime", "AST_LLM_GOVERNED"))
+        next_ctrl = dict(ast_summary.get("training_control") or current_ctrl)
+    else:
+        decision, regime, next_ctrl = _compute_safe_homeostasis(recent_metrics, current_ctrl)
 
     # 2. Decision-Coupled Frontier Deficit Diagnosis + Damped Reweighting + Annealing
     wave_index = max(0, (int(req_round) // max(1, int(wave_period))) - 1)
@@ -195,6 +278,11 @@ def run_unified_stage2_wave(
         "decision": decision,
         "regime": regime,
         "training_control": next_ctrl,
+        "ast_version": (ast_summary or {}).get("ast_version"),
+        "ast_op": (ast_summary or {}).get("ast_op", "NONE"),
+        "active_step_critics": (ast_summary or {}).get("active_step_critics"),
+        "darwinian_deactivated": (ast_summary or {}).get("darwinian_deactivated") or [],
+        "promoted": (ast_summary or {}).get("promoted") or [],
         "electron_mode": directive.electron_mode.value,
         "anchor_weight": directive.anchor_weight,
         "domain_weights": directive.domain_weights,
@@ -240,6 +328,11 @@ def main() -> None:
     ap.add_argument("--anneal-waves", type=int, default=16)
     ap.add_argument("--trigger-fraction", type=float, default=0.12)
     ap.add_argument("--min-parsed", type=int, default=8)
+    ap.add_argument("--enable-ast-evolution", action="store_true", help="Enable isolated Dual-Model Red-Queen AST + Darwinian critic evolution on <sync_dir>/retro_e_ast_state.json")
+    ap.add_argument("--secret-profile", type=str, default="tc")
+    ap.add_argument("--model", type=str, default="minimax-m4-external")
+    ap.add_argument("--challenger-model", type=str, default="qwen3.5-397b-a17b")
+    ap.add_argument("--ast-timeout-sec", type=float, default=120.0)
     args = ap.parse_args()
 
     controller = Stage2CoEvolutionController(
@@ -296,6 +389,11 @@ def main() -> None:
                         run_id=req_run_id,
                         state_path=args.state_path,
                         wave_period=args.wave_period,
+                        enable_ast_evolution=bool(args.enable_ast_evolution),
+                        secret_profile=args.secret_profile,
+                        model=args.model,
+                        challenger_model=args.challenger_model,
+                        ast_timeout_sec=float(args.ast_timeout_sec),
                     )
                     atomic_write_json(ack_path, ack)
                     last_round = req_rnd

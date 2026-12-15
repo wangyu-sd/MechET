@@ -41,7 +41,7 @@ DEFAULT_V20_CACHE = Path(
     "/aaa/fionafyang/buddy1/whaleywang/MechET/outputs/diagnostics/fig4_grand_campaign_20261214/fda2329_fig4_v20_plot_cache.json"
 )
 DEFAULT_OUT_DIR = Path(
-    "/aaa/fionafyang/buddy1/whaleywang/MechET/outputs/shared_host_storage/retro_e_stage2_unified_dataset_20261215_v2"
+    "/aaa/fionafyang/buddy1/whaleywang/MechET/outputs/shared_host_storage/retro_e_stage2_unified_dataset_20261215_v3"
 )
 
 # Substructure/formula tokens for biochemical cofactors & inorganic phosphates to exclude from Rhea targets
@@ -331,6 +331,116 @@ def build_dataset(
                     }
                 )
 
+    # 3b. AHO (12,619 literature asymmetric hydrogenation reactions) — STRICTLY atom-conserved (+H2) + explicit R/S!
+    aho_csv = corpora_root / "aho_asymmetric_hydrogenation" / "AHO-Dataset" / "aho_dataset.csv"
+    if aho_csv.is_file():
+        added = 0
+        with aho_csv.open("r", encoding="utf-8", errors="replace", newline="") as fh:
+            for idx, row in enumerate(csv.DictReader(fh)):
+                if added >= max_per_external_source:
+                    break
+                r_raw = (row.get("Reactant SMILES") or "").strip()
+                p_raw = (row.get("Product SMILES") or "").strip()
+                if not r_raw or not p_raw:
+                    continue
+                m_r = Chem.MolFromSmiles(r_raw + ".[H][H]")
+                m_p = Chem.MolFromSmiles(p_raw)
+                if m_r is None or m_p is None:
+                    filtered_stats["aho_invalid_smiles"] += 1
+                    continue
+                try:
+                    c_r = Counter(a.GetSymbol() for a in Chem.AddHs(m_r).GetAtoms())
+                    c_p = Counter(a.GetSymbol() for a in Chem.AddHs(m_p).GetAtoms())
+                except Exception:
+                    filtered_stats["aho_invalid_smiles"] += 1
+                    continue
+                if c_r != c_p:
+                    filtered_stats["aho_not_atom_conserved"] += 1
+                    continue
+                # Require explicit R/S tetrahedral chiral center on product!
+                explicit_chiral = Chem.FindMolChiralCenters(m_p, includeUnassigned=False)
+                if not explicit_chiral:
+                    filtered_stats["aho_no_explicit_chiral"] += 1
+                    continue
+                tgt = _strip_map_and_canon(p_raw)
+                r_clean = _strip_map_and_canon(r_raw + ".[H][H]")
+                if not tgt or not r_clean:
+                    continue
+                st = _mol_stats(tgt)
+                if not st or st["has_radicals"]:
+                    continue
+                cat_parts = [
+                    (row.get("Metal") or "").strip(),
+                    (row.get("Ligand SMILES") or "").strip(),
+                    (row.get("Solvent SMILES") or "").strip(),
+                ]
+                reag = ".".join(x for x in cat_parts if x)
+                if _add(
+                    {
+                        "task_id": f"retroe_aho:{idx}",
+                        "target": tgt,
+                        "reactants_smiles": r_clean,
+                        "reagent_smiles": reag,
+                        "product_smiles": tgt,
+                        "domain": "asymmetric_catalysis",
+                        "task_type": "endpoint_frontier",
+                        "electron_mode": "unified_1e_2e",
+                        "allow_external_set": False,
+                        "atom_conserved": True,
+                        "has_tetrahedral_chiral": True,
+                        "source": "aho_asymmetric_hydrogenation",
+                        "stratum": 4,
+                        "ee_percent": _safe_float(row.get("ee")),
+                        **st,
+                    }
+                ):
+                    added += 1
+
+    # 3c. ochem_data/CN (Doyle Buchwald-Hartwig Pd-catalyzed C-N cross-coupling, yield >= 50%)
+    cn_csv = corpora_root / "ochem_data" / "CN" / "rxns" / "smiles.csv"
+    if cn_csv.is_file():
+        added = 0
+        with cn_csv.open("r", encoding="utf-8", errors="replace", newline="") as fh:
+            for idx, row in enumerate(csv.DictReader(fh)):
+                if added >= 2000:
+                    break
+                yld = _safe_float(row.get("yield"))
+                if yld is not None and yld < 50.0:
+                    filtered_stats["ochem_cn_low_yield"] += 1
+                    continue
+                ah = (row.get("aryl_halide_smiles") or "").strip()
+                prod = (row.get("product_smiles") or "").strip()
+                tgt = _strip_map_and_canon(prod)
+                # Doyle Buchwald-Hartwig couples aryl halide + 4-methylaniline (Cc1ccc(N)cc1)
+                r_clean = _strip_map_and_canon(f"{ah}.Cc1ccc(N)cc1") if ah else None
+                if not tgt or not r_clean or tgt == r_clean:
+                    continue
+                st = _mol_stats(tgt)
+                if not st or st["has_radicals"]:
+                    continue
+                cat = ".".join(
+                    x for x in ((row.get("ligand_smiles") or "").strip(), (row.get("base_smiles") or "").strip())
+                    if x and x.lower() != "none"
+                )
+                if _add(
+                    {
+                        "task_id": f"retroe_ochem_cn:{idx}",
+                        "target": tgt,
+                        "reactants_smiles": r_clean,
+                        "reagent_smiles": cat,
+                        "product_smiles": tgt,
+                        "domain": "biocatalysis_and_hard",
+                        "task_type": "endpoint_frontier",
+                        "electron_mode": "unified_1e_2e",
+                        "allow_external_set": False,
+                        "source": "ochem_buchwald_hartwig_cn",
+                        "stratum": 3,
+                        "yield_percent": yld,
+                        **st,
+                    }
+                ):
+                    added += 1
+
     # 4a. Rhea balanced enzymatic reactions (neutral drug-like organics, excluding cofactors/ions)
     rhea_tsv = corpora_root / "rhea" / "rhea-reaction-smiles.tsv"
     if rhea_tsv.is_file():
@@ -389,7 +499,8 @@ def build_dataset(
         v20 = json.loads(v20_cache_json.read_text(encoding="utf-8"))
         for drug in v20.get("drugs") or []:
             tier = drug.get("re_tier")
-            if tier is not None and int(tier) >= 0:
+            # In v20 cache, re_tier == 0 (or None) denotes unsolved FDA drugs (99 total)
+            if tier is not None and int(tier) > 0:
                 continue
             cid = str(drug.get("cid") or "")
             smi = meta_by_cid.get(cid, "")
@@ -418,7 +529,7 @@ def build_dataset(
             fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
     summary = {
-        "version": "v2_audited_clean",
+        "version": "v3_audited_with_aho_ochem_fda99",
         "total_records": len(records),
         "output_jsonl": str(out_jsonl),
         "domain_counts": dict(domain_counts),
