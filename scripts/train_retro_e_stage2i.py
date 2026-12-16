@@ -373,9 +373,21 @@ def _build_opsd_pairs(
     return pairs
 
 
-def _tokenize_weighted_conversation(tokenizer, messages: list[dict], turn_advantages: list[float], max_length: int = 3600):
+def _tokenize_weighted_conversation(
+    tokenizer,
+    messages: list[dict],
+    turn_advantages: list[float],
+    max_length: int = 3600,
+    use_tools: bool = True,
+):
     """Tokenize one multi-turn conversation and build exact per-token assistant mask & advantage weights."""
-    text = tokenizer.apply_chat_template(messages, tools=COMPACT_TOOLS, tokenize=False, enable_thinking=True)
+    if use_tools:
+        text = tokenizer.apply_chat_template(messages, tools=COMPACT_TOOLS, tokenize=False, enable_thinking=True)
+    else:
+        try:
+            text = tokenizer.apply_chat_template(messages, tokenize=False, enable_thinking=False)
+        except TypeError:
+            text = tokenizer.apply_chat_template(messages, tokenize=False)
     ids = tokenizer(text, add_special_tokens=False, truncation=True, max_length=max_length)["input_ids"]
     if len(ids) < 8:
         return None
@@ -468,8 +480,13 @@ def _assistant_weighted_pg_loss_batch(
     Each item in `batch_items` is `(messages, turn_advantages, inv_group_scale, use_kl_ref)`.
     Computes exact sum of per-item losses, slicing ONLY active assistant tokens before 152k-vocab fp32 ops."""
     tok_items = []
-    for msgs, advs, inv_scale, use_kl in batch_items:
-        tok = _tokenize_weighted_conversation(tokenizer, msgs, advs)
+    for item in batch_items:
+        if len(item) == 5:
+            msgs, advs, inv_scale, use_kl, use_tools = item
+        else:
+            msgs, advs, inv_scale, use_kl = item
+            use_tools = True
+        tok = _tokenize_weighted_conversation(tokenizer, msgs, advs, use_tools=bool(use_tools))
         if tok is not None:
             tok_items.append((*tok, float(inv_scale), bool(use_kl)))
     if not tok_items:
@@ -726,9 +743,10 @@ def main():
     run_id, start_round = str(resume_box[0]), int(resume_box[1])
     if start_round > 1:
         resume_ckpt = args.out_dir / f"round-{start_round - 1:06d}"
+        from peft import set_peft_model_state_dict
         from safetensors.torch import load_file as _st_load
         sd_resume = _st_load(str(resume_ckpt / "adapter_model.safetensors"), device="cpu")
-        ddp_model.module.load_state_dict(sd_resume, strict=False)
+        set_peft_model_state_dict(ddp_model.module, sd_resume, adapter_name="default")
         if trainer_state_path.is_file():
             try:
                 ts = json.loads(trainer_state_path.read_text(encoding="utf-8"))
@@ -753,9 +771,12 @@ def main():
             domain_weights=protocol_state.domain_weights,
             seed=17,
         )
-        my_targets = all_round_targets[rank * args.targets_per_rank : (rank + 1) * args.targets_per_rank]
+        # Straggler-balanced sharding: sort by task_type and stride across ranks so every GPU gets equal tree/endpoint mix!
+        all_round_targets.sort(key=lambda t: str(t.get("task_type", "multi_step_tree")))
+        my_targets = all_round_targets[rank::world]
         tree_targets = [t for t in my_targets if str(t.get("task_type", "multi_step_tree")) == "multi_step_tree"]
         endpoint_targets = [t for t in my_targets if str(t.get("task_type", "multi_step_tree")) != "multi_step_tree"]
+        target_meta_by_id = {f"{t.get('task_id', '')}__s{idx:02d}": t for idx, t in enumerate(tree_targets)}
 
         # 1a. Multi-step tree track: collect G=8 tree-structured trajectories on closed-shell AND-OR engine
         raw_rollouts: list = []
@@ -797,7 +818,7 @@ def main():
             group_size=args.group_size,
             temperature=0.85,
             top_p=0.95,
-            max_new_tokens=160,
+            max_new_tokens=256,
             rollout_chunk_size=max(16, args.rollout_chunk_size),
             device=device,
         )
@@ -1033,13 +1054,13 @@ def main():
                 for _rec_ep, full_msgs, ep_r, _ep_ok in ep_items:
                     adv_ep = max(-2.0, min(2.0, (ep_r - ep_mean) / ep_std))
                     if abs(adv_ep) >= 1e-4:
-                        pg_queue.append((full_msgs, [adv_ep], inv_g, bool(has_kl_ref)))
+                        pg_queue.append((full_msgs, [adv_ep], inv_g, bool(has_kl_ref), False))
                 # Annealed online SFT anchor when endpoint group has 0 exact solves (eliminates 1e-/AHO cold-start!)
                 if not group_solved and float(protocol_state.anchor_weight) > 1e-4 and ep_items:
                     rec0 = ep_items[0][0]
                     if str(rec0.get("reactants_smiles") or "").strip():
                         t_msgs = build_endpoint_teacher_messages(rec0)
-                        pg_queue.append((t_msgs, [float(protocol_state.anchor_weight)], 1.0, False))
+                        pg_queue.append((t_msgs, [float(protocol_state.anchor_weight)], 1.0, False, False))
 
             # Length-sorted micro-batched PG + entropy + exact KL backward (2.5-3x faster Tensor Cores!)
             if pg_queue:
@@ -1230,12 +1251,17 @@ def main():
                 if v.requires_grad
             }
 
-        # Collect unsolved targets in this round (using unified `solved` flag so solved endpoint tasks don't flood unsolved!)
+        # Collect unsolved targets in this round across BOTH multi-step trees and native 1e-/AHO endpoints
         for base_tid, items in by_target.items():
             if not any(bool(x[3].get("solved", x[3].get("closed"))) for x in items):
                 t_meta = target_meta_by_id.get(base_tid)
                 if t_meta and t_meta.get("target"):
                     wave_unsolved_smiles.append(str(t_meta["target"]))
+        for _tid_ep, ep_items in ep_by_target.items():
+            if ep_items and not any(bool(x[3]) for x in ep_items):
+                t_ep = ep_items[0][0].get("target") or ep_items[0][0].get("product_smiles")
+                if t_ep:
+                    wave_unsolved_smiles.append(str(t_ep))
 
         # Synchronous Co-Evolution Agent epoch handshake + closed-loop homeostasis & Frontier Deficit actuators
         stop_flag = torch.tensor([0], dtype=torch.long, device=device)
@@ -1283,10 +1309,10 @@ def main():
                             pass
                     time.sleep(2.0)
                 if got_ack is None:
-                    # Run-local deterministic fallback homeostasis guard (never reads frozen repo DEFAULT_STATE_PATH)
+                    # Non-destructive run-local homeostasis fallback (never blindly rollback or crush LR!)
                     try:
-                        from mechet.coevolution.agent import compute_homeostasis_control
-                        fb_dec, fb_reg, fb_ctrl, _ = compute_homeostasis_control(recent_round_recs, cur_ctrl, {}, llm_action="HOLD")
+                        from retro_e.coevolution.daemon import _compute_safe_homeostasis
+                        fb_dec, fb_reg, fb_ctrl = _compute_safe_homeostasis(recent_round_recs, cur_ctrl)
                     except Exception:
                         fb_dec, fb_reg, fb_ctrl = "CONTINUE", "FALLBACK_HOLD", cur_ctrl
                     got_ack = {

@@ -143,14 +143,17 @@ def _mirror_ast_to_run_dir(doc: Dict[str, Any], sync_dir: Path) -> None:
     step_nodes = list(doc.get("step_critics") or [])
     route_leaves = list(doc.get("route_leaves") or [])
     reward_policy = dict(doc.get("reward_policy") or {})
+    ast_ver = int(doc.get("ast_version", 1))
     atomic_write_json(
         sync_dir / "ecritic_theory_graph_v1.json",
-        {"version": doc.get("ast_version", 1), "nodes": step_nodes},
+        {"version": ast_ver, "nodes": step_nodes},
     )
     atomic_write_json(
         sync_dir / "autoreward_tree_v4.json",
         {
-            "version": doc.get("ast_version", 1),
+            "version": ast_ver,
+            "ast_version": ast_ver,
+            "nodes": step_nodes + route_leaves,
             "step_nodes": step_nodes,
             "route_nodes": route_leaves,
             "reward_ast": doc.get("reward_ast"),
@@ -194,24 +197,27 @@ def _run_isolated_ast_wave(
         sync_dir.mkdir(parents=True, exist_ok=True)
         shutil.copy2(DEFAULT_STATE_PATH, ast_state_path)
 
-    def _exec() -> Dict[str, Any]:
-        with _AST_WAVE_LOCK:
-            orig_mirror = mechet_agent._mirror_to_legacy
-            try:
-                mechet_agent._mirror_to_legacy = lambda d: _mirror_ast_to_run_dir(d, sync_dir)
-                return mechet_agent.run_wave(
-                    metrics_jsonl=metrics_jsonl,
-                    suspect_jsonl=suspect_jsonl,
-                    state_path=ast_state_path,
-                    secret_profile=secret_profile,
-                    model=model,
-                    challenger_model=challenger_model,
-                    current_ctrl=current_ctrl,
-                    control_log_path=ctrl_log_path,
-                    req_round=req_round,
-                )
-            finally:
-                mechet_agent._mirror_to_legacy = orig_mirror
+    def _exec() -> Optional[Dict[str, Any]]:
+        if not _AST_WAVE_LOCK.acquire(blocking=False):
+            print("[Retro-E AST Wave] Previous AST thread still active; skipping overlap to prevent race.", flush=True)
+            return None
+        orig_mirror = mechet_agent._mirror_to_legacy
+        try:
+            mechet_agent._mirror_to_legacy = lambda d: _mirror_ast_to_run_dir(d, sync_dir)
+            return mechet_agent.run_wave(
+                metrics_jsonl=metrics_jsonl,
+                suspect_jsonl=suspect_jsonl,
+                state_path=ast_state_path,
+                secret_profile=secret_profile,
+                model=model,
+                challenger_model=challenger_model,
+                current_ctrl=current_ctrl,
+                control_log_path=ctrl_log_path,
+                req_round=req_round,
+            )
+        finally:
+            mechet_agent._mirror_to_legacy = orig_mirror
+            _AST_WAVE_LOCK.release()
 
     pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
     fut = pool.submit(_exec)
@@ -239,7 +245,7 @@ def run_unified_stage2_wave(
     secret_profile: str = "tc",
     model: str = "deepseek-v4-pro-official",
     challenger_model: str = "qwen3.5-397b-a17b",
-    ast_timeout_sec: float = 240.0,
+    ast_timeout_sec: float = 210.0,
 ) -> Dict[str, Any]:
     """Execute one causally coupled, run-local Stage-2 Co-Evolution wave (AST + Frontier)."""
     sync_dir.mkdir(parents=True, exist_ok=True)
@@ -405,7 +411,7 @@ def main() -> None:
     ap.add_argument("--secret-profile", type=str, default="tc")
     ap.add_argument("--model", type=str, default="deepseek-v4-pro-official")
     ap.add_argument("--challenger-model", type=str, default="qwen3.5-397b-a17b")
-    ap.add_argument("--ast-timeout-sec", type=float, default=240.0)
+    ap.add_argument("--ast-timeout-sec", type=float, default=210.0)
     args = ap.parse_args()
 
     controller = Stage2CoEvolutionController(

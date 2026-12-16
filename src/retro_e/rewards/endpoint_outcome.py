@@ -73,13 +73,14 @@ def _canon(smiles: str, *, isomeric: bool = True) -> str | None:
 
 
 def _stereo_signature(smiles: str) -> Dict[tuple[str, int], Counter[str]] | None:
-    """Symmetry-class Counter of tetrahedral (R/S) and double-bond (E/Z) stereochemistry."""
+    """Symmetry-class Counter of assigned tetrahedral (R/S) and double-bond (E/Z) stereochemistry."""
     mol = Chem.MolFromSmiles(smiles)
     if mol is None:
         return None
-    ranks = list(Chem.CanonicalRankAtoms(mol, breakTies=False))
+    # includeChirality=False guarantees canonical ranks stay aligned even when stereocenters flip!
+    ranks = list(Chem.CanonicalRankAtoms(mol, breakTies=False, includeChirality=False))
     sig: Dict[tuple[str, int], Counter[str]] = {}
-    for idx, cfg in Chem.FindMolChiralCenters(mol, includeUnassigned=True):
+    for idx, cfg in Chem.FindMolChiralCenters(mol, includeUnassigned=False):
         key = ("chiral", int(ranks[idx]))
         sig.setdefault(key, Counter())[str(cfg)] += 1
     for bond in mol.GetBonds():
@@ -115,7 +116,7 @@ def _stereo_agreement(target_smiles: str, pred_smiles: str) -> tuple[bool, float
     return (score >= 0.9999), round(score, 4)
 
 
-def _structural_fragments(smiles_list: Sequence[str]) -> List[str]:
+def _structural_fragments(smiles_list: Sequence[str], *, keep_elementary_ions: bool = False) -> List[str]:
     out: List[str] = []
     for item in smiles_list:
         for frag in str(item).split("."):
@@ -123,11 +124,19 @@ def _structural_fragments(smiles_list: Sequence[str]) -> List[str]:
             c_iso = _canon(frag, isomeric=True)
             if not c_flat or not c_iso:
                 continue
-            if c_flat in _SPECTATOR_CANON_SMILES:
-                continue
             mol = Chem.MolFromSmiles(c_iso)
-            if mol is None or mol.GetNumHeavyAtoms() < 2:
+            if mol is None:
                 continue
+            # NEVER drop open-shell radicals (e.g., methyl radical [CH3])!
+            is_radical = any(a.GetNumRadicalElectrons() > 0 for a in mol.GetAtoms())
+            if is_radical:
+                out.append(c_iso)
+                continue
+            if not keep_elementary_ions:
+                if c_flat in _SPECTATOR_CANON_SMILES:
+                    continue
+                if mol.GetNumHeavyAtoms() < 2:
+                    continue
             out.append(c_iso)
     return out
 

@@ -34,7 +34,7 @@ _DOMAIN_HINTS: Dict[str, str] = {
     "biocatalysis_and_hard": "Enzymatic biocatalysis or frontier transformation",
 }
 
-_PREC_RE = re.compile(r"<precursors>\s*([^<\n]+?)\s*</precursors>", re.IGNORECASE | re.DOTALL)
+_PREC_RE = re.compile(r"<precursors>\s*([^<]+?)\s*</precursors>", re.IGNORECASE | re.DOTALL)
 
 
 def build_endpoint_messages(record: Dict[str, Any]) -> List[Dict[str, str]]:
@@ -87,7 +87,7 @@ def parse_endpoint_precursors(text: str) -> List[str]:
         # Clean fallback: check the last non-empty line for dot-separated SMILES tokens
         for line in reversed(text.splitlines()):
             s = line.strip().strip("`").strip()
-            if s and not s.startswith("<") and len(s) <= 300:
+            if s and not s.startswith("<") and len(s) <= 1800:
                 raw_block = s
                 break
     if not raw_block:
@@ -134,9 +134,14 @@ def rollout_endpoint_batch(
     expanded_prompts: List[str] = []
     for rec in records:
         base_msgs = build_endpoint_messages(rec)
-        prompt_str = tokenizer.apply_chat_template(
-            base_msgs, tokenize=False, add_generation_prompt=True
-        )
+        try:
+            prompt_str = tokenizer.apply_chat_template(
+                base_msgs, tokenize=False, add_generation_prompt=True, enable_thinking=False
+            )
+        except TypeError:
+            prompt_str = tokenizer.apply_chat_template(
+                base_msgs, tokenize=False, add_generation_prompt=True
+            )
         for _ in range(max(1, int(group_size))):
             expanded_records.append(rec)
             expanded_msgs.append(base_msgs)
@@ -149,6 +154,23 @@ def rollout_endpoint_batch(
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token = tokenizer.eos_token
 
+    # Collect all EOS token IDs (e.g., Qwen3 uses [151645, 151643])
+    eos_ids = getattr(getattr(model, "generation_config", None), "eos_token_id", None)
+    if eos_ids is None:
+        eos_ids = int(tokenizer.eos_token_id)
+
+    do_sample = float(temperature) > 0.05
+    gen_kwargs: Dict[str, Any] = {
+        "do_sample": do_sample,
+        "max_new_tokens": int(max_new_tokens),
+        "pad_token_id": int(tokenizer.pad_token_id),
+        "eos_token_id": eos_ids,
+        "use_cache": True,
+    }
+    if do_sample:
+        gen_kwargs["temperature"] = float(temperature)
+        gen_kwargs["top_p"] = float(top_p)
+
     results: List[Tuple[Dict[str, Any], List[Dict[str, str]], List[str], str]] = []
     chunk = max(1, int(rollout_chunk_size))
     try:
@@ -160,18 +182,11 @@ def rollout_endpoint_batch(
                 padding=True,
                 truncation=True,
                 max_length=1024,
+                add_special_tokens=False,
             ).to(device)
             in_len = int(enc["input_ids"].shape[1])
-            gen_ids = model.generate(
-                **enc,
-                do_sample=True,
-                temperature=float(temperature),
-                top_p=float(top_p),
-                max_new_tokens=int(max_new_tokens),
-                pad_token_id=int(tokenizer.pad_token_id),
-                eos_token_id=int(tokenizer.eos_token_id),
-                use_cache=True,
-            )
+            with torch.amp.autocast("cuda", dtype=torch.bfloat16):
+                gen_ids = model.generate(**enc, **gen_kwargs)
             new_tokens = gen_ids[:, in_len:]
             decoded = tokenizer.batch_decode(new_tokens, skip_special_tokens=True)
             for j, txt in enumerate(decoded):
