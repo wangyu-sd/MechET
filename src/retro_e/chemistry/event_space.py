@@ -31,8 +31,8 @@ _WEAK_HOMOLYSIS_PAIRS = frozenset(
         (7, 35),   # N-Br
         (8, 17),   # O-Cl
         (8, 35),   # O-Br
-        (14, 1),   # Si-H
-        (50, 1),   # Sn-H
+        (1, 14),   # Si-H
+        (1, 50),   # Sn-H
         (6, 16),   # C-S (thioester / xanthate)
         (7, 7),    # N-N (azo / diazo)
         (6, 34),   # C-Se (organoselenium radical precursor)
@@ -127,17 +127,31 @@ class UnifiedMoveInventory:
                 if zpair in _WEAK_HOMOLYSIS_PAIRS:
                     hom_bonds.append(pair)
 
-        # In UNIFIED_1E_2E mode, also detect alpha-heteroatom C-H HAT/homolysis sites via explicit Hs
+        # In UNIFIED_1E_2E mode, also detect alpha-heteroatom C-H, Si-H, and Sn-H homolysis sites via explicit Hs
         if mode == ElectronMode.UNIFIED_1E_2E:
             try:
+                max_map = max((a.GetAtomMapNum() or (a.GetIdx() + 1) for a in kek.GetAtoms()), default=0)
                 mol_h = Chem.AddHs(kek)
+                next_h_id = max_map + 1
+                h_id_map: dict[int, int] = {}
                 for bond in mol_h.GetBonds():
                     a1, a2 = bond.GetBeginAtom(), bond.GetEndAtom()
-                    if {a1.GetAtomicNum(), a2.GetAtomicNum()} == {1, 6}:
-                        c_atom = a1 if a1.GetAtomicNum() == 6 else a2
-                        if any(n.GetAtomicNum() in (7, 8, 16) for n in c_atom.GetNeighbors()):
-                            i1 = a1.GetAtomMapNum() or (a1.GetIdx() + 1)
-                            i2 = a2.GetAtomMapNum() or (a2.GetIdx() + 1)
+                    z1, z2 = a1.GetAtomicNum(), a2.GetAtomicNum()
+                    zpair = (min(z1, z2), max(z1, z2))
+                    if zpair in ((1, 14), (1, 50)) or zpair == (1, 6):
+                        heavy = a1 if z1 != 1 else a2
+                        hyd = a2 if z1 != 1 else a1
+                        if zpair == (1, 6) and not any(n.GetAtomicNum() in (7, 8, 16) for n in heavy.GetNeighbors()):
+                            continue
+                        i1 = heavy.GetAtomMapNum() or (heavy.GetIdx() + 1)
+                        if hyd.GetAtomMapNum():
+                            i2 = hyd.GetAtomMapNum()
+                        else:
+                            if hyd.GetIdx() not in h_id_map:
+                                h_id_map[hyd.GetIdx()] = next_h_id
+                                next_h_id += 1
+                            i2 = h_id_map[hyd.GetIdx()]
+                        if i1 != i2:
                             hom_bonds.append((min(i1, i2), max(i1, i2)))
             except Exception:
                 pass

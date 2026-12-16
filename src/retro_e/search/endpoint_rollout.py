@@ -80,17 +80,14 @@ def parse_endpoint_precursors(text: str) -> List[str]:
     if not text:
         return []
     raw_block = ""
-    m = _PREC_RE.search(text)
-    if m:
-        raw_block = m.group(1).strip()
-    else:
-        # Clean fallback: check the last non-empty line for dot-separated SMILES tokens
-        for line in reversed(text.splitlines()):
-            s = line.strip().strip("`").strip()
-            if s and not s.startswith("<") and len(s) <= 1800:
-                raw_block = s
-                break
-    if not raw_block:
+    matches = _PREC_RE.findall(text)
+    if matches:
+        raw_block = matches[-1].strip()
+    elif "<precursors>" in text.lower():
+        # Handle truncated closing tag without falling back to prose
+        idx = text.lower().rfind("<precursors>")
+        raw_block = text[idx + len("<precursors>") :].strip().splitlines()[0].strip()
+    if not raw_block or len(raw_block) > 1800:
         return []
 
     out: List[str] = []
@@ -100,7 +97,8 @@ def parse_endpoint_precursors(text: str) -> List[str]:
             continue
         mol = Chem.MolFromSmiles(tok)
         if mol is None:
-            continue
+            # Do NOT silently drop garbage tokens (prevents <precursors>GOLD.GARBAGE</precursors> scoring 1.0!)
+            return []
         for a in mol.GetAtoms():
             a.SetAtomMapNum(0)
         canon = Chem.MolToSmiles(mol, canonical=True, isomericSmiles=True)

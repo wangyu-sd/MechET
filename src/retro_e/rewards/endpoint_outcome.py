@@ -28,7 +28,7 @@ _SPECTATOR_CANON_SMILES = frozenset(
         "O", "[OH-]", "[H+]", "[H][H]", "N", "[NH4+]",
         "Cl", "[Cl-]", "Br", "[Br-]", "I", "[I-]", "F", "[F-]",
         "[Na+]", "[K+]", "[Li+]", "[Cs+]", "[Mg+2]", "[Ca+2]",
-        "O=C=O", "C=O", "[O-][N+](=O)[O-]",
+        "O=C=O", "C=O", "O=[N+]([O-])[O-]",
     }
 )
 
@@ -77,7 +77,9 @@ def _stereo_signature(smiles: str) -> Dict[tuple[str, int], Counter[str]] | None
     mol = Chem.MolFromSmiles(smiles)
     if mol is None:
         return None
-    # includeChirality=False guarantees canonical ranks stay aligned even when stereocenters flip!
+    for a in mol.GetAtoms():
+        a.SetAtomMapNum(0)
+    # includeChirality=False + stripped atom maps guarantee aligned canonical ranks!
     ranks = list(Chem.CanonicalRankAtoms(mol, breakTies=False, includeChirality=False))
     sig: Dict[tuple[str, int], Counter[str]] = {}
     for idx, cfg in Chem.FindMolChiralCenters(mol, includeUnassigned=False):
@@ -368,6 +370,26 @@ class EndpointOutcomeReward:
         gt_has_rad = _has_open_shell_radical(gt_frags)
         pred_has_rad = _has_open_shell_radical(pred_frags)
         any_rad = any_rad or gt_has_rad or pred_has_rad
+        if pred_has_rad:
+            pred_rad_e = sum(
+                sum(a.GetNumRadicalElectrons() for a in m.GetAtoms())
+                for s in pred_frags
+                for m in [Chem.MolFromSmiles(s)]
+                if m is not None
+            )
+            max_uhf = max(max_uhf, pred_rad_e)
+            if self.mode == ElectronMode.POLAR_2E:
+                return EndpointOutcomeResult(
+                    total_reward=-0.25,
+                    conservation_ok=False,
+                    topology_match=False,
+                    stereo_match=False,
+                    stereo_score=0.0,
+                    has_radicals=True,
+                    uhf_unpaired_electrons=max_uhf,
+                    reason="radical_disallowed_in_polar_2e",
+                    topology_f1=0.0,
+                )
 
         # Smooth dense shaping: validity + radical-mode parity + Morgan Tanimoto + exact multiset F1 + stereo
         if stereo_exact:

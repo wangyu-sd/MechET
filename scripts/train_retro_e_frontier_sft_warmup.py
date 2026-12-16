@@ -156,7 +156,7 @@ def main() -> None:
             if args.kl_beta > 0.0 and mask.any():
                 with torch.no_grad(), torch.amp.autocast("cuda", dtype=torch.bfloat16):
                     try:
-                        ddp.module.set_adapter("kl_ref", inference_mode=True)
+                        ddp.module.set_adapter("kl_ref")
                         ref_logits = ddp.module(input_ids=inp, attention_mask=attn, use_cache=False).logits[:, :-1, :].detach()
                     finally:
                         ddp.module.set_adapter("default")
@@ -176,7 +176,9 @@ def main() -> None:
                     total_loss = ce_loss + float(args.kl_beta) * kl
                     kl_val = float(kl.detach().item())
 
-            if not torch.isfinite(total_loss):
+            finite_flag = torch.tensor([1 if torch.isfinite(total_loss) else 0], dtype=torch.int32, device=device)
+            dist.all_reduce(finite_flag, op=dist.ReduceOp.MIN)
+            if int(finite_flag.item()) == 0:
                 continue
 
             total_loss.backward()

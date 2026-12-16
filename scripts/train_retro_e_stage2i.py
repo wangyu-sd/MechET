@@ -689,10 +689,15 @@ def main():
     if _local_tg.is_file():
         _tg.DEFAULT_THEORY_GRAPH_PATH = _local_tg
         _tg.load_theory_graph.__defaults__ = (_local_tg,)
+        if hasattr(_tg, "eval_theory_graph_step"):
+            _tg.eval_theory_graph_step.__defaults__ = (_local_tg,)
     if _local_pol.is_file():
+        from mechet import multi_objective_reward_v3 as _mor
         _tg.DEFAULT_POLICY_PATH = _local_pol
-        if hasattr(_tg, "load_reward_policy"):
-            _tg.load_reward_policy.__defaults__ = (_local_pol,)
+        if hasattr(_mor, "DEFAULT_POLICY_PATH"):
+            _mor.DEFAULT_POLICY_PATH = _local_pol
+        if hasattr(_mor, "load_reward_policy"):
+            _mor.load_reward_policy.__defaults__ = (_local_pol,)
     t0 = time.time()
     if rank == 0:
         print(
@@ -747,6 +752,11 @@ def main():
         from safetensors.torch import load_file as _st_load
         sd_resume = _st_load(str(resume_ckpt / "adapter_model.safetensors"), device="cpu")
         set_peft_model_state_dict(ddp_model.module, sd_resume, adapter_name="default")
+        best_healthy_state = {
+            k: v.detach().cpu().clone()
+            for k, v in ddp_model.module.named_parameters()
+            if v.requires_grad
+        }
         if trainer_state_path.is_file():
             try:
                 ts = json.loads(trainer_state_path.read_text(encoding="utf-8"))
@@ -1201,7 +1211,8 @@ def main():
                         save_thread = None
                     tmp_ckpt = args.out_dir / f"round-{rnd:06d}.tmp"
                     shutil.rmtree(tmp_ckpt, ignore_errors=True)
-                    ddp_model.module.save_pretrained(str(tmp_ckpt))
+                    ddp_model.module.set_adapter("default")
+                    ddp_model.module.save_pretrained(str(tmp_ckpt), selected_adapters=["default"])
                     tokenizer.save_pretrained(str(tmp_ckpt))
                     if ckpt.exists():
                         shutil.rmtree(ckpt, ignore_errors=True)
@@ -1213,7 +1224,8 @@ def main():
                         save_thread.join()
                     stage_dir = Path(f"/dev/shm/refitpo_ckpt_r{rnd:06d}_{os.getpid()}")
                     shutil.rmtree(stage_dir, ignore_errors=True)
-                    ddp_model.module.save_pretrained(str(stage_dir))
+                    ddp_model.module.set_adapter("default")
+                    ddp_model.module.save_pretrained(str(stage_dir), selected_adapters=["default"])
                     tokenizer.save_pretrained(str(stage_dir))
                     def _bg_copy(src: Path, dst: Path, rec_obj: dict, ts_obj: dict, out_root: Path):
                         try:

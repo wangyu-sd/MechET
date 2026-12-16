@@ -144,18 +144,18 @@ def _mirror_ast_to_run_dir(doc: Dict[str, Any], sync_dir: Path) -> None:
     route_leaves = list(doc.get("route_leaves") or [])
     reward_policy = dict(doc.get("reward_policy") or {})
     ast_ver = int(doc.get("ast_version", 1))
+    verify_step_nodes = [n for n in step_nodes if "def verify_step(" in str(n.get("code") or "")]
+    score_step_nodes = [n for n in step_nodes if "def verify_step(" not in str(n.get("code") or "")]
     atomic_write_json(
         sync_dir / "ecritic_theory_graph_v1.json",
-        {"version": ast_ver, "nodes": step_nodes},
+        {"version": "ecritic_theory_graph_v1", "ast_version": ast_ver, "nodes": verify_step_nodes},
     )
     atomic_write_json(
         sync_dir / "autoreward_tree_v4.json",
         {
-            "version": ast_ver,
+            "version": "autoreward_tree_v4",
             "ast_version": ast_ver,
-            "nodes": step_nodes + route_leaves,
-            "step_nodes": step_nodes,
-            "route_nodes": route_leaves,
+            "nodes": score_step_nodes + route_leaves,
             "reward_ast": doc.get("reward_ast"),
             "composer": doc.get("composer") or {},
         },
@@ -245,7 +245,7 @@ def run_unified_stage2_wave(
     secret_profile: str = "tc",
     model: str = "deepseek-v4-pro-official",
     challenger_model: str = "qwen3.5-397b-a17b",
-    ast_timeout_sec: float = 210.0,
+    ast_timeout_sec: float = 150.0,
 ) -> Dict[str, Any]:
     """Execute one causally coupled, run-local Stage-2 Co-Evolution wave (AST + Frontier)."""
     sync_dir.mkdir(parents=True, exist_ok=True)
@@ -411,7 +411,7 @@ def main() -> None:
     ap.add_argument("--secret-profile", type=str, default="tc")
     ap.add_argument("--model", type=str, default="deepseek-v4-pro-official")
     ap.add_argument("--challenger-model", type=str, default="qwen3.5-397b-a17b")
-    ap.add_argument("--ast-timeout-sec", type=float, default=210.0)
+    ap.add_argument("--ast-timeout-sec", type=float, default=150.0)
     args = ap.parse_args()
 
     controller = Stage2CoEvolutionController(
