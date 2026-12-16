@@ -94,29 +94,48 @@ def _load_or_init_run_state(state_path: Path) -> Dict[str, Any]:
     }
 
 
+def _summarize_domain_health(recent_metrics: List[Dict[str, Any]]) -> Dict[str, Dict[str, float]]:
+    """Aggregate recent 4-domain solve rates and rewards from Stage-2i metrics.jsonl."""
+    agg: Dict[str, List[float]] = {}
+    for rec in recent_metrics:
+        dm = rec.get("domain_metrics") or {}
+        for dk, vals in dm.items():
+            cur = agg.setdefault(dk, [0.0, 0.0, 0.0])
+            n_k = float(vals.get("n", 0))
+            cur[0] += n_k
+            cur[1] += float(vals.get("solved", 0))
+            cur[2] += float(vals.get("mean_reward", 0.0)) * n_k
+    out: Dict[str, Dict[str, float]] = {}
+    for dk, (n_tot, s_tot, r_sum) in sorted(agg.items()):
+        if n_tot > 0:
+            out[dk] = {
+                "n": int(n_tot),
+                "solved": int(s_tot),
+                "solve_rate_pct": round(100.0 * s_tot / n_tot, 2),
+                "mean_reward": round(r_sum / n_tot, 4),
+            }
+    return out
+
+
 def _compute_safe_homeostasis(
     recent_metrics: List[Dict[str, Any]],
     current_ctrl: Dict[str, Any],
 ) -> tuple[str, str, Dict[str, Any]]:
-    """Deterministic homeostasis safety floor (zero mutation of repo-level files)."""
-    try:
-        from mechet.coevolution.agent import compute_homeostasis_control
+    """Non-destructive homeostasis fallback: NEVER blindly rollback or crush LR on API timeout.
 
-        dec, reg, ctrl, _ = compute_homeostasis_control(
-            recent_metrics, dict(current_ctrl), {}, llm_action="HOLD"
-        )
-        return str(dec), str(reg), dict(ctrl)
-    except Exception:
-        # Pure self-contained fallback if mechet helper unavailable
-        if recent_metrics:
-            last = recent_metrics[-1]
-            gnorm = float(last.get("grad_norm", 0.0))
-            if gnorm > 8.0:
-                ctrl = dict(current_ctrl)
-                ctrl["lr"] = max(2.0e-7, float(ctrl.get("lr", 1e-6)) * 0.7)
-                ctrl["kl_beta"] = min(0.08, float(ctrl.get("kl_beta", 0.03)) + 0.01)
-                return "ROLLBACK_AND_RELAX", "SELF_GUARD_HIGH_GRAD", ctrl
-        return "CONTINUE", "RETRO_E_HOMEOSTASIS_OK", dict(current_ctrl)
+    Only triggers ROLLBACK_AND_RELAX on genuine numerical instability (grad_norm > 8.0);
+    otherwise holds steady with a safe LR floor (>= 8.0e-7) so multi-domain learning continues.
+    """
+    ctrl = dict(current_ctrl)
+    if recent_metrics:
+        last = recent_metrics[-1]
+        gnorm = float(last.get("grad_norm", 0.0))
+        if gnorm > 8.0:
+            ctrl["lr"] = max(8.0e-7, float(ctrl.get("lr", 1.5e-6)) * 0.75)
+            ctrl["kl_beta"] = min(0.06, float(ctrl.get("kl_beta", 0.03)) + 0.01)
+            return "ROLLBACK_AND_RELAX", "SELF_GUARD_HIGH_GRAD", ctrl
+    ctrl["lr"] = max(8.0e-7, float(ctrl.get("lr", 1.5e-6)))
+    return "CONTINUE", "RETRO_E_SAFE_HOLD", ctrl
 
 
 def _mirror_ast_to_run_dir(doc: Dict[str, Any], sync_dir: Path) -> None:
@@ -218,9 +237,9 @@ def run_unified_stage2_wave(
     wave_period: int = 4,
     enable_ast_evolution: bool = False,
     secret_profile: str = "tc",
-    model: str = "minimax-m4-external",
+    model: str = "deepseek-v4-pro-official",
     challenger_model: str = "qwen3.5-397b-a17b",
-    ast_timeout_sec: float = 120.0,
+    ast_timeout_sec: float = 240.0,
 ) -> Dict[str, Any]:
     """Execute one causally coupled, run-local Stage-2 Co-Evolution wave (AST + Frontier)."""
     sync_dir.mkdir(parents=True, exist_ok=True)
@@ -237,8 +256,13 @@ def run_unified_stage2_wave(
 
     recent_metrics = _load_recent_metrics(metrics_jsonl, limit=8)
     last_grad_norm = float(recent_metrics[-1].get("grad_norm", 0.0)) if recent_metrics else 0.0
+    domain_health = _summarize_domain_health(recent_metrics)
 
     # 1. Dual-Model Red-Queen AST Evolution (strictly isolated to run-local ast_state_path)
+    # Pass multi-domain health summary into current_ctrl so DeepSeek-V4-Pro sees 1e-/AHO solve rates!
+    enriched_ctrl = dict(current_ctrl)
+    if domain_health:
+        enriched_ctrl["multi_domain_health"] = domain_health
     ast_summary: Optional[Dict[str, Any]] = None
     if enable_ast_evolution:
         ast_summary = _run_isolated_ast_wave(
@@ -247,7 +271,7 @@ def run_unified_stage2_wave(
             suspect_jsonl=suspect_jsonl,
             ctrl_log_path=ctrl_log_path,
             req_round=req_round,
-            current_ctrl=current_ctrl,
+            current_ctrl=enriched_ctrl,
             secret_profile=secret_profile,
             model=model,
             challenger_model=challenger_model,
@@ -260,6 +284,25 @@ def run_unified_stage2_wave(
         next_ctrl = dict(ast_summary.get("training_control") or current_ctrl)
     else:
         decision, regime, next_ctrl = _compute_safe_homeostasis(recent_metrics, current_ctrl)
+    next_ctrl.pop("multi_domain_health", None)
+
+    # Multi-Domain Anti-Thrashing & Anti-LR-Starvation Guard:
+    # (a) Enforce rollback cooldown (>= 2 waves) unless grad_norm > 8.0
+    # (b) Never crush LR below 8.0e-7 while frontier 1e-/AHO domains are still learning
+    prev_mem = list(run_state.get("episodic_memory") or [])
+    recent_rollbacks = sum(1 for m in prev_mem[-2:] if m.get("decision") == "ROLLBACK_AND_RELAX")
+    ep_1e = domain_health.get("elementary_1e_2e") or {}
+    ep_asym = domain_health.get("asymmetric_catalysis") or {}
+    frontier_still_learning = (
+        float(ep_1e.get("solve_rate_pct", 100.0)) < 25.0
+        or float(ep_asym.get("solve_rate_pct", 100.0)) < 25.0
+    )
+    if decision == "ROLLBACK_AND_RELAX" and last_grad_norm <= 8.0 and recent_rollbacks >= 1:
+        decision = "CONTINUE"
+        regime = f"{regime}|COOLDOWN_GUARD"
+    if frontier_still_learning and last_grad_norm < 5.0:
+        next_ctrl["lr"] = max(8.0e-7, float(next_ctrl.get("lr", 1.5e-6)))
+        next_ctrl["kl_beta"] = min(0.045, float(next_ctrl.get("kl_beta", 0.03)))
 
     # 2. Decision-Coupled Frontier Deficit Diagnosis + Damped Reweighting + Annealing
     wave_index = max(0, (int(req_round) // max(1, int(wave_period))) - 1)
@@ -315,6 +358,7 @@ def run_unified_stage2_wave(
         "electron_mode": directive.electron_mode.value,
         "anchor_weight": directive.anchor_weight,
         "domain_weights": directive.domain_weights,
+        "domain_health": domain_health,
         "frontier_deficit": deficit_summary,
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
@@ -359,9 +403,9 @@ def main() -> None:
     ap.add_argument("--min-parsed", type=int, default=8)
     ap.add_argument("--enable-ast-evolution", action="store_true", help="Enable isolated Dual-Model Red-Queen AST + Darwinian critic evolution on <sync_dir>/retro_e_ast_state.json")
     ap.add_argument("--secret-profile", type=str, default="tc")
-    ap.add_argument("--model", type=str, default="minimax-m4-external")
+    ap.add_argument("--model", type=str, default="deepseek-v4-pro-official")
     ap.add_argument("--challenger-model", type=str, default="qwen3.5-397b-a17b")
-    ap.add_argument("--ast-timeout-sec", type=float, default=120.0)
+    ap.add_argument("--ast-timeout-sec", type=float, default=240.0)
     args = ap.parse_args()
 
     controller = Stage2CoEvolutionController(
