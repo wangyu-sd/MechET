@@ -27,7 +27,7 @@ import numpy as np
 
 OUT_DIR = Path("/aaa/fionafyang/buddy1/whaleywang/MechET/outputs/diagnostics/nmi_fig2_panels_20261204")
 OUT_DIR.mkdir(parents=True, exist_ok=True)
-ARTIFACT_PREVIEW = Path("/root/.gemini/antigravity-cli/brain/7538bd4e-62d5-47ff-a3cf-fe9de128d668/fig2_nmi_editorial_v19_preview.png")
+ARTIFACT_PREVIEW = Path("/root/.gemini/antigravity-cli/brain/7538bd4e-62d5-47ff-a3cf-fe9de128d668/fig2_nmi_editorial_v21_preview.png")
 RETROBENCH_SUMMARY = Path("/aaa/fionafyang/buddy1/whaleywang/MechET/outputs/eval/retrobench_litefold_20261216_full/retrobench_official_verifier_summary.json")
 RETROBENCH_TANIMOTO = Path("/aaa/fionafyang/buddy1/whaleywang/MechET/outputs/eval/retrobench_litefold_20261216_full/retrobench_tanimoto_audit.json")
 
@@ -137,11 +137,11 @@ def main():
     rng = np.random.default_rng(20261206)
 
     # Compact Nature print-scale 12.2 in width — Row 0 Hero = RetroBench 2026 (a-b), Rows 1-4 = c-k
-    fig = plt.figure(figsize=(12.2, 17.4), dpi=300, facecolor="white")
+    fig = plt.figure(figsize=(12.8, 17.8), dpi=300, facecolor="white")
     gs = GridSpec(
         5, 6, figure=fig,
-        height_ratios=[1.14, 1.02, 1.02, 1.02, 1.08],
-        hspace=0.45, wspace=0.54,
+        height_ratios=[1.14, 1.02, 1.02, 1.06, 1.08],
+        hspace=0.48, wspace=0.82,
         left=0.072, right=0.985, top=0.972, bottom=0.056,
     )
 
@@ -157,21 +157,21 @@ def main():
               ha="right", va="top", color=TEAL, fontweight="bold")
 
     pts = [
-        ("Hunyuan-4 (0%)", 1.0, 0.0, SLATE, "o", 68, 1.3, -2.2, "left"),
-        ("Qwen3-235B (1%)", 2.8, 1.0, SLATE, "o", 74, 1.3, 1.2, "left"),
-        ("Qwen4-35B (1%)", 3.9, 1.0, SLATE, "o", 74, 1.3, 4.4, "left"),
-        ("Qwen3.5 (3%)", 14.0, 3.0, SLATE, "o", 80, -0.5, -2.6, "center"),
-        ("Doubao-Seed-2 (5%)", 15.6, 5.0, SLATE, "o", 84, 0.6, 2.8, "left"),
-        ("GLM-5.4 (3%)", 22.0, 3.0, SLATE, "o", 80, 1.3, 0.2, "left"),
-        ("DeepSeek-V4.1 (0.5%)", 32.0, 0.5, SLATE, "o", 72, 1.3, -1.8, "left"),
-        ("DeepSeek-V4-Pro (2%)", 45.0, 2.0, SLATE, "o", 78, -1.3, 2.6, "right"),
-        ("Kimi-K3.1-Pro (1.5%)", 50.0, 1.5, SLATE, "o", 80, 1.4, -0.6, "left"),
-        ("MiniMax-M4 (7%)", 52.0, 7.0, SLATE, "o", 94, 1.5, 1.0, "left"),
+        ("Hunyuan-4 (0%)", 1.0, 0.0, SLATE, "o", 68, 1.6, -2.4, "left"),
+        ("Qwen3-235B (1%)", 2.8, 1.0, SLATE, "o", 74, 1.8, 1.8, "left"),
+        ("Qwen4-35B (1%)", 3.9, 1.0, SLATE, "o", 74, 1.8, 5.6, "left"),
+        ("Qwen3.5 (3%)", 14.0, 3.0, SLATE, "o", 80, 1.6, -2.2, "left"),
+        ("Doubao-Seed-2 (5%)", 15.6, 5.0, SLATE, "o", 84, 0.6, 3.4, "left"),
+        ("GLM-5.4 (3%)", 22.0, 3.0, SLATE, "o", 80, 1.6, 0.4, "left"),
+        ("DeepSeek-V4.1 (0.5%)", 32.0, 0.5, SLATE, "o", 72, 1.6, -2.0, "left"),
+        ("DeepSeek-V4-Pro (2%)", 45.0, 2.0, SLATE, "o", 78, -1.6, 2.8, "right"),
+        ("Kimi-K3.1-Pro (1.5%)", 50.0, 1.5, SLATE, "o", 80, 1.6, -0.8, "left"),
+        ("MiniMax-M4 (7%)", 52.0, 7.0, SLATE, "o", 94, 1.6, 1.2, "left"),
         ("Retro-E (LLM-only)", 34.0, 21.0, ROSE, "^", 125, 1.8, -0.8, "left"),
         ("w/o E-Critic (32.0%)", 34.8, 32.0, INDIGO_L, "s", 118, -1.8, 0.2, "right"),
         ("AZF-MCTS (36.0%)", 40.5, 36.0, SLATE, "s", 108, 1.8, -1.8, "left"),
-        ("RC-MCTS (43.0%)", 46.5, 43.0, "#334155", "s", 125, -1.8, -0.6, "right"),
-        ("RC + Retro* (45.5%)", 48.2, 45.5, INDIGO, "P", 150, -1.8, 3.0, "right"),
+        ("RC-MCTS (43.0%)", 46.5, 43.0, "#334155", "s", 125, -1.8, -1.2, "right"),
+        ("RC + Retro* (45.5%)", 48.2, 45.5, INDIGO, "P", 150, -1.8, 4.4, "right"),
         ("Retro-E-Plan (47.0% #1)", 51.1, 47.0, TEAL, "D", 210, 1.8, -4.0, "left"),
     ]
     ax_a.plot([34.0, 34.8, 40.5, 46.5, 48.2, 51.1], [21.0, 32.0, 36.0, 43.0, 45.5, 47.0],
@@ -202,35 +202,34 @@ def main():
         return [sc["B=1"]["solv_2_pct"], sc["B=2"]["solv_2_pct"], sc["B=4"]["solv_2_pct"],
                 sc["B=8"]["solv_2_pct"], sc["B=16"]["solv_2_pct"], float(D[key]["solv2_verified_drugs_count"])]
 
-    for lbl, ys, col, ls, lw in [
-        ("Retro-E · drugs", _curve("rep_drugs"), TEAL, "-", 3.3),
-        ("w/o E-Critic · drugs", _curve("ablat_drugs"), ROSE, "--", 2.3),
-        ("Retro-E · expert", _curve("rep_expert"), INDIGO, "-", 3.3),
-        ("w/o E-Critic · expert", _curve("ablat_expert"), ROSE_L, "--", 2.2),
+    for lbl, ys, col, ls, lw, ci_on in [
+        ("Retro-E · drugs", _curve("rep_drugs"), TEAL, "-", 3.2, True),
+        ("RC+Retro* · drugs", _curve("rc_rs_drugs"), SLATE, ":", 2.3, False),
+        ("w/o E-Critic · drugs", _curve("ablat_drugs"), ROSE, "--", 2.1, False),
+        ("Retro-E · expert", _curve("rep_expert"), INDIGO, "-", 3.2, True),
+        ("RC+Retro* · expert", _curve("rc_rs_expert"), PLUM, ":", 2.3, False),
+        ("w/o E-Critic · expert", _curve("ablat_expert"), ROSE_L, "--", 2.0, False),
     ]:
-        lo = [wilson_ci(v, 100)[0] for v in ys]
-        hi = [wilson_ci(v, 100)[1] for v in ys]
-        ax_b.fill_between(xb, lo, hi, color=col, alpha=0.18, zorder=1)
-        ax_b.plot(xb, ys, ls, color=col, lw=lw, label=lbl, zorder=3)
-        ax_b.text(xb[-1] + 0.14, ys[-1], f"{ys[-1]:.0f}%", va="center", fontsize=9.8, fontweight="bold", color=col)
+        if ci_on:
+            lo = [wilson_ci(v, 100)[0] for v in ys]
+            hi = [wilson_ci(v, 100)[1] for v in ys]
+            ax_b.fill_between(xb, lo, hi, color=col, alpha=0.16, zorder=1)
+        ax_b.plot(xb, ys, ls, color=col, lw=lw, label=lbl, zorder=4 if ci_on else 3)
+        dy_t = 2.4 if lbl == "RC+Retro* · drugs" else (-2.6 if lbl == "RC+Retro* · expert" else 0.0)
+        ax_b.text(xb[-1] + 0.14, ys[-1] + dy_t, f"{ys[-1]:.0f}%", va="center", fontsize=8.8, fontweight="bold", color=col)
 
     ax_b.axhspan(0, 11.0, color=BG_ROSE, alpha=0.72, zorder=0)
     ax_b.axhline(11.0, color=ROSE, ls=":", lw=1.2, alpha=0.75)
-    ax_b.text(5.85, 5.2, "10 LLMs\n(0–11%)", ha="right", va="center", fontsize=7.8, fontweight="bold", style="italic", color=ROSE)
-    ax_b.axhline(54.0, color=SLATE, ls=":", lw=1.4, alpha=0.88)
-    ax_b.axhline(33.0, color=INDIGO, ls=":", lw=1.4, alpha=0.88)
-    ax_b.text(0.05, 55.6, "RC-MCTS drg (54%)", fontsize=8.2, fontweight="bold", color=SLATE)
-    ax_b.text(2.45, 34.4, "RC+Retro* exp (33%)", fontsize=8.2, fontweight="bold", color=INDIGO,
-              bbox=dict(boxstyle="round,pad=0.10", facecolor="white", edgecolor="none", alpha=0.72))
+    ax_b.text(5.85, 5.2, "10 LLMs\n(0–11%)", ha="right", va="center", fontsize=7.6, fontweight="bold", style="italic", color=ROSE)
     ax_b.set_xticks(xb)
     ax_b.set_xticklabels([f"B={k}" for k in ks], fontsize=8.8, fontweight="bold")
-    ax_b.set_xlim(-0.2, 6.05)
-    ax_b.set_ylim(0, 86)
+    ax_b.set_xlim(-0.2, 6.15)
+    ax_b.set_ylim(0, 88)
     ax_b.set_xlabel("Candidate Budget (Pass@B)")
     ax_b.set_ylabel("Solv-2 (%) [95% CI]")
     ax_b.grid(axis="y", ls=":", lw=0.9, alpha=0.38)
-    ax_b.legend(loc="upper left", fontsize=8.2, handlelength=1.6, labelspacing=0.26)
-    panel_title(ax_b, "d", "Test-Time Compute Scaling", x_off=-0.06)
+    ax_b.legend(loc="upper left", ncol=2, fontsize=6.9, handlelength=1.4, columnspacing=0.6, labelspacing=0.22)
+    panel_title(ax_b, "d", "Matched-Budget Compute Scaling", x_off=-0.06)
 
     # =========================================================================
     # Panel c (Row 1, cols 0..4): Unbiased Full-Denominator Effective Yield
@@ -275,7 +274,7 @@ def main():
                   mfc=col if ls == "-" else "white", mew=1.7, label=lbl, zorder=zo)
 
     ax_c.axhspan(0, 12.8, color=BG_ROSE, alpha=0.78, zorder=0)
-    ax_c.text(5.15, 13.6, "All 10 Frontier LLMs (≤11% effective yield without survivorship bias)",
+    ax_c.text(5.15, 16.5, "All 10 Frontier LLMs (≤11% effective yield without survivorship bias)",
               ha="right", va="bottom", fontsize=8.4, style="italic", color=ROSE, fontweight="bold")
 
     for j in xc:
@@ -377,11 +376,11 @@ def main():
                 ax_e.scatter([xl], [i + 0.19], s=52, color=cl, marker=mkl, edgecolors="white", lw=0.7, zorder=4,
                              label=nml if (i == 3 and nml in ("MiniMax-M4", "Doubao-2")) else None)
             if i == 2:
-                ax_e.text(56.0, i + 0.36, "Hy4 23% · Q3.5 60% · MiniMax 93%", va="center", ha="center", fontsize=7.0, fontweight="bold", color=BRONZE)
+                ax_e.text(55.0, i - 0.34, "Hy4 23% · Q3.5 60% · MiniMax 93%", va="center", ha="center", fontsize=6.9, fontweight="bold", color=BRONZE)
             elif i == 3:
-                ax_e.text(13.5, i + 0.22, "MiniMax 11%, Doubao 10%, Q3 2%", va="center", ha="left", fontsize=7.1, fontweight="bold", color=BRONZE)
+                ax_e.text(14.5, i - 0.32, "MiniMax 11% · Doubao 10% · Q3 2%", va="center", ha="left", fontsize=6.9, fontweight="bold", color=BRONZE)
             elif i == 4:
-                ax_e.text(5.2, i + 0.22, "MiniMax 3%, rest ≤1%", va="center", ha="left", fontsize=7.1, fontweight="bold", color=BRONZE)
+                ax_e.text(6.5, i - 0.32, "MiniMax 3%, rest ≤1%", va="center", ha="left", fontsize=6.9, fontweight="bold", color=BRONZE)
         if np.isfinite(s2_rc):
             win = s2_rep >= s2_rc
             ax_e.plot([s2_rc, s2_rep], [i, i], color=TEAL if win else SLATE, lw=4.8, alpha=0.82, zorder=2)
@@ -392,25 +391,27 @@ def main():
 
         xmax_p = max(s2_rep, s2_rc) if np.isfinite(s2_rc) else s2_rep
         if i == 4:
-            txt, tcol = "37% vs 33% (+4.0)", TEAL
+            txt, tcol = "37% vs 33% (+4)", TEAL
         elif i == 5:
-            txt, tcol = "7.1% vs 6.3% (+13% rel.)", TEAL
+            txt, tcol = "7.1% vs 6.3%", TEAL
         elif i == 2:
             txt, tcol = "85%", INK
+        elif np.isfinite(s2_rc):
+            txt, tcol = f"{s2_rep:.0f}% vs {s2_rc:.0f}%", INK
         else:
             txt, tcol = f"{s2_rep:.0f}%", INK
-        ax_e.text(xmax_p + 2.8, i - (0.06 if i == 2 else 0.0), txt, va="center", ha="left", fontsize=9.2, fontweight="bold", color=tcol, zorder=6)
+        ax_e.text(xmax_p + 2.2, i, txt, va="center", ha="left", fontsize=7.8, fontweight="bold", color=tcol, zorder=6)
 
-    ax_e.text(104, 3.18, "Hardest Regimes:\nRetro-E-Plan Wins", ha="right", va="center",
-              fontsize=8.2, fontweight="bold", color=TEAL, style="italic")
+    ax_e.text(116, 3.35, "Hardest Regimes:\nRetro-E Wins", ha="right", va="center",
+              fontsize=7.6, fontweight="bold", color=TEAL, style="italic")
     ax_e.set_yticks(ye)
-    ax_e.set_yticklabels([b[0] for b in bms], fontsize=8.8, fontweight="bold")
+    ax_e.set_yticklabels([b[0] for b in bms], fontsize=8.4, fontweight="bold")
     ax_e.invert_yaxis()
-    ax_e.set_xlim(0, 108)
+    ax_e.set_xlim(0, 120)
     ax_e.set_xlabel("Official ChemCensor-DB-U3 Solv-2 (%)")
     ax_e.grid(axis="x", ls=":", lw=0.9, alpha=0.38)
-    ax_e.legend(loc="lower right", fontsize=7.6, labelspacing=0.22)
-    panel_title(ax_e, "g", "6-Benchmark Head-to-Head (740 Targets)", x_off=-0.04)
+    ax_e.legend(loc="lower right", fontsize=7.2, labelspacing=0.20, frameon=True, facecolor="white", edgecolor=SLATE_L, framealpha=0.92)
+    panel_title(ax_e, "g", "6-Benchmark Head-to-Head (740 Targets)", x_off=-0.16)
 
     # =========================================================================
     # Panel f (Row 2, cols 3..6): Raincloud Plot of Green Chemistry Atom Economy
@@ -421,24 +422,25 @@ def main():
         ("Retro-E\ndrugs", MD["multidim_synthesis_metrics"]["Retro-E-Plan__drugs"]["dist_ae_pct"], TEAL_M),
         ("Retro-E\nexpert", MD["multidim_synthesis_metrics"]["Retro-E-Plan__expert"]["dist_ae_pct"], INDIGO),
         ("RC+Retro*\ndrugs", MD["multidim_synthesis_metrics"]["RetroChimera + Retro*__drugs"]["dist_ae_pct"], PLUM),
-        ("w/o E-Crit\ndrugs", MD["multidim_synthesis_metrics"]["Retro-E-Plan (w/o E-Critic & Prob.)__drugs"]["dist_ae_pct"], ROSE),
+        ("w/o E-Critic\ndrugs", MD["multidim_synthesis_metrics"]["Retro-E-Plan (w/o E-Critic & Prob.)__drugs"]["dist_ae_pct"], ROSE),
         ("MiniMax-M4\ndrugs", MD["multidim_synthesis_metrics"]["MiniMax-M4__drugs"]["dist_ae_pct"], BRONZE),
-        ("Doubao-2\ndrugs", V3G["doubao_seed2"]["dist_ae_pct"], "#B45309"),
-        ("Qwen3-235B\ndrugs", V3G["qwen3_235b"]["dist_ae_pct"], "#64748B"),
-        ("GLM/Q3.5\ndrugs",
-         MD["multidim_synthesis_metrics"]["GLM-5.4__drugs"]["dist_ae_pct"]
+        ("Other LLMs\ndrugs",
+         V3G["doubao_seed2"]["dist_ae_pct"] + V3G["qwen3_235b"]["dist_ae_pct"]
+         + MD["multidim_synthesis_metrics"]["GLM-5.4__drugs"]["dist_ae_pct"]
          + MD["multidim_synthesis_metrics"]["Qwen3.5-397B__drugs"]["dist_ae_pct"],
          SLATE),
     ]
+    yt_f = []
     for i, (lbl, vals, col) in enumerate(ae_groups):
         arr = np.array(vals, dtype=float)
+        yt_f.append(f"{lbl} (n={len(arr)})")
         if len(arr) < 2:
             continue
-        vp = ax_f.violinplot([arr], positions=[i], orientation="horizontal", widths=0.72,
+        vp = ax_f.violinplot([arr], positions=[i], orientation="horizontal", widths=0.68,
                              showmeans=False, showmedians=False, showextrema=False)
         for body in vp["bodies"]:
             verts = body.get_paths()[0].vertices
-            verts[:, 1] = np.clip(verts[:, 1], i, i + 0.44)
+            verts[:, 1] = np.clip(verts[:, 1], i, i + 0.40)
             body.set_facecolor(col)
             body.set_edgecolor(col)
             body.set_linewidth(1.3)
@@ -446,15 +448,17 @@ def main():
         q25, med, q75 = np.percentile(arr, [25, 50, 75])
         ax_f.plot([q25, q75], [i - 0.14, i - 0.14], color=col, lw=5.2, solid_capstyle="round", alpha=0.92, zorder=4)
         ax_f.scatter([med], [i - 0.14], s=42, color="white", edgecolors=col, lw=2.0, zorder=5)
-        ax_f.scatter(arr, i - 0.27 + rng.uniform(-0.06, 0.06, len(arr)), s=14, color=col, alpha=0.52, edgecolors="none", zorder=3)
-        ax_f.text(102.5, i, f"{med:.0f}%", va="center", fontsize=9.4, fontweight="bold", color=col)
+        ax_f.scatter(arr, i - 0.27 + rng.uniform(-0.05, 0.05, len(arr)), s=14, color=col, alpha=0.52, edgecolors="none", zorder=3)
+        ax_f.text(102.5, i, f"{med:.0f}%", va="center", fontsize=9.2, fontweight="bold", color=col)
+    ax_f.text(102.5, -0.55, "Med.", va="bottom", fontsize=8.4, fontweight="bold", color=SLATE)
     ax_f.set_yticks(np.arange(len(ae_groups)))
-    ax_f.set_yticklabels([g[0] for g in ae_groups], fontsize=8.0, fontweight="bold")
+    ax_f.set_yticklabels(yt_f, fontsize=7.8, fontweight="bold")
     ax_f.invert_yaxis()
     ax_f.set_xlim(18, 115)
-    ax_f.set_xlabel("Green Atom Economy: MW(T)/ΣMW(L) (%)")
+    ax_f.set_ylim(len(ae_groups) - 0.35, -0.75)
+    ax_f.set_xlabel("Conditional Atom Economy: MW(T)/ΣMW(L) (%)")
     ax_f.grid(axis="x", ls=":", lw=0.9, alpha=0.38)
-    panel_title(ax_f, "h", "Green Chemistry Atom Economy (Raincloud)", x_off=-0.04)
+    panel_title(ax_f, "h", "Conditional Atom Economy (Solved Subset)", x_off=-0.10)
 
     # =========================================================================
     # =========================================================================
@@ -521,7 +525,7 @@ def main():
     ax_g.tick_params(axis="both", length=0, pad=4)
     for sp in ax_g.spines.values():
         sp.set_visible(False)
-    panel_title(ax_g, "i", "Structural Shift Heatmap", x_off=-0.06)
+    panel_title(ax_g, "i", "Structural Shift Heatmap", x_off=-0.30)
 
     # =========================================================================
     # Panel h (Row 3, cols 2..4): Chemical-Space Complexity Landscape
@@ -542,7 +546,7 @@ def main():
     ax_h.set_xlim(180, 2550)
     ax_h.set_ylim(-0.02, 0.94)
     ax_h.grid(True, ls=":", lw=0.9, alpha=0.38)
-    ax_h.legend(loc="upper right", fontsize=8.2, labelspacing=0.25)
+    ax_h.legend(loc="lower right", fontsize=7.8, labelspacing=0.25, frameon=True, facecolor="white", edgecolor=SLATE_L, framealpha=0.92)
     panel_title(ax_h, "j", "Chemical Space (Complexity × 3D)", x_off=-0.06)
 
     # =========================================================================
@@ -616,19 +620,19 @@ def main():
 
     j_pts = [
         # Our Retro-E 8B (heldout300 & test150, slightly jittered in x for crisp separation)
-        ("Retro-E 8B heldout300\n(79.3% → 86.7%, P@12 90%)", x_8b - 0.04, rb_hold["retrobench_official_pass1_pct"], rb_hold["retrobench_official_pass4_pct"], rb_hold["retrobench_official_pass_any_pct"], 300, TEAL, "D", 185, 0.20, 6.0, "left"),
-        ("Retro-E 8B test150\n(76.0% → 83.3%)", x_8b + 0.08, rb_test["retrobench_official_pass1_pct"], rb_test["retrobench_official_pass4_pct"], rb_test["retrobench_official_pass_any_pct"], 150, TEAL_M, "D", 140, 0.14, -5.0, "left"),
+        ("Retro-E 8B heldout300\n(79.3% → 86.7%, P@12 90%)", x_8b - 0.04, rb_hold["retrobench_official_pass1_pct"], rb_hold["retrobench_official_pass4_pct"], rb_hold["retrobench_official_pass_any_pct"], 300, TEAL, "D", 185, 0.20, 7.0, "left"),
+        ("Retro-E 8B test150\n(76.0% → 83.3%)", x_8b + 0.08, rb_test["retrobench_official_pass1_pct"], rb_test["retrobench_official_pass4_pct"], rb_test["retrobench_official_pass_any_pct"], 150, TEAL_M, "D", 140, 0.16, -7.5, "left"),
         # Open-weight 9-tool models
-        ("Qwen3.8-27B Base (15.8%)", x_27b, 15.8, None, None, 150, SLATE, "o", 74, 0.11, -1.5, "left"),
+        ("Qwen3.8-27B Base (15.8%)", x_27b, 15.8, None, None, 150, SLATE, "o", 74, 0.11, 2.5, "left"),
         ("LiteRetro-27B v1 (33.8%)", x_27b, 33.8, None, None, 150, ROSE_L, "s", 86, 0.11, -1.0, "left"),
         ("LiteRetro-27B v2 (46.3%)", x_27b, 46.3, None, None, 150, ROSE, "s", 112, -0.09, 1.5, "right"),
         ("DeepSeek-V4.1-Flash (42.0%)", x_ds, 42.0, None, None, 150, "#334155", "o", 86, 0.0, 6.2, "center"),
         ("Kimi-K2.6 (29.1%)", x_kimi, 29.1, None, None, 150, SLATE, "o", 82, 0.0, 6.0, "center"),
         ("Qwen3.8-2.4T (23.3%)", x_q24t, 23.3, None, None, 150, SLATE, "o", 86, -0.05, -6.5, "center"),
         # Closed frontier APIs (9-tool)
-        ("GPT-6 Astra\n(78.0%→90.0%*)", 4.54, 78.0, 90.0, None, 150, INDIGO, "P", 145, -0.10, -2.5, "right"),
-        ("GPT-6.1 Sol\n(75.3%→90.0%*)", 4.02, 75.3, 90.0, None, 150, INDIGO_L, "P", 120, -0.12, -3.0, "right"),
-        ("Claude Sonnet 5.5\n(52.7%→76.7%*)", 3.92, 52.7, 76.7, None, 150, BRONZE, "^", 115, 0.11, -2.0, "left"),
+        ("GPT-6 Astra\n(78.0%→90.0%*)", 4.54, 78.0, 90.0, None, 150, INDIGO, "P", 145, -0.11, 1.5, "right"),
+        ("GPT-6.1 Sol\n(75.3%→90.0%*)", 4.02, 75.3, 90.0, None, 150, INDIGO_L, "P", 120, 0.08, -10.5, "left"),
+        ("Claude Sonnet 5.5\n(52.7%→76.7%*)", 3.92, 52.7, 76.7, None, 150, BRONZE, "^", 115, 0.11, -3.5, "left"),
         ("Claude Opus 5.5\n(74% safety refusal)", 4.50, 24.0, None, None, 150, ROSE, "X", 105, -0.11, 0.0, "right"),
     ]
 
@@ -734,8 +738,8 @@ def main():
     ax_k.grid(True, axis="both", ls=":", lw=0.85, color=SLATE_L, alpha=0.75, zorder=0)
     panel_title(ax_k, "b", "RetroBench OOD Novelty (Raincloud)", x_off=-0.06)
 
-    out_png = OUT_DIR / "fig2_nmi_editorial_v19.png"
-    out_pdf = OUT_DIR / "fig2_nmi_editorial_v19.pdf"
+    out_png = OUT_DIR / "fig2_nmi_editorial_v21.png"
+    out_pdf = OUT_DIR / "fig2_nmi_editorial_v21.pdf"
     fig.savefig(out_png, dpi=300, bbox_inches="tight", facecolor="white")
     fig.savefig(out_pdf, dpi=300, bbox_inches="tight", facecolor="white")
     plt.close(fig)

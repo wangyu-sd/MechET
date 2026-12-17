@@ -33,7 +33,7 @@ S2H_DIR = Path("/aaa/fionafyang/buddy1/whaleywang/MechET/outputs/agent/qwen3_8b_
 S2I_DIR = Path("/aaa/fionafyang/buddy1/whaleywang/MechET/outputs/agent/qwen3_8b_retro_e_stage2i_v5_4h20_20261216_01")
 OUT_DIR = Path("/aaa/fionafyang/buddy1/whaleywang/MechET/outputs/diagnostics/nmi_redqueen_symbolic_laws_20261216")
 OUT_DIR.mkdir(parents=True, exist_ok=True)
-ARTIFACT_PREVIEW = Path("/root/.gemini/antigravity-cli/brain/7538bd4e-62d5-47ff-a3cf-fe9de128d668/extended_fig_redqueen_v6_preview.png")
+ARTIFACT_PREVIEW = Path("/root/.gemini/antigravity-cli/brain/7538bd4e-62d5-47ff-a3cf-fe9de128d668/extended_fig_redqueen_v7_preview.png")
 
 INK      = "#111827"
 TEAL     = "#145A6C"
@@ -59,6 +59,8 @@ plt.rcParams.update({
     "ps.fonttype": 42,
     "axes.edgecolor": INK,
     "axes.linewidth": 1.8,
+    "axes.spines.top": False,
+    "axes.spines.right": False,
     "xtick.color": INK,
     "ytick.color": INK,
     "xtick.labelsize": 11.0,
@@ -159,14 +161,17 @@ def main() -> None:
         base = cl_names[c]
         seen_n[base] += 1
         if seen_n[base] > 1:
-            cl_names[c] = f"{base} ({seen_n[base]})"
+            if "Stereo" in base:
+                cl_names[c] = "Prochiral & E/Z Geom."
+            else:
+                cl_names[c] = f"{base} II"
 
-    # True Staggered Asymmetric Masonry / Bento Layout (15 rows x 12 cols, shifted seams, varied proportions!)
-    fig = plt.figure(figsize=(16.8, 20.6), dpi=300, facecolor="white")
+    # True Staggered Asymmetric Masonry / Bento Layout (15 rows x 12 cols, generous gutters!)
+    fig = plt.figure(figsize=(17.4, 22.8), dpi=300, facecolor="white")
     gs = GridSpec(
         15, 12, figure=fig,
-        hspace=1.35, wspace=0.72,
-        left=0.062, right=0.975, top=0.968, bottom=0.042,
+        hspace=2.35, wspace=0.95,
+        left=0.062, right=0.965, top=0.965, bottom=0.042,
     )
 
     # =========================================================================
@@ -174,10 +179,10 @@ def main() -> None:
     # =========================================================================
     ax_a = fig.add_subplot(gs[0:5, 0:5])
     ax_a.set_aspect("equal")
-    ax_a.set_xlim(-1.62, 1.62)
-    ax_a.set_ylim(-1.38, 1.42)
+    ax_a.set_xlim(-1.72, 1.72)
+    ax_a.set_ylim(-1.40, 1.44)
     ax_a.set_axis_off()
-    panel_title(ax_a, "a", "Radial Phylogenetic AST Cladogram (24 Active + Vetoed)", x_off=-0.02, pad=8)
+    panel_title(ax_a, "a", "Radial Phylogenetic AST Cladogram (29 Promoted · 297 Vetoed)", x_off=-0.02, pad=10)
 
     # Subtle concentric guide rings (Root -> Subtrees -> Leaves)
     for rad in [0.46, 0.88]:
@@ -196,7 +201,7 @@ def main() -> None:
         ]),
         ("Explicit\nR/S", 108, 182, INDIGO, BG_IND, False, [
             (170, "Silent Chiral (+8.6pp)", 240),
-            (145, "Zero-ΔCh R/S (+1.4pp)", 140),
+            (145, "Zero-ΔCh R/S (+1.3pp)", 140),
             (120, "sp3→sp2 Loss (+0.2pp)", 95),
         ]),
         ("Cycliz. &\n1e- Spin", 195, 268, PLUM, "#F5F2F8", False, [
@@ -270,7 +275,7 @@ def main() -> None:
     dom_ch = np.array([0.7075] + [g["val_by_domain"].get("asymmetric_catalysis", 0.5) for g in gens], dtype=float)
     dom_bio = np.array([0.9190] + [g["val_by_domain"].get("biocatalysis_and_hard", 0.5) for g in gens], dtype=float)
 
-    ax_b.fill_between(g_x, tr_auc, val_auc, color=TEAL_L, alpha=0.65, label="Val ≥ Train (Zero Overfit)", zorder=2)
+    ax_b.fill_between(g_x, tr_auc, val_auc, color=TEAL_L, alpha=0.65, label="Val vs Train (50 Gens)", zorder=2)
     ax_b.plot(g_x, dom_bio, color=BRONZE, lw=2.2, ls="--", alpha=0.88, label="Biocatalysis (0.995 HO)", zorder=3)
     ax_b.plot(g_x, dom_1e, color=INDIGO, lw=2.4, ls="-.", alpha=0.90, label=r"$1\mathrm{e}^-$ Radical (0.991 HO)", zorder=3)
     ax_b.plot(g_x, dom_ch, color=ROSE, lw=2.4, ls=":", alpha=0.92, label="Chiral R/S (0.788 HO)", zorder=3)
@@ -281,18 +286,22 @@ def main() -> None:
 
     ho0 = ablat["heldout_seed_gen0"]["auc"]
     ho50 = ablat["heldout_evolved_gen50"]["auc"]
-    ax_b.scatter([53.0], [ho0], s=95, c=SLATE, marker="o", edgecolors=INK, lw=1.2, zorder=7)
-    ax_b.scatter([53.0], [ho50], s=210, c=TEAL, marker="*", edgecolors=INK, lw=1.2, zorder=8)
-    ax_b.annotate("", xy=(53.0, ho50 - 0.018), xytext=(53.0, ho0 + 0.018),
+    ax_b.axvline(51.5, color=SLATE, ls="--", lw=1.2, alpha=0.65, zorder=1)
+    ax_b.scatter([54.0], [ho0], s=95, c=SLATE, marker="o", edgecolors=INK, lw=1.2, zorder=7)
+    ax_b.scatter([54.0], [ho50], s=210, c=TEAL, marker="*", edgecolors=INK, lw=1.2, zorder=8)
+    ax_b.annotate("", xy=(54.0, ho50 - 0.018), xytext=(54.0, ho0 + 0.018),
                   arrowprops=dict(arrowstyle="->", color=TEAL, lw=2.8), zorder=7)
-    ax_b.text(54.2, ho50 - 0.02, "Heldout\n0.948\n(+26.3pp)", fontsize=10.5, fontweight="bold", color=TEAL, va="center", ha="left")
+    ax_b.text(55.2, ho50 - 0.015, f"HO Gen50\n{ho50:.3f}\n(+{(ho50-ho0)*100:.1f}pp)", fontsize=10.0, fontweight="bold", color=TEAL, va="center", ha="left")
+    ax_b.text(55.2, ho0, f"HO Gen0: {ho0:.3f}", fontsize=9.2, fontweight="bold", color=SLATE, va="center", ha="left")
 
-    ax_b.set_xlim(-1, 63.5)
+    ax_b.set_xlim(-1, 63.8)
+    ax_b.set_xticks([0, 10, 20, 30, 40, 50, 54])
+    ax_b.set_xticklabels(["0", "10", "20", "30", "40", "50", "HO"])
     ax_b.set_ylim(0.55, 1.025)
     ax_b.set_xlabel("Red-Queen Generation (50 Gens · 326 Proposals)")
     ax_b.set_ylabel("Mechanistic Verifier ROC-AUC")
     ax_b.grid(True, axis="both", ls=":", lw=1.0, color=SLATE_L, alpha=0.85, zorder=0)
-    ax_b.legend(loc="lower right", bbox_to_anchor=(0.83, 0.03), ncol=1, fontsize=9.8, frameon=True,
+    ax_b.legend(loc="lower right", bbox_to_anchor=(0.81, 0.03), ncol=1, fontsize=9.6, frameon=True,
                 facecolor="white", edgecolor=SLATE_L, framealpha=0.95, handlelength=1.6)
     panel_title(ax_b, "b", "50-Gen Zero-Leakage Evolution & Heldout Leap")
 
@@ -351,10 +360,10 @@ def main() -> None:
 
     short_map = {
         "RQ_G2_ATOM_ECON_MASS_CREATION": ("Mass Creation", TEAL, (36.0, 22.8), "left"),
-        "RQ_G2_CHIRAL_SILENT_CREATION": ("Silent Chiral", INDIGO, (36.0, 11.4), "left"),
-        "SEED_01_HEAVY_CONSERVED": ("Heavy Cons.", SLATE, (69.0, 11.2), "center"),
-        "ADV_G2_MW_STOICH_COLLAPSE": ("MW Collapse", ROSE, (25.0, 5.2), "left"),
-        "RQ_G14_STEREO_INVERSION_ZERO_CHIRAL_DELTA": ("Zero-ΔCh R/S", INDIGO, (14.0, 15.8), "left"),
+        "RQ_G2_CHIRAL_SILENT_CREATION": ("Silent Chiral", INDIGO, (28.0, 9.2), "left"),
+        "SEED_01_HEAVY_CONSERVED": ("Heavy Cons.", SLATE, (69.0, 15.2), "center"),
+        "ADV_G2_MW_STOICH_COLLAPSE": ("MW Collapse", ROSE, (25.0, 3.8), "left"),
+        "RQ_G14_STEREO_INVERSION_ZERO_CHIRAL_DELTA": ("Zero-ΔCh R/S", INDIGO, (14.0, 16.5), "left"),
     }
     for r in top_laws:
         cov = r["coverage_pct"]
@@ -410,10 +419,11 @@ def main() -> None:
         q25, med, q75 = np.percentile(arr, [25, 50, 75])
         ax_e.plot([q25, q75], [pk + 0.08, pk + 0.08], color=col, lw=7.0, solid_capstyle="round", zorder=5)
         ax_e.scatter([med], [pk + 0.08], s=65, facecolor="white", edgecolor=INK, lw=1.8, zorder=6)
-        ax_e.text(q75 + 0.16, pk + 0.34, f"med = {med:+.2f} pp", fontsize=10.5, fontweight="bold", color=INK)
+        ax_e.text(q75 + 0.16, pk + (0.48 if col == TEAL else 0.36), f"med = {med:+.2f} pp", fontsize=10.5, fontweight="bold", color=INK)
 
+    ax_e.text(-2.55, 0.80, "Winsorized\nat −2.5 pp", fontsize=8.8, fontweight="bold", color=ROSE, ha="left", va="center")
     ax_e.set_yticks([0.08, 1.13])
-    ax_e.set_yticklabels([f"Rejected\n(n={len(d_rej)})", f"Promoted\n(n={len(d_prom)})"], fontsize=11.0, fontweight="bold")
+    ax_e.set_yticklabels([f"Gate-Rejected\n(n={len(d_rej)})", f"Promoted\n(n={len(d_prom)})"], fontsize=10.8, fontweight="bold")
     ax_e.set_xlim(-2.65, 4.45)
     ax_e.set_ylim(-0.38, 1.94)
     ax_e.set_xlabel("Candidate Rule Validation Gain ΔAUC (pp)")
@@ -493,24 +503,25 @@ def main() -> None:
         ax_g.scatter([pre_g], [dp], s=sz, c=[col], marker=mk, edgecolors=INK if lr_up else "white",
                      lw=1.4 if lr_up else 0.9, alpha=0.92 if lr_up else 0.72, zorder=5 if lr_up else 4)
 
-    ax_g.annotate("S2h W15 (AST v15)\n+10.1pp rebound", xy=(4.33, 7.8), xytext=(4.6, 22.0),
-                  fontsize=9.8, fontweight="bold", color=INDIGO, arrowprops=dict(arrowstyle="->", color=INDIGO, lw=1.4), zorder=7)
-    ax_g.annotate("S2i W18 (AST v20)\nLR Unfreeze", xy=(0.41, 15.0), xytext=(1.65, 31.0),
-                  fontsize=9.8, fontweight="bold", color=TEAL, arrowprops=dict(arrowstyle="->", color=TEAL, lw=1.4), zorder=7)
+    ax_g.annotate(r"$2\mathrm{e}^-$ Base W15" + "\n+10.1pp rebound", xy=(4.33, 7.8), xytext=(1.95, 22.0),
+                  fontsize=9.6, fontweight="bold", color=INDIGO, arrowprops=dict(arrowstyle="->", color=INDIGO, lw=1.4), zorder=7)
+    ax_g.annotate("Unified W18\nLR Unfreeze", xy=(0.41, 15.0), xytext=(0.68, 32.0),
+                  fontsize=9.6, fontweight="bold", color=TEAL, arrowprops=dict(arrowstyle="->", color=TEAL, lw=1.4), zorder=7)
 
     leg_g = [
-        ax_g.scatter([], [], s=90, c=TEAL, marker="D", edgecolors=INK, lw=1.1, label="S2i v5 Unfreeze"),
-        ax_g.scatter([], [], s=52, c=TEAL, marker="o", alpha=0.72, label="S2i v5 Steady"),
-        ax_g.scatter([], [], s=90, c=INDIGO, marker="D", edgecolors=INK, lw=1.1, label="S2h v8 Unfreeze"),
-        ax_g.scatter([], [], s=52, c=INDIGO, marker="o", alpha=0.72, label="S2h v8 Steady"),
+        ax_g.scatter([], [], s=90, c=TEAL, marker="D", edgecolors=INK, lw=1.1, label="Unified Unfreeze"),
+        ax_g.scatter([], [], s=52, c=TEAL, marker="o", alpha=0.72, label="Unified Steady"),
+        ax_g.scatter([], [], s=90, c=INDIGO, marker="D", edgecolors=INK, lw=1.1, label=r"$2\mathrm{e}^-$ Base Unfreeze"),
+        ax_g.scatter([], [], s=52, c=INDIGO, marker="o", alpha=0.72, label=r"$2\mathrm{e}^-$ Base Steady"),
     ]
-    ax_g.legend(handles=leg_g, loc="lower right", ncol=2, fontsize=9.4, frameon=True, facecolor="white", edgecolor=SLATE_L, framealpha=0.95)
-    ax_g.set_xlim(0.1, 7.6)
+    ax_g.legend(handles=leg_g, loc="lower right", ncol=2, fontsize=9.2, frameon=True, facecolor="white", edgecolor=SLATE_L, framealpha=0.95)
+    ax_g.set_xscale("log")
+    ax_g.set_xlim(0.18, 8.5)
     ax_g.set_ylim(-38, 46)
-    ax_g.set_xlabel("Pre-Wave Gradient Norm (Telemetry Signal)")
+    ax_g.set_xlabel("Pre-Wave Gradient Norm (Log Scale)")
     ax_g.set_ylabel("Post-Wave Gain ΔSolve (pp)")
     ax_g.grid(True, axis="both", ls=":", lw=1.0, color=SLATE_L, alpha=0.85, zorder=0)
-    panel_title(ax_g, "g", f"Causal Proof I: All {len(wave_pts)} Online Waves (228 Rounds)")
+    panel_title(ax_g, "g", f"Online Telemetry I: All {len(wave_pts)} Waves (228 Rounds)")
 
     # =========================================================================
     # Panel h (rows 12..15, cols 0..12 — Panoramic 128-Round Finale): Critic Distillation & Mastery
@@ -546,30 +557,32 @@ def main() -> None:
     ax_h.plot(r_x, mch, color=INDIGO, lw=2.4, ls="--", label="Chiral R/S (Med + IQR)", zorder=3)
 
     ax_h2 = ax_h.twinx()
+    ax_h2.spines["top"].set_visible(False)
     wx = [w["round"] for w in s2i_waves if w.get("active_step_critics") is not None]
     wc = [w["active_step_critics"] for w in s2i_waves if w.get("active_step_critics") is not None]
-    ax_h2.step(wx, wc, where="post", color=ROSE, lw=2.8, ls="-.", alpha=0.90, label="Active Critics (36→12)", zorder=5)
-    ax_h2.set_ylabel("Active AST Critics (Pruned)", fontsize=11.5, fontweight="bold", color=ROSE)
-    ax_h2.tick_params(axis="y", colors=ROSE, labelsize=10.5)
+    ax_h2.step(wx, wc, where="post", color=BRONZE, lw=2.8, ls="-.", alpha=0.92, label="Active Critics (36→12)", zorder=5)
+    ax_h2.set_ylabel("Active AST Critics (Pruned)", fontsize=11.5, fontweight="bold", color=BRONZE)
+    ax_h2.tick_params(axis="y", colors=BRONZE, labelsize=10.5)
     ax_h2.set_ylim(0, 42)
-    ax_h2.spines["right"].set_color(ROSE)
+    ax_h2.spines["right"].set_color(BRONZE)
 
-    ax_h.axvline(64, color=BRONZE, ls=":", lw=1.8, zorder=3)
-    ax_h.text(66, 9, "Peak R64\n(59.3% HO)", fontsize=9.8, fontweight="bold", color=BRONZE, ha="left", va="bottom")
+    ax_h.axvline(64, color=SLATE, ls=":", lw=1.8, zorder=3)
+    ax_h.text(65.8, 96, "Published Checkpoint (R64)", fontsize=9.8, fontweight="bold", color=SLATE, ha="left", va="top",
+              bbox=dict(boxstyle="round,pad=0.18", facecolor="white", edgecolor=SLATE_L, lw=0.9, alpha=0.94))
 
     ax_h.set_xlim(1, max(r_x) + 2)
     ax_h.set_ylim(0, 108)
-    ax_h.set_xlabel("Stage-2i v5 Online Round (Full 128 Rounds)")
+    ax_h.set_xlabel("Unified Co-Evolution Online Round (Full 128 Rounds)")
     ax_h.set_ylabel("Online Solve Rate (%)")
     ax_h.grid(True, axis="both", ls=":", lw=1.0, color=SLATE_L, alpha=0.85, zorder=0)
 
     h1, l1 = ax_h.get_legend_handles_labels()
     h2, l2 = ax_h2.get_legend_handles_labels()
-    ax_h.legend(h1 + h2, l1 + l2, loc="lower right", fontsize=9.4, frameon=True, facecolor="white", edgecolor=SLATE_L, framealpha=0.95)
-    panel_title(ax_h, "h", "Causal Proof II: Critic Distillation (36→12) Across 128 Rounds")
+    ax_h.legend(h1 + h2, l1 + l2, loc="upper right", ncol=3, fontsize=9.4, frameon=True, facecolor="white", edgecolor=SLATE_L, framealpha=0.95)
+    panel_title(ax_h, "h", "Online Telemetry II: Critic Pruning (36→12) Across 128 Rounds")
 
-    out_png = OUT_DIR / "extended_fig_redqueen_v6.png"
-    out_pdf = OUT_DIR / "extended_fig_redqueen_v6.pdf"
+    out_png = OUT_DIR / "extended_fig_redqueen_v7.png"
+    out_pdf = OUT_DIR / "extended_fig_redqueen_v7.pdf"
     fig.savefig(out_png, dpi=300, bbox_inches="tight", facecolor="white")
     fig.savefig(out_pdf, dpi=300, bbox_inches="tight", facecolor="white")
     plt.close(fig)

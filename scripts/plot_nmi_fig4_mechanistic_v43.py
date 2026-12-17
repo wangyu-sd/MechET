@@ -163,13 +163,15 @@ def _draw_panel_a_2d_causal_manifold(fig, rect, v20: dict, ev: dict):
     for (elbl, ex, ey), (dx, dy) in zip(eras, era_offs):
         ax.scatter([ex], [ey], s=64, color=BRONZE, marker="^", edgecolor=WHITE, lw=1.0, zorder=8)
         ax.annotate(elbl, xy=(ex, ey), xytext=(dx, dy), textcoords="offset points",
-                    fontsize=10.8, fontweight="bold", color=INK, ha="right", va="center", zorder=9)
+                    fontsize=10.2, fontweight="bold", color=INK, ha="right", va="center",
+                    bbox=dict(boxstyle="round,pad=0.10", facecolor=WHITE, edgecolor="none", alpha=0.82), zorder=9)
 
     # Pass vs Fail median shift vector
     mp = (float(np.median(p_fsp3)), float(np.median(p_bz)))
     mf = (float(np.median(f_fsp3)), float(np.median(f_bz)))
     ax.scatter([mp[0]], [mp[1]], s=98, color=TEAL_DARK, edgecolor=WHITE, lw=1.6, zorder=8, label=f"Pass (n={len(p_fsp3)})")
     ax.scatter([mf[0]], [mf[1]], s=98, color=ROSE, edgecolor=WHITE, lw=1.6, marker="D", zorder=8, label=f"Fail (n={len(f_fsp3)})")
+    ax.scatter([], [], s=56, color=BRONZE, marker="^", edgecolor=WHITE, lw=0.9, label="FDA Era Med (55–25)")
     ax.annotate("", xy=mf, xytext=mp, arrowprops=dict(arrowstyle="->", color=INK, lw=2.2), zorder=7)
 
     feats = ev["pillar1_fda_cliff_confounder_control"]["multivariate_solv2_failure_logit"]["features"]
@@ -177,7 +179,8 @@ def _draw_panel_a_2d_causal_manifold(fig, rect, v20: dict, ev: dict):
         0.97, 0.96,
         r"$F_{\mathrm{sp}^3}$: " + f"aOR={feats['fsp3_sd']['aOR']:.2f} " + r"($p=6.9\times 10^{-10}$)" + "\n"
         + f"BertzCT: aOR={feats['bertz_ct_sd']['aOR']:.2f} (p=0.013)\nYear/MW/Rings: n.s.",
-        transform=ax.transAxes, fontsize=11.4, fontweight="bold", color=INK, va="top", ha="right",
+        transform=ax.transAxes, fontsize=10.8, fontweight="bold", color=INK, va="top", ha="right",
+        bbox=dict(boxstyle="round,pad=0.20", facecolor=WHITE, edgecolor=LIGHT_SLATE, lw=0.8, alpha=0.90), zorder=9,
     )
 
     ax.set_xlim(0.0, 1.0); ax.set_ylim(80, 1520)
@@ -206,74 +209,46 @@ def _draw_panel_a_2d_causal_manifold(fig, rect, v20: dict, ev: dict):
 
 
 def _draw_panel_b_7d_radar(fig, rect, deep: dict):
-    """Panel b: 100%-Real 7D Green Process Fingerprint Radar with paired values + baseline parity ring."""
-    ax = fig.add_axes(rect, projection="polar")
+    """Panel b: Calibrated 7D Green Process Relative Delta Lollipop (Retro-E vs Pure RC, n=2,230 FDA)."""
+    ax = fig.add_axes(rect)
     gp = deep["green_process_7d"]
     re = gp["Retro-E-Plan"]
     rc = gp["Pure RetroChimera"]
 
-    dims = [
-        f"Steps\n{re['mean_steps']:.2f} vs {rc['mean_steps']:.2f}",
-        f"E-Factor\n{re['mean_e_factor']:.3f} vs {rc['mean_e_factor']:.3f}",
-        f"Atom Ec.\n{re['mean_ae_pct']:.1f} vs {rc['mean_ae_pct']:.1f}%",
-        f"Comp.\n{re['mean_comp_amp_per_step']:.0f} vs {rc['mean_comp_amp_per_step']:.0f}",
-        f"Div.\n{re['mean_top4_diversity']:.2f} vs {rc['mean_top4_diversity']:.2f}",
-        f"Gini\n{re['supply_chain_gini']:.3f} vs {rc['supply_chain_gini']:.3f}",
-        f"PG-Free\n{re['pg_free_pct']:.1f} vs {rc['pg_free_pct']:.1f}%",
+    items = [
+        ("Steps (↓)", re["mean_steps"], rc["mean_steps"], False, f"{re['mean_steps']:.2f} vs {rc['mean_steps']:.2f}"),
+        ("Stoich. sEF (↓)", re["mean_e_factor"], rc["mean_e_factor"], False, f"{re['mean_e_factor']:.3f} vs {rc['mean_e_factor']:.3f}"),
+        ("Comp./Step (↑)", re["mean_comp_amp_per_step"], rc["mean_comp_amp_per_step"], True, f"{re['mean_comp_amp_per_step']:.0f} vs {rc['mean_comp_amp_per_step']:.0f}"),
+        ("Hub Gini (↓)", re["supply_chain_gini"], rc["supply_chain_gini"], False, f"{re['supply_chain_gini']:.3f} vs {rc['supply_chain_gini']:.3f}"),
+        ("Top-4 Div. (↑)", re["mean_top4_diversity"], rc["mean_top4_diversity"], True, f"{re['mean_top4_diversity']:.2f} vs {rc['mean_top4_diversity']:.2f}"),
+        ("Atom Ec. (↑)", re["mean_ae_pct"], rc["mean_ae_pct"], True, f"{re['mean_ae_pct']:.1f} vs {rc['mean_ae_pct']:.1f}%"),
+        ("PG-Free (↑)", re["pg_free_pct"], rc["pg_free_pct"], True, f"{re['pg_free_pct']:.1f} vs {rc['pg_free_pct']:.1f}%"),
     ]
+    ys = np.arange(len(items))[::-1]
+    ax.axvspan(0.0, 12.5, color=TEAL_SOFT, alpha=0.32, zorder=0)
+    ax.axvspan(-4.5, 0.0, color=INDIGO_SOFT, alpha=0.35, zorder=0)
+    ax.axvline(0.0, color=INK, lw=1.5, ls="--", zorder=2)
 
-    def _pair_scale(v_re: float, v_rc: float, higher_is_better: bool = True):
-        mid = 0.5 * (v_re + v_rc)
-        d_re = (v_re - mid) / max(abs(mid), 1e-6) * (1.0 if higher_is_better else -1.0)
-        d_rc = (v_rc - mid) / max(abs(mid), 1e-6) * (1.0 if higher_is_better else -1.0)
-        return float(np.clip(76.0 + 300.0 * d_re, 48.0, 96.0)), float(np.clip(76.0 + 300.0 * d_rc, 48.0, 96.0))
+    for yi, (lbl, v_re, v_rc, hib, pair_txt) in zip(ys, items):
+        rel = (float(v_re) - float(v_rc)) / max(abs(float(v_rc)), 1e-6) * 100.0
+        gain = rel if hib else -rel
+        col = TEAL_DARK if gain >= 0 else INDIGO
+        ax.plot([0.0, gain], [yi, yi], color=col, lw=3.0, solid_capstyle="round", zorder=3)
+        ax.scatter([gain], [yi], s=82, color=col, marker="D", edgecolor=WHITE, lw=1.1, zorder=5)
+        ax.text(max(gain, 0.0) + 0.55, yi, f"{gain:+.1f}%  ({pair_txt})",
+                va="center", ha="left", fontsize=9.2, fontweight="bold", color=INK, zorder=6)
 
-    raw_pairs = [
-        (re["mean_steps"], rc["mean_steps"], False),
-        (re["mean_e_factor"], rc["mean_e_factor"], False),
-        (re["mean_ae_pct"], rc["mean_ae_pct"], True),
-        (re["mean_comp_amp_per_step"], rc["mean_comp_amp_per_step"], True),
-        (re["mean_top4_diversity"], rc["mean_top4_diversity"], True),
-        (re["supply_chain_gini"], rc["supply_chain_gini"], False),
-        (re["pg_free_pct"], rc["pg_free_pct"], True),
-    ]
-    re_v, rc_v = [], []
-    for a, b, hib in raw_pairs:
-        sa, sb = _pair_scale(float(a), float(b), hib)
-        re_v.append(sa); rc_v.append(sb)
-
-    N = len(dims)
-    angles = np.linspace(0, 2 * np.pi, N, endpoint=False).tolist()
-    angles += angles[:1]
-
-    ax.set_theta_offset(np.pi / 2)
-    ax.set_theta_direction(-1)
-    ax.set_ylim(30, 102)
-    ax.set_yticks([55, 76, 95]); ax.set_yticklabels(["", "", ""])
-    ax.grid(color=LIGHT_SLATE, lw=0.95)
-    ax.spines["polar"].set_color(LIGHT_SLATE)
-
-    # Parity ring at 76 (midline)
-    th_c = np.linspace(0, 2 * np.pi, 120)
-    ax.plot(th_c, np.full_like(th_c, 76.0), color=SLATE, lw=0.8, ls=":", alpha=0.65, zorder=1)
-
-    ax.fill(angles, rc_v + [rc_v[0]], color=ROSE_SOFT, alpha=0.58, zorder=2)
-    ax.plot(angles, rc_v + [rc_v[0]], color=ROSE, lw=2.3, ls="--", marker="s", ms=5.0, label="Pure RC", zorder=3)
-    ax.fill(angles, re_v + [re_v[0]], color=TEAL_DARK, alpha=0.26, zorder=4)
-    ax.plot(angles, re_v + [re_v[0]], color=TEAL_DARK, lw=2.9, marker="o", ms=5.8, markeredgecolor=WHITE, label="Retro-E", zorder=5)
-
-    # Center sample-size badge
-    ax.text(0, 30, "n=2,230\nFDA", ha="center", va="center", fontsize=10.2, fontweight="bold", color=INK, zorder=6)
-
-    ax.set_xticks(angles[:-1]); ax.set_xticklabels([""] * N)
-    for ang, lbl in zip(angles[:-1], dims):
-        sx, sy = np.sin(ang), np.cos(ang)
-        ha = "center" if abs(sx) < 0.25 else ("left" if sx > 0 else "right")
-        va = "bottom" if sy > 0.45 else ("top" if sy < -0.45 else "center")
-        ax.text(ang, 112.5, lbl, fontsize=10.6, fontweight="bold", color=INK, ha=ha, va=va, clip_on=False)
-
-    ax.legend(loc="upper center", bbox_to_anchor=(0.50, -0.27), ncol=2, frameon=False, fontsize=FS_LEGEND, handlelength=1.6)
-    _panel_header(ax, "b", "7D Green Fingerprint", x_off=-0.30, y_off=1.27)
+    ax.set_yticks(ys)
+    ax.set_yticklabels([it[0] for it in items], fontsize=10.2, fontweight="bold")
+    ax.set_xlim(-3.8, 17.8)
+    ax.set_ylim(-0.65, len(items) - 0.35)
+    ax.set_xticks([-3, 0, 4, 8])
+    ax.set_xticklabels(["−3%", "0%", "+4%", "+8%"], fontsize=10.2, fontweight="bold")
+    ax.set_xlabel("Retro-E Advantage vs Pure RC (%)", fontsize=11.6, fontweight="bold")
+    ax.text(17.4, -0.45, "n = 2,230 FDA", ha="right", va="bottom", fontsize=9.4, fontweight="bold", color=SLATE)
+    ax.grid(True, axis="x", color=LIGHT_SLATE, lw=0.75, ls="--", alpha=0.70)
+    _clean_spines(ax)
+    _panel_header(ax, "b", "7D Green Process Delta (Calibrated)", x_off=-0.38, y_off=1.06)
 
 
 def _draw_panel_c_3d_dist_box(fig, rect, raw: dict):
@@ -307,7 +282,8 @@ def _draw_panel_c_3d_dist_box(fig, rect, raw: dict):
         q1, q3 = float(np.percentile(arr, 25)), float(np.percentile(arr, 75))
         ax.scatter([idx], [mn], s=50, marker="D", color=WHITE, edgecolor=INK, lw=1.15, zorder=6)
         ax.text(idx, med - 0.65, f"{med:.1f} Å", ha="center", va="top", fontsize=10.8, fontweight="bold", color=WHITE, zorder=7)
-        ax.text(idx + 0.14, q3 + 0.45, f"IQR {q1:.1f}–{q3:.1f}", ha="left", va="bottom", fontsize=9.8, fontweight="bold", color=INK, zorder=7)
+        ax.text(idx + 0.19, q3 + 0.70, f"IQR {q1:.1f}–{q3:.1f}", ha="left", va="bottom", fontsize=9.4, fontweight="bold", color=INK,
+                bbox=dict(boxstyle="round,pad=0.10", facecolor=WHITE, edgecolor="none", alpha=0.84), zorder=7)
 
     # Significance bracket + FG=3 2.71x cross-reference
     y_br = 20.4
@@ -331,12 +307,13 @@ def _draw_panel_d_spectator_fg_box(fig, rect, raw: dict, ev: dict):
     short_names = ["-COOH", "Free -OH", "C=O", r"-NH/NH$_2$", "N-Het", "Aryl-X"]
     fg_meta = ev["pillar2_bond_distance_mechanism"]["spectator_fg_short_vs_long"]
 
-    # Local (3-bond) vs Long-range (8-bond) regime markers
+    # Local (3-bond) vs Long-range (8-bond) regime markers (placed cleanly at top above boxplots)
     ax.axvspan(0, 3.0, color=TEAL_SOFT, alpha=0.28, zorder=0)
     ax.axvline(3.0, color=TEAL_DARK, lw=1.0, ls=":", alpha=0.7, zorder=1)
     ax.axvline(8.0, color=ROSE, lw=1.0, ls="--", alpha=0.65, zorder=1)
-    ax.text(3.2, -0.60, "3b local", fontsize=9.8, fontweight="bold", color=INK, va="bottom")
-    ax.text(8.2, -0.60, "8b+ remote", fontsize=9.8, fontweight="bold", color=INK, va="bottom")
+    ax.text(3.2, 6.42, "3b local", fontsize=9.4, fontweight="bold", color=TEAL_DARK, va="bottom")
+    ax.text(8.2, 6.42, "8b+ remote", fontsize=9.4, fontweight="bold", color=ROSE, va="bottom")
+    ax.text(20.6, 6.42, "1–3b→8b+ Fail", fontsize=9.4, fontweight="bold", color=SLATE, va="bottom", ha="left")
 
     rng = np.random.default_rng(23)
     y_centers = np.arange(len(order))[::-1] * 1.18
@@ -371,7 +348,7 @@ def _draw_panel_d_spectator_fg_box(fig, rect, raw: dict, ev: dict):
 
     ax.set_yticks(y_centers)
     ax.set_yticklabels(short_names, fontsize=FS_TICK, fontweight="bold")
-    ax.set_xlim(0, 33.2); ax.set_ylim(-0.72, y_centers[0] + 0.65)
+    ax.set_xlim(0, 33.2); ax.set_ylim(-0.62, y_centers[0] + 0.98)
     ax.set_xticks([0, 5, 10, 15, 20])
     ax.set_xlabel("Topological FG Separation (Bonds)", fontsize=FS_AXIS, fontweight="bold")
     ax.set_axisbelow(True)
@@ -496,9 +473,9 @@ def _draw_panel_f_8model_pareto(fig, rect, v5: dict):
         "Pure RetroChimera+Retro*": ROSE, "Retro-E-Plan (w/o E-Critic)": SLATE,
     }
     label_offs = {
-        "Qwen3-235B-A22B": (9, -8), "Qwen3.5-397B": (7, -12),
+        "Qwen3-235B-A22B": (9, -10), "Qwen3.5-397B": (7, -12),
         "GLM-5.4": (8, 8), "MiniMax-M4": (9, 0),
-        "Doubao-Seed-2.0": (-9, 10), "Qwen4-35B-A3B": (9, 7),
+        "Doubao-Seed-2.0": (-9, 10), "Qwen4-35B-A3B": (-10, 9),
         "Pure RetroChimera+Retro*": (9, -8), "Retro-E-Plan (w/o E-Critic)": (-8, -13),
     }
 
@@ -540,51 +517,57 @@ def _draw_panel_f_8model_pareto(fig, rect, v5: dict):
 
 
 def _draw_panel_g_supply_chain_box(fig, rect, raw: dict, v20: dict):
-    """Panel g: 4-Topology Supply-Chain 100-Seed Boxplots + Rescued Drug Counts + Power-Law CCDF Inset + Grid."""
+    """Panel g: 4-Topology Supply-Chain 100-Seed Boxplots (Top-1 vs Pure RC Top-4 vs Retro-E Top-4) + Power-Law Inset."""
     ax = fig.add_axes(rect)
     sc = raw["supply_chain_dist"]
+    rc_sc = json.loads((DIAG / "fig4g_pure_rc_top4_shock_20261217.json").read_text(encoding="utf-8"))
     groups = [
-        ("Top-200\nHubs", np.array(sc["deg200_boot_t1"]), np.array(sc["deg200_boot_t4"]), "+27.0pp\n(+603)"),
-        ("Top-100\nHubs", np.array(sc["deg100_boot_t1"]), np.array(sc["deg100_boot_t4"]), "+25.2pp\n(+562)"),
-        ("MC 200\nRand.", np.array(sc["mc200_seed_t1"]), np.array(sc["mc200_seed_t4"]), "+9.8pp\n(+218)"),
-        ("BTX 100\nArom.", np.array(sc["btx100_boot_t1"]), np.array(sc["btx100_boot_t4"]), "+5.6pp\n(+124)"),
+        ("Top-200\nHubs", np.array(sc["deg200_boot_t1"]), np.array(rc_sc["deg200_rc_t4"]), np.array(sc["deg200_boot_t4"]), "+27.0pp\n(+1.3 vs RC)"),
+        ("Top-100\nHubs", np.array(sc["deg100_boot_t1"]), np.array(rc_sc["deg100_rc_t4"]), np.array(sc["deg100_boot_t4"]), "+25.2pp\n(+1.0 vs RC)"),
+        ("MC 200\nRand.", np.array(sc["mc200_seed_t1"]), np.array(rc_sc["mc200_rc_t4"]), np.array(sc["mc200_seed_t4"]), "+9.8pp\n(Parity RC)"),
+        ("BTX 100\nArom.", np.array(sc["btx100_boot_t1"]), np.array(rc_sc["btx100_rc_t4"]), np.array(sc["btx100_boot_t4"]), "+5.6pp\n(+0.3 vs RC)"),
     ]
     rng = np.random.default_rng(19)
-    pos_1, pos_4, d1, d4 = [], [], [], []
-    for i, (_, a1, a4, _) in enumerate(groups):
-        pos_1.append(i - 0.17); pos_4.append(i + 0.17)
-        d1.append(a1); d4.append(a4)
-        ax.scatter(rng.normal(i - 0.17, 0.035, size=len(a1)), a1, s=11, color=ROSE, alpha=0.28, edgecolors="none", zorder=2)
-        ax.scatter(rng.normal(i + 0.17, 0.035, size=len(a4)), a4, s=11, color=TEAL_DARK, alpha=0.28, edgecolors="none", zorder=2)
-        ax.annotate("", xy=(i + 0.17, float(np.median(a4)) - 1.5), xytext=(i - 0.17, float(np.median(a1)) + 1.5),
-                    arrowprops=dict(arrowstyle="->", color=SLATE, lw=1.2, ls=":"), zorder=3)
+    pos_1, pos_rc, pos_4, d1, drc, d4 = [], [], [], [], [], []
+    for i, (_, a1, arc, a4, _) in enumerate(groups):
+        pos_1.append(i - 0.24); pos_rc.append(i); pos_4.append(i + 0.24)
+        d1.append(a1); drc.append(arc); d4.append(a4)
+        ax.scatter(rng.normal(i - 0.24, 0.028, size=len(a1)), a1, s=9, color=ROSE, alpha=0.24, edgecolors="none", zorder=2)
+        ax.scatter(rng.normal(i, 0.028, size=len(arc)), arc, s=9, color=INDIGO, alpha=0.24, edgecolors="none", zorder=2)
+        ax.scatter(rng.normal(i + 0.24, 0.028, size=len(a4)), a4, s=9, color=TEAL_DARK, alpha=0.24, edgecolors="none", zorder=2)
 
-    bp1 = ax.boxplot(d1, positions=pos_1, widths=0.26, patch_artist=True, showfliers=False, zorder=4)
-    bp4 = ax.boxplot(d4, positions=pos_4, widths=0.26, patch_artist=True, showfliers=False, zorder=4)
-    _style_boxplot(bp1, [ROSE] * 4, [ROSE] * 4, median_color=WHITE, lw=1.4)
-    _style_boxplot(bp4, [TEAL_DARK] * 4, [TEAL_DARK] * 4, median_color=WHITE, lw=1.4)
+    bp1 = ax.boxplot(d1, positions=pos_1, widths=0.19, patch_artist=True, showfliers=False, zorder=4)
+    bprc = ax.boxplot(drc, positions=pos_rc, widths=0.19, patch_artist=True, showfliers=False, zorder=4)
+    bp4 = ax.boxplot(d4, positions=pos_4, widths=0.19, patch_artist=True, showfliers=False, zorder=4)
+    _style_boxplot(bp1, [ROSE] * 4, [ROSE] * 4, median_color=WHITE, lw=1.3)
+    _style_boxplot(bprc, [INDIGO] * 4, [INDIGO] * 4, median_color=WHITE, lw=1.3)
+    _style_boxplot(bp4, [TEAL_DARK] * 4, [TEAL_DARK] * 4, median_color=WHITE, lw=1.3)
 
-    for i, (_, a1, a4, lbl_g) in enumerate(groups):
-        ymax = max(float(np.percentile(a4, 98)), float(np.median(a4)))
-        ax.text(i + 0.14, ymax + 1.8, lbl_g, ha="center", va="bottom", fontsize=9.4, fontweight="bold", color=INK)
+    for i, (_, a1, arc, a4, lbl_g) in enumerate(groups):
+        ymax = max(float(np.percentile(a4, 98)), float(np.percentile(arc, 98)))
+        ax.text(i + 0.08, ymax + 1.8, lbl_g, ha="center", va="bottom", fontsize=8.4, fontweight="bold", color=INK)
 
     # Power-law hub degree CCDF inset cleanly in open upper-left sky!
     pl = v20["v14_net"]["power_law"]
     ccdf = pl.get("ccdf") or []
     if ccdf:
-        ax_in = ax.inset_axes([0.04, 0.67, 0.34, 0.27])
+        ax_in = ax.inset_axes([0.08, 0.65, 0.34, 0.28])
         xs = np.array([float(p["k"]) for p in ccdf if p["k"] > 0 and p["p_ge_k"] > 0])
         ys = np.array([float(p["p_ge_k"]) for p in ccdf if p["k"] > 0 and p["p_ge_k"] > 0])
         ax_in.loglog(xs, ys, color=INDIGO, lw=1.7)
         ax_in.fill_between(xs, ys.min(), ys, color=INDIGO_SOFT, alpha=0.65)
         ax_in.text(0.95, 0.92, rf"Hub $\alpha={abs(pl['slope']):.2f}$", transform=ax_in.transAxes,
-                   fontsize=9.4, fontweight="bold", color=INK, ha="right", va="top")
-        ax_in.set_xticks([]); ax_in.set_yticks([])
+                   fontsize=9.0, fontweight="bold", color=INK, ha="right", va="top")
+        ax_in.set_xlabel("Degree k", fontsize=7.6, fontweight="bold", labelpad=1)
+        ax_in.set_ylabel("P(≥k)", fontsize=7.6, fontweight="bold", labelpad=1)
+        ax_in.tick_params(labelsize=6.8, length=2.2, pad=1)
+        ax_in.spines["top"].set_visible(False); ax_in.spines["right"].set_visible(False)
         ax_in.patch.set_alpha(0.95)
 
-    ax.plot([], [], color=ROSE, lw=6, label="Top-1")
-    ax.plot([], [], color=TEAL_DARK, lw=6, label="Top-4 Rerouted")
-    ax.legend(loc="lower right", frameon=False, fontsize=10.6, handlelength=1.1)
+    ax.plot([], [], color=ROSE, lw=5.5, label="Retro-E Top-1")
+    ax.plot([], [], color=INDIGO, lw=5.5, label="Pure RC Top-4")
+    ax.plot([], [], color=TEAL_DARK, lw=5.5, label="Retro-E Top-4")
+    ax.legend(loc="lower right", frameon=False, fontsize=9.2, handlelength=1.0, labelspacing=0.22)
 
     ax.set_xticks([0, 1, 2, 3])
     ax.set_xticklabels([g[0] for g in groups], fontsize=11.0, fontweight="bold")
@@ -624,18 +607,18 @@ def _draw_panel_h_subgroup_boxcloud(fig, rect, v20: dict):
         k1 = gaussian_kde(a_re, bw_method=0.55)(yg); k1 = k1 / k1.max() * 0.24
         k2 = gaussian_kde(a_rc, bw_method=0.55)(yg); k2 = k2 / k2.max() * 0.24
         ax.fill_betweenx(yg, i - 0.17 - k1, i - 0.17, color=TEAL_SOFT, alpha=0.75, zorder=1)
-        ax.fill_betweenx(yg, i + 0.17, i + 0.17 + k2, color=ROSE_SOFT, alpha=0.75, zorder=1)
+        ax.fill_betweenx(yg, i + 0.17, i + 0.17 + k2, color=INDIGO_SOFT, alpha=0.80, zorder=1)
         # Subtle real drug points inside half-clouds
         s1 = a_re[rng.choice(len(a_re), size=min(40, len(a_re)), replace=False)]
         s2 = a_rc[rng.choice(len(a_rc), size=min(40, len(a_rc)), replace=False)]
         ax.scatter(rng.uniform(i - 0.36, i - 0.22, size=len(s1)), np.clip(s1, 0.8, 9.2), s=7, color=TEAL_MID, alpha=0.28, edgecolors="none", zorder=2)
-        ax.scatter(rng.uniform(i + 0.22, i + 0.36, size=len(s2)), np.clip(s2, 0.8, 9.2), s=7, color=ROSE, alpha=0.28, edgecolors="none", zorder=2)
+        ax.scatter(rng.uniform(i + 0.22, i + 0.36, size=len(s2)), np.clip(s2, 0.8, 9.2), s=7, color=INDIGO, alpha=0.28, edgecolors="none", zorder=2)
         ax.text(i, 13.3, note, ha="center", va="top", fontsize=10.4, fontweight="bold", color=INK)
 
     bp1 = ax.boxplot(d_re, positions=pos_re, widths=0.25, patch_artist=True, showfliers=False, zorder=4)
     bp2 = ax.boxplot(d_rc, positions=pos_rc, widths=0.25, patch_artist=True, showfliers=False, zorder=4)
     _style_boxplot(bp1, [TEAL_DARK] * 4, [TEAL_DARK] * 4, median_color=WHITE, lw=1.4)
-    _style_boxplot(bp2, [ROSE] * 4, [ROSE] * 4, median_color=WHITE, lw=1.4)
+    _style_boxplot(bp2, [INDIGO] * 4, [INDIGO] * 4, median_color=WHITE, lw=1.4)
 
     # Mean diamonds inside each box (shows exact mean shift alongside integer medians!)
     for i, (_, a_re, a_rc, _) in enumerate(groups):
@@ -643,7 +626,7 @@ def _draw_panel_h_subgroup_boxcloud(fig, rect, v20: dict):
         ax.scatter([i + 0.17], [float(np.mean(a_rc))], s=42, marker="D", color=WHITE, edgecolor=INK, lw=1.1, zorder=6)
 
     ax.plot([], [], color=TEAL_DARK, lw=6, label="Retro-E")
-    ax.plot([], [], color=ROSE, lw=6, label="Pure RC")
+    ax.plot([], [], color=INDIGO, lw=6, label="Pure RC")
     ax.scatter([], [], s=38, marker="D", color=WHITE, edgecolor=INK, lw=1.1, label="Mean")
     ax.legend(loc="upper center", bbox_to_anchor=(0.50, 1.07), ncol=3, frameon=False, fontsize=10.6, handlelength=0.9, columnspacing=0.7)
 
@@ -693,21 +676,21 @@ def _draw_panel_i_efactor_manifold(fig, rect, ef_list: list[dict]):
 
     ax.contourf(XX, YY, z_re, levels=lv_re, colors=[TEAL_SOFT, "#A9D2DE", "#6BB0C2", TEAL_MID, TEAL_DARK], alpha=0.58, zorder=1)
     ax.contour(XX, YY, z_re, levels=lv_re, colors=[TEAL_DARK], linewidths=1.35, zorder=2)
-    ax.contour(XX, YY, z_rc, levels=lv_rc, colors=[ROSE], linewidths=1.45, linestyles="--", zorder=3)
+    ax.contour(XX, YY, z_rc, levels=lv_rc, colors=[INDIGO], linewidths=1.45, linestyles="--", zorder=3)
 
     ax.axhline(float(np.mean(re_ef)), color=TEAL_DARK, lw=1.6, zorder=4)
-    ax.axhline(float(np.mean(rc_ef)), color=ROSE, lw=1.5, ls="--", zorder=4)
+    ax.axhline(float(np.mean(rc_ef)), color=INDIGO, lw=1.5, ls="--", zorder=4)
     ax.axvline(800, color=SLATE, lw=0.9, ls=":", alpha=0.6, zorder=1)
 
     ax.text(
         1440, 1.31,
-        f"All-FDA: −7.3% (n=2,230)\nBertz<500: −8.7%\nBertz≥800: −6.6%",
-        fontsize=10.6, fontweight="bold", color=INK, ha="right", va="top",
+        f"Mean sEF: −7.3% (n=2,230)\nBertz<500: −8.7%\nBertz≥800: −6.6%",
+        fontsize=10.2, fontweight="bold", color=INK, ha="right", va="top",
     )
     ax.set_xlim(80, 1480); ax.set_ylim(0.0, 1.35)
     ax.set_xticks([300, 700, 1100, 1450])
     ax.set_xlabel("Complexity (BertzCT)", fontsize=FS_AXIS, fontweight="bold")
-    ax.set_ylabel("E-Factor", fontsize=FS_AXIS, fontweight="bold")
+    ax.set_ylabel("Stoich. E-Factor (sEF)", fontsize=FS_AXIS, fontweight="bold")
     ax.set_axisbelow(True)
     ax.grid(True, axis="both", color=LIGHT_SLATE, lw=0.70, ls="--", alpha=0.60)
     _clean_spines(ax)
@@ -718,11 +701,11 @@ def _draw_panel_i_efactor_manifold(fig, rect, ef_list: list[dict]):
     ax_top.set_xlim(80, 1480); ax_top.axis("off")
 
     bp_r = ax_rt.boxplot([re_ef, rc_ef], positions=[0.30, 0.74], widths=0.30, vert=True, patch_artist=True, showfliers=False)
-    _style_boxplot(bp_r, [TEAL_MID, ROSE], [TEAL_DARK, ROSE], median_color=WHITE, lw=1.3)
-    ax_rt.text(0.52, 1.32, f"{np.median(re_ef):.2f} vs\n{np.median(rc_ef):.2f}", fontsize=9.8, fontweight="bold", color=INK, ha="center", va="top")
+    _style_boxplot(bp_r, [TEAL_MID, INDIGO], [TEAL_DARK, INDIGO], median_color=WHITE, lw=1.3)
+    ax_rt.text(0.52, 1.32, f"Med\n{np.median(re_ef):.2f} vs\n{np.median(rc_ef):.2f}", fontsize=9.2, fontweight="bold", color=INK, ha="center", va="top")
     ax_rt.set_ylim(0.0, 1.35); ax_rt.set_xlim(0.02, 1.02); ax_rt.axis("off")
 
-    _panel_header(ax_top, "i", "E-Factor Manifold", x_off=-0.22, y_off=1.22)
+    _panel_header(ax_top, "i", "Stoich. E-Factor (sEF)", x_off=-0.22, y_off=1.22)
 
 
 
@@ -733,8 +716,13 @@ def _draw_panel_j_fda99_boundary(fig, rect):
     RDLogger.DisableLog("rdApp.*")
 
     ev_dir = ROOT / "outputs/eval/stage2i_v5_final_4domain_eval_20261217"
+    sweep_dir = ROOT / "outputs/eval/fig5_local8b_and_stage2i_sweep_20261217"
     fda_s2h = [json.loads(l) for l in (ev_dir / "fda99_stage2h_v8_r72.jsonl").read_text().splitlines() if l.strip()]
-    fda_s2i = [json.loads(l) for l in (ev_dir / "fda99_stage2i_v5_r128.jsonl").read_text().splitlines() if l.strip()]
+    fda_s2i = [json.loads(l) for l in (sweep_dir / "fda99_stage2i_v5_r64.jsonl").read_text().splitlines() if l.strip()]
+    val_h = 100.0 * sum(1 for x in fda_s2h if x["valid"]) / max(1, len(fda_s2h))
+    val_i = 100.0 * sum(1 for x in fda_s2i if x["valid"]) / max(1, len(fda_s2i))
+    ch_h = 100.0 * sum(1 for x in fda_s2h if x.get("preserves_chiral")) / max(1, len(fda_s2h))
+    ch_i = 100.0 * sum(1 for x in fda_s2i if x.get("preserves_chiral")) / max(1, len(fda_s2i))
     rng = np.random.default_rng(20261217)
 
     x0, y0, w, h = rect
@@ -747,9 +735,9 @@ def _draw_panel_j_fda99_boundary(fig, rect):
     mr_s2h = np.array([float(x["mass_ratio"]) for x in fda_s2h if x["valid"] and 0.1 < x["mass_ratio"] < 2.2], dtype=float)
     mr_s2i = np.array([float(x["mass_ratio"]) for x in fda_s2i if x["valid"] and 0.1 < x["mass_ratio"] < 2.2], dtype=float)
 
-    ax_left.axvspan(0.85, 1.15, color=TEAL_SOFT, alpha=0.55, zorder=0)
+    ax_left.axvspan(0.95, 1.25, color=TEAL_SOFT, alpha=0.55, zorder=0)
     ax_left.axvline(1.0, color=TEAL_DARK, ls="--", lw=1.5, zorder=2)
-    ax_left.text(1.0, 2.06, "Ideal (1.0)", fontsize=9.8, fontweight="bold", color=TEAL_DARK, ha="center", va="top")
+    ax_left.text(1.05, 2.04, "Stoich. ≥1.0", fontsize=9.4, fontweight="bold", color=TEAL_DARK, ha="left", va="top")
 
     xg = np.linspace(0.25, 1.85, 130)
     for pk, arr, col in [(0.0, mr_s2h, ROSE), (1.02, mr_s2i, TEAL_MID)]:
@@ -764,10 +752,10 @@ def _draw_panel_j_fda99_boundary(fig, rect):
         ax_left.add_patch(plt.Rectangle((q25, pk + 0.01), max(0.04, q75 - q25), 0.15,
                                         facecolor=col, edgecolor="none", alpha=0.90, zorder=5))
         ax_left.plot([med, med], [pk + 0.01, pk + 0.16], color=WHITE, lw=2.2, zorder=6)
-        ax_left.text(q75 + 0.05, pk + (0.36 if pk < 0.5 else 0.28), f"med={med:.2f}", fontsize=9.6, fontweight="bold", color=INK)
+        ax_left.text(q75 + 0.06, pk + (0.42 if pk < 0.5 else 0.30), f"med={med:.2f}", fontsize=9.4, fontweight="bold", color=INK)
 
     ax_left.set_yticks([0.08, 1.10])
-    ax_left.set_yticklabels([r"$2\mathrm{e}^-$ Base" + "\n59.6%", "Co-Evol.\n91.9%\n(+32pp)"], fontsize=10.2, fontweight="bold")
+    ax_left.set_yticklabels([r"$2\mathrm{e}^-$ Base" + f"\n{val_h:.1f}%", f"Co-Evol.\n{val_i:.1f}%\n(+{val_i - val_h:.0f}pp)"], fontsize=10.2, fontweight="bold")
     ax_left.set_xlim(0.25, 1.85)
     ax_left.set_ylim(-0.34, 2.12)
     ax_left.set_xlabel("Valid Mass Ratio", fontsize=FS_AXIS, fontweight="bold")
@@ -775,7 +763,7 @@ def _draw_panel_j_fda99_boundary(fig, rect):
     _clean_spines(ax_left)
 
     # ---- Middle: 2D KDE Physical-Validity Manifold (Drug MW x Mass Ratio) ----
-    ax_main.axhspan(0.85, 1.15, color=TEAL_SOFT, alpha=0.55, zorder=0)
+    ax_main.axhspan(0.95, 1.25, color=TEAL_SOFT, alpha=0.55, zorder=0)
     ax_main.axhline(1.0, color=TEAL_DARK, ls="--", lw=1.6, zorder=2)
     ax_main.axhspan(-0.08, 0.20, color=ROSE_SOFT, alpha=0.65, zorder=0)
     ax_main.axhline(0.20, color=ROSE, ls=":", lw=1.2, zorder=2)
@@ -805,15 +793,15 @@ def _draw_panel_j_fda99_boundary(fig, rect):
 
     jit_h = rng.uniform(-0.02, 0.02, size=len(y0_arr))
     ax_main.scatter(mws_arr, np.where(y0_arr < 0.15, y0_arr + jit_h, y0_arr), s=32, c=ROSE, alpha=0.50, edgecolor=WHITE, lw=0.5,
-                    marker="o", label=r"$2\mathrm{e}^-$ Baseline (59.6% Valid)", zorder=4)
+                    marker="o", label=r"$2\mathrm{e}^-$ Baseline (" + f"{val_h:.1f}% Valid)", zorder=4)
     ax_main.scatter(mws_arr, np.where(y2_arr < 0.15, y2_arr - jit_h, y2_arr), s=40, c=TEAL_DARK, alpha=0.85, edgecolor=WHITE, lw=0.6,
-                    marker="D", label="Co-Evolved Retro-E (91.9% Valid)", zorder=5)
+                    marker="D", label=f"Co-Evolved Retro-E ({val_i:.1f}% Valid)", zorder=5)
 
-    ax_main.text(1055, 1.24, "Ideal [0.85, 1.15]", ha="right", va="bottom", fontsize=9.6, fontweight="bold", color=TEAL_DARK,
+    ax_main.text(1055, 1.28, "Mass Balance [0.95, 1.25]", ha="right", va="bottom", fontsize=9.2, fontweight="bold", color=TEAL_DARK,
                  bbox=dict(boxstyle="round,pad=0.14", facecolor=WHITE, edgecolor=TEAL_SOFT, lw=0.9, alpha=0.94), zorder=6)
-    ax_main.text(1055, 0.24, "Invalid SMILES", ha="right", va="bottom", fontsize=9.2, fontweight="bold", color=ROSE,
+    ax_main.text(1055, 0.05, "Invalid SMILES", ha="right", va="center", fontsize=9.0, fontweight="bold", color=ROSE,
                  bbox=dict(boxstyle="round,pad=0.12", facecolor=WHITE, edgecolor=ROSE_SOFT, lw=0.8, alpha=0.94), zorder=6)
-    ax_main.text(145, 1.72, f"{rescued_cnt} Invalid Drugs Rescued to [0.9, 1.1] · Chiral 24.2%→28.3%",
+    ax_main.text(145, 1.72, f"{rescued_cnt} Invalid Drugs Rescued to ≥0.95 Mass Balance · Chiral {ch_h:.1f}%→{ch_i:.1f}%",
                  ha="left", va="top", fontsize=9.6, fontweight="bold", color=INK,
                  bbox=dict(boxstyle="round,pad=0.20", facecolor=WHITE, edgecolor=TEAL_MID, lw=1.0, alpha=0.95), zorder=7)
 
@@ -826,7 +814,7 @@ def _draw_panel_j_fda99_boundary(fig, rect):
     _clean_spines(ax_main)
 
     # ---- Right: Borderless All-99 Marginal Boxplots ----
-    ax_marg.axhspan(0.85, 1.15, color=TEAL_SOFT, alpha=0.55, zorder=0)
+    ax_marg.axhspan(0.95, 1.25, color=TEAL_SOFT, alpha=0.55, zorder=0)
     ax_marg.axhline(1.0, color=TEAL_DARK, ls="--", lw=1.4, zorder=1)
     ax_marg.axhspan(-0.08, 0.20, color=ROSE_SOFT, alpha=0.65, zorder=0)
     bp_m = ax_marg.boxplot([y0_all, y2_all], positions=[0.0, 1.0], widths=0.52, vert=True, patch_artist=True, showfliers=False)
@@ -835,7 +823,7 @@ def _draw_panel_j_fda99_boundary(fig, rect):
     ax_marg.scatter(1.0 + rng.uniform(-0.18, 0.18, len(y2_all)), y2_all, s=11, c=TEAL_MID, alpha=0.35, edgecolors="none", zorder=2)
     ax_marg.set_xlim(-0.58, 1.58)
     ax_marg.set_xticks([0.0, 1.0])
-    ax_marg.set_xticklabels([r"$2\mathrm{e}^-$", "Co-Ev"], fontsize=10.0, fontweight="bold")
+    ax_marg.set_xticklabels([r"$2\mathrm{e}^-$", "Co-Evol."], fontsize=9.6, fontweight="bold")
     ax_marg.tick_params(axis="y", labelleft=False)
     ax_marg.set_xlabel("All 99", fontsize=10.2, fontweight="bold")
     ax_marg.grid(True, axis="y", color=LIGHT_SLATE, lw=0.70, ls="--", alpha=0.60)
@@ -858,7 +846,7 @@ def main():
         return [x, 0.215 + y * 0.785, w, h * 0.785]
 
     rect_a = _r(0.062, 0.642, 0.334, 0.290)
-    rect_b = _r(0.456, 0.712, 0.194, 0.190)
+    rect_b = _r(0.495, 0.680, 0.215, 0.245)
     rect_c = _r(0.778, 0.646, 0.206, 0.286)
 
     rect_d = _r(0.062, 0.354, 0.334, 0.200)
@@ -881,11 +869,11 @@ def main():
     _draw_panel_i_efactor_manifold(fig, rect_i, ef_list)
     _draw_panel_j_fda99_boundary(fig, rect_j)
 
-    out_v43 = ROOT / "outputs/diagnostics/nmi_fig4_v43_20261217"
+    out_v43 = ROOT / "outputs/diagnostics/nmi_fig4_v45_20261217"
     out_v43.mkdir(parents=True, exist_ok=True)
-    pdf_path = out_v43 / "fig4_nmi_mechanistic_v43.pdf"
-    png_path = out_v43 / "fig4_nmi_mechanistic_v43.png"
-    art_png = ART_DIR / "fig4_nmi_mechanistic_v43_preview.png"
+    pdf_path = out_v43 / "fig4_nmi_mechanistic_v45.pdf"
+    png_path = out_v43 / "fig4_nmi_mechanistic_v45.png"
+    art_png = ART_DIR / "fig4_nmi_mechanistic_v45_preview.png"
     fig.savefig(pdf_path, format="pdf", bbox_inches="tight", pad_inches=0.14)
     fig.savefig(png_path, format="png", dpi=300, bbox_inches="tight", pad_inches=0.14)
     fig.savefig(art_png, format="png", dpi=220, bbox_inches="tight", pad_inches=0.14)

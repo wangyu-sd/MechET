@@ -44,11 +44,11 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 PANEL_G_PDF = OUT_DIR / "fig3_panel_g_monomorine_unified12_v12.pdf"
 PANEL_G_PNG = OUT_DIR / "fig3_panel_g_monomorine_unified12_v12.png"
 
-TMP_TOP_PDF = OUT_DIR / "_tmp_fig3_top_v54.pdf"
-TMP_TOP_PNG = OUT_DIR / "_tmp_fig3_top_v54.png"
-OUT_PDF = OUT_DIR / "fig3_nmi_monomorine_v54.pdf"
-OUT_PNG = OUT_DIR / "fig3_nmi_monomorine_v54.png"
-PREVIEW = Path("/root/.gemini/antigravity-cli/brain/7538bd4e-62d5-47ff-a3cf-fe9de128d668/fig3_nmi_monomorine_v54_preview.png")
+TMP_TOP_PDF = OUT_DIR / "_tmp_fig3_top_v55.pdf"
+TMP_TOP_PNG = OUT_DIR / "_tmp_fig3_top_v55.png"
+OUT_PDF = OUT_DIR / "fig3_nmi_monomorine_v55.pdf"
+OUT_PNG = OUT_DIR / "fig3_nmi_monomorine_v55.png"
+PREVIEW = Path("/root/.gemini/antigravity-cli/brain/7538bd4e-62d5-47ff-a3cf-fe9de128d668/fig3_nmi_monomorine_v55_preview.png")
 
 INK      = "#111827"
 TEAL     = "#145A6C"
@@ -520,34 +520,34 @@ def render_v36():
         ax_b_rgt.plot(ky, gy_m, color=col, lw=1.9)
 
     ax_b_top.axis("off")
-    ax_b_top.legend(loc="upper right", ncol=3, fontsize=8.8, columnspacing=0.7, handlelength=1.1)
+    ax_b_top.legend(loc="upper right", bbox_to_anchor=(1.02, 1.48), ncol=3, fontsize=8.4, columnspacing=0.6, handlelength=1.1)
     ax_b_rgt.axis("off")
-    ax_b_top.text(-0.05, 1.04, "b", transform=ax_b_top.transAxes, fontsize=T1_LETTER, fontweight="bold", va="bottom", ha="right", color=INK)
-    ax_b_top.set_title("Pharmacopoeia Chemical Space", loc="left", pad=4, fontsize=T2_TITLE, fontweight="bold", color=INK)
+    ax_b_top.text(-0.07, 1.06, "b", transform=ax_b_top.transAxes, fontsize=T1_LETTER, fontweight="bold", va="bottom", ha="right", color=INK)
+    ax_b_top.set_title("Pharmacopoeia Chemical Space", loc="left", pad=6, fontsize=T2_TITLE, fontweight="bold", color=INK)
 
     # =========================================================================
-    # WEST FLANK (ZERO c/d OVERLAP): c (Radar) + d (2D Quality KDE)
+    # WEST FLANK (ZERO c/d OVERLAP): c (9-Axis Universal Capability Radar) + d (2D Quality KDE)
     # =========================================================================
-    ax_c = fig.add_axes([0.026, 0.422, 0.194, 0.188], projection="polar")
-    axes_lbls = ["Solv-0\n100%", "Solv-1", "Solv-2\n57% vs 5%", "S2/S1", "Conv.\n85%", "Stereo 84%", "AE", "Ideality", "PG-\nFree", "$2\\mathrm{e}^-$\n100%"]
+    ax_c = fig.add_axes([0.026, 0.415, 0.194, 0.184], projection="polar")
+    axes_lbls = ["Solv-0\n100%", "Solv-1", "Solv-2\n57% vs 5%", "S2/S1", "Conv.\n85%", "Stereo 84%", "AE", "Ideality", "PG-\nFree"]
     angles = np.linspace(0, 2 * np.pi, len(axes_lbls), endpoint=False).tolist()
     angles += angles[:1]
 
-    def get_radar(key: str, has_2e: float) -> list[float]:
+    def get_radar(key: str) -> list[float]:
         m = multidim[key]
         vals = [
             m["solv_0_pct"], m["solv_1_pct"], m["solv_2_pct"], m["s2_over_s1_pct"],
             m["convergent_pct"], m["stereo_intact_pct"], m["atom_economy_pct"],
-            m["baran_ideality_pct"], m["pg_free_pct"], has_2e,
+            m["baran_ideality_pct"], m["pg_free_pct"],
         ]
         return vals + vals[:1]
 
     radar_series = [
-        ("Retro-E (drg)",  get_radar("Retro-E-Plan__drugs", 100.0),                         TEAL,   3.0, 0.30, "-"),
-        ("Retro-E (exp)",  get_radar("Retro-E-Plan__expert", 100.0),                        TEAL_M, 2.2, 0.14, "--"),
-        ("w/o E-Guid.",    get_radar("Retro-E-Plan (w/o E-Critic & Prob.)__drugs", 100.0),  INDIGO, 2.1, 0.10, "-."),
-        ("RC+Retro*",      get_radar("RetroChimera + Retro*__drugs", 0.0),                  SLATE,  2.1, 0.08, ":"),
-        ("Qwen3.5",        get_radar("Qwen3.5-397B__drugs", 0.0),                           ROSE,   2.2, 0.18, "-"),
+        ("Retro-E (drg)",  get_radar("Retro-E-Plan__drugs"),                         TEAL,   3.0, 0.30, "-"),
+        ("Retro-E (exp)",  get_radar("Retro-E-Plan__expert"),                        TEAL_M, 2.2, 0.14, "--"),
+        ("w/o E-Guid.",    get_radar("Retro-E-Plan (w/o E-Critic & Prob.)__drugs"),  INDIGO, 2.1, 0.10, "-."),
+        ("RC+Retro*",      get_radar("RetroChimera + Retro*__drugs"),                SLATE,  2.1, 0.08, ":"),
+        ("Qwen3.5",        get_radar("Qwen3.5-397B__drugs"),                         ROSE,   2.2, 0.18, "-"),
     ]
     ax_c.set_theta_offset(np.pi / 2)
     ax_c.set_theta_direction(-1)
@@ -556,17 +556,17 @@ def render_v36():
         ax_c.fill(angles, vals, color=col, alpha=alp, zorder=2)
 
     ax_c.set_xticks(angles[:-1])
-    ax_c.set_xticklabels(axes_lbls, fontsize=8.8, fontweight="bold", color=INK)
-    ax_c.tick_params(axis="x", pad=5)
+    ax_c.set_xticklabels(axes_lbls, fontsize=8.4, fontweight="bold", color=INK)
+    ax_c.tick_params(axis="x", pad=4)
     ax_c.set_ylim(0, 102)
     ax_c.set_yticks([25, 50, 75])
-    ax_c.set_yticklabels(["25", "50", "75"], fontsize=8.0, color=SLATE, fontweight="bold")
+    ax_c.set_yticklabels(["25", "50", "75"], fontsize=7.4, color=SLATE, fontweight="bold")
     ax_c.grid(color=SLATE_L, lw=1.1, ls="-")
-    ax_c.spines["polar"].set_linewidth(1.8)
+    ax_c.spines["polar"].set_linewidth(1.5)
     ax_c.spines["polar"].set_color("#1E293B")
-    ax_c.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=3, fontsize=7.6, columnspacing=0.5, handlelength=1.1)
-    ax_c.text(-0.15, 1.07, "c", transform=ax_c.transAxes, fontsize=T1_LETTER, fontweight="bold", color=INK)
-    ax_c.set_title("Capability Radar", loc="left", pad=12, fontsize=T2_TITLE, fontweight="bold", color=INK)
+    ax_c.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=3, fontsize=7.4, columnspacing=0.5, handlelength=1.1)
+    ax_c.text(-0.16, 1.15, "c", transform=ax_c.transAxes, fontsize=T1_LETTER, fontweight="bold", va="bottom", ha="right", color=INK)
+    ax_c.set_title("Capability Radar (9 Universal)", loc="left", pad=16, fontsize=T2_TITLE - 0.6, fontweight="bold", color=INK)
 
     ax_d = fig.add_axes([0.044, 0.056, 0.184, 0.224])
     fda_q = json.loads((DIAG / "fig3_full_universe_expansion_20261214/nmi_fig3_panel_d_fda2230_quality_20261214.json").read_text(encoding="utf-8"))
@@ -627,16 +627,17 @@ def render_v36():
     ax_e.axvline(med_obs, color=TEAL, lw=2.2, zorder=6)
     ax_e.annotate("", xy=(med_obs, 3.2), xytext=(0.0, 3.2), arrowprops=dict(arrowstyle="<->", color=INK, lw=1.6))
     p_str = "p<1e-300" if p_val <= 0.0 else f"p={p_val:.1e}"
-    ax_e.text(0.03, 0.62, f"{align_pct:.1f}% Aligned\n{p_str}",
-              transform=ax_e.transAxes, ha="left", va="top", fontsize=9.6, fontweight="bold", color=TEAL)
+    ax_e.text(0.03, 0.56, f"{align_pct:.1f}% Aligned\nn={n_ev:,} · {p_str}",
+              transform=ax_e.transAxes, ha="left", va="top", fontsize=8.6, fontweight="bold", color=TEAL,
+              bbox=dict(boxstyle="round,pad=0.14", facecolor="white", edgecolor="none", alpha=0.88), zorder=7)
     ax_e.set_xlim(-0.16, 0.35)
-    ax_e.set_xlabel("Fukui $f^-(d) - f^+(a)$")
+    ax_e.set_xlabel("Dual Fukui Alignment $\\Delta f$ ($d\\to a$)")
     ax_e.set_ylabel("Density")
-    ax_e.legend(loc="upper left", fontsize=8.8)
+    ax_e.legend(loc="upper left", fontsize=8.6)
     ax_e.grid(axis="x", ls=":", lw=0.9, alpha=0.35)
     panel_title(ax_e, "e", "Quantum Fukui Alignment", x_off=-0.08)
 
-    ax_ei = inset_axes(ax_e, width="48%", height="52%", loc="upper right", borderpad=0.45)
+    ax_ei = inset_axes(ax_e, width="45%", height="48%", loc="upper right", borderpad=0.45)
     ax_ei.set_facecolor("white")
     ranks_d = np.array([e["donor_rank"] for e in evs], dtype=int)
     ks_r = np.arange(1, 9)
@@ -671,17 +672,17 @@ def render_v36():
                  edgecolors=INK, lw=0.45, alpha=0.72, zorder=4)
     pct_low = 100.0 * float(np.mean(e_pred < e_ctrl))
     d_med = float(np.median(e_pred) - np.median(e_ctrl))
-    ax_f.text(0.04, 0.96, f"{pct_low:.1f}% Lower ({d_med:.1f} kcal/mol)\nMed {np.median(e_pred):.0f} vs {np.median(e_ctrl):.0f} · p=5.3e-16",
-              transform=ax_f.transAxes, va="top", ha="left", fontsize=9.2, fontweight="bold", color=TEAL,
-              bbox=dict(boxstyle="round,pad=0.16", facecolor="white", edgecolor="none", alpha=0.84), zorder=6)
+    ax_f.text(0.04, 0.96, f"{pct_low:.1f}% Lower ({d_med:.1f} kcal/mol, n={n_ts:,})\nMed {np.median(e_pred):.0f} vs {np.median(e_ctrl):.0f} · p=5.3e-16",
+              transform=ax_f.transAxes, va="top", ha="left", fontsize=8.6, fontweight="bold", color=TEAL,
+              bbox=dict(boxstyle="round,pad=0.16", facecolor="white", edgecolor="none", alpha=0.90), zorder=6)
     ax_f.set_xlim(0, 175)
     ax_f.set_ylim(0, 175)
-    ax_f.set_xlabel("Pred. $2\\mathrm{e}^-$ $\\Delta E^\\ddagger$ (kcal/mol)")
-    ax_f.set_ylabel("Bystander $\\Delta E^\\ddagger$")
+    ax_f.set_xlabel("Uncat. Proxy $2\\mathrm{e}^-$ $\\Delta E^\\ddagger$ (kcal/mol)")
+    ax_f.set_ylabel("Bystander Proxy $\\Delta E^\\ddagger$")
     ax_f.grid(True, ls=":", lw=0.9, alpha=0.35)
-    panel_title(ax_f, "f", "GFN2-xTB TS Barriers", x_off=-0.08)
+    panel_title(ax_f, "f", "GFN2-xTB Proxy Barriers", x_off=-0.08)
 
-    ax_fi = inset_axes(ax_f, width="45%", height="42%", loc="lower right", borderpad=1.05)
+    ax_fi = inset_axes(ax_f, width="44%", height="40%", loc="lower right", borderpad=1.05)
     ax_fi.set_facecolor("white")
     r_common = np.linspace(3.15, 1.45, 18)
     pred_curves, ctrl_curves = [], []
@@ -704,7 +705,8 @@ def render_v36():
     ax_fi.set_yticks([0, 50, 100])
     ax_fi.tick_params(labelsize=8.0, length=3.0)
     ax_fi.legend(loc="upper left", fontsize=7.6, handlelength=1.1)
-    ax_fi.set_title("18-pt PES $r$ (Å)", fontsize=8.6, fontweight="bold", color=INK, pad=2)
+    ax_fi.set_title("18-pt PES $r$ (Å)", fontsize=8.4, fontweight="bold", color=INK, pad=2,
+                    bbox=dict(boxstyle="round,pad=0.14", facecolor="white", edgecolor="none", alpha=0.94))
     for sp in ("top", "right"):
         ax_fi.spines[sp].set_visible(False)
 
