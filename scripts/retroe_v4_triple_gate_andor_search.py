@@ -138,6 +138,9 @@ class SingleStepState:
         if err:
             self._fail(raw_text, "unknown", err)
             return
+        if not isinstance(targs, dict):
+            self._fail(raw_text, tname or "unknown", "NON_DICT_TOOL_ARGS")
+            return
         if tname == "import":
             smis = targs.get("smiles") or []
             if not isinstance(smis, list) or not smis:
