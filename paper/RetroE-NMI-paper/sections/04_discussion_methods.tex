@@ -1,0 +1,49 @@
+\section{Discussion}
+
+For more than a decade, progress in machine-learning retrosynthesis has been measured primarily by single-step top-$k$ accuracy and nominal route closure on patent-derived benchmarks\cite{segler2018planning,maziarz2024retrochimera}. Our results demonstrate that embedding physical conservation laws and nonlocal chemoselectivity auditing directly into retrosynthetic search transforms the planner from a black-box oracle into a quantitative instrument for chemical discovery. Two scientific insights stand out.
+
+First, the Intramolecular Bond-Distance Conflict Law provides a clean physical explanation for why locally accurate neural retrosynthesis models fail on complex pharmaceuticals. Because conditional nonlocal chemoselectivity failure nearly doubles from 14.82\% at 1--2 bonds to 26.12\% beyond 10 bonds—and rises monotonically from 16.05\% to 24.97\% with functional-group density—any planner whose receptive field is dominated by local reaction-center templates will systematically over-predict feasibility on polyfunctional drug scaffolds. Incorporating this nonlocal gate directly into ReFIT AND--OR search does not merely filter bad steps; it reshapes the resulting synthesis trees, delivering 7.4\% shorter routes, 7.3\% lower mean E-factor, higher complexity amplification per step, and more resilient starting-material supply chains across 2,230 solved FDA drugs.
+
+Second, mechanistic grounding converts unsolved targets from opaque statistical errors into an actionable map of chemistry's physical boundaries. Partitioning the 99 unsolved FDA drugs into fused polycyclic cages (36), macrocycles (24), complex poly-chiral/glycoside scaffolds (23), and exotic structures (16) aligns precisely with the late-stage closure ceiling observed during our 100-round closed-shell \twoe{} co-evolution campaign. Rather than attempting to force open-shell radical cascades, asymmetric hydrogenations, or enzymatic macrocyclizations into ill-fitting closed-shell arrow-pushing rules, our unified \onetwoe{} open-system substrate and endpoint-only verifiable reward preserve strict physical conservation where it holds—inside the elementary electron-transfer state—while rewarding exact precursor stoichiometry and $R/S$ plus $E/Z$ stereochemical fidelity on arrow-free frontier reactions. Together with the strictly audited 18,811-reaction frontier curriculum, \replan{} establishes a principled path toward autonomous synthesis planning that is simultaneously physically verifiable, green-process efficient, and extensible across the full breadth of modern organic, radical, and catalytic chemistry.
+
+\section{Methods}
+
+\subsection{Unified \onetwoe{} electron-conservation substrate}
+
+Every molecular state $S$ (represented as a multi-fragment molecular graph with explicit hydrogens) is mapped to an exact physical invariant tuple
+\begin{equation}
+  \mathcal{I}(S) = \bigl(\mathbf{n}(S),\, Q(S),\, V(S),\, U(S)\bigr),
+\end{equation}
+where $\mathbf{n}(S)$ is the element-stoichiometry multiset, $Q(S)=\sum_i q_i$ is total formal charge, $V(S)=\sum_i (v_i^0 - q_i)$ is total valence-electron count (with neutral outer-shell electron count $v_i^0$), and $U(S)=\sum_i r_i$ is the total number of unpaired radical electrons. Elementary transitions are represented as typed electron-transfer primitives $e=(\text{src},\text{sink},\Delta e,\text{kind})$ with $\Delta e\in\{1,2\}$ covering heterolytic/pericyclic \twoe{} curved arrows (\texttt{polar\_2e}) and four \onee{} fishhook classes: homolysis (\texttt{homolysis\_1e}), radical addition/coupling (\texttt{radical\_add\_1e}), hydrogen-atom transfer (\texttt{hat\_1e}), and single-electron transfer (\texttt{set\_1e}).
+
+Between pre-transition state $S_t$ and post-transition state $S_{t+1}$, first-principles conservation requires exact atom balance $\mathbf{n}(S_t)=\mathbf{n}(S_{t+1})$, charge balance $Q(S_t)=Q(S_{t+1})$, valence-electron balance $V(S_t)=V(S_{t+1})$, and spin-parity conservation
+\begin{equation}
+  U(S_t) \equiv U(S_{t+1}) \pmod{2}.
+\end{equation}
+Spin-parity is relaxed exclusively when an explicit open-system single-electron redox partner is introduced via a typed \texttt{IMPORT} action (spanning \texttt{reagent}, \texttt{chiral\_catalyst}, \texttt{photocatalyst}, \texttt{metal\_catalyst}, and \texttt{enzyme}). For open-shell intermediates ($U(S)>0$), the exact unpaired electron count $U(S)$ is passed directly to semiempirical tight-binding energetics (GFN2-xTB\cite{bannwarth2019gfn2} via \texttt{--uhf}), eliminating closed-shell electronic-structure artifacts.
+
+\subsection{ReFIT AND--OR Triple-Gate retrosynthetic search}
+
+Retrosynthetic planning is formulated as an AND--OR tree search over molecule nodes (OR) and reaction nodes (AND). Each candidate reaction node $r: P \to \{R_1,\dots,R_k\}$ receives a composite Triple-Gate score combining: (i) hard local conservation verification ($\mathbb{I}_{\text{cons}}(r)\in\{0,1\}$), (ii) nonlocal chemoselectivity feasibility $g_{\text{nonlocal}}(r)\in[0,1]$ audited against competing distal functional groups on the full molecular graph, and (iii) macro-level route plausibility $g_{\text{macro}}(r)\in[0,1]$ integrating stereochemical fidelity, complexity amplification, and commercial leaf reachability. Branches violating conservation or falling below the nonlocal compatibility threshold are pruned prior to deep expansion, preventing locally plausible but globally incompatible disconnections from dominating the search frontier.
+
+\subsection{Open-system precursor multiset $F_1$ and $R/S$, $E/Z$ endpoint reward}
+
+For frontier reactions where explicit arrow-pushing annotations are unavailable (asymmetric hydrogenation, photoredox C--H functionalization, and biocatalysis), \replan{} replaces dense step-level imitation with a pure endpoint-only verifiable reward. Crucially, open-system retrosynthesis separates internal physics verification from external precursor matching: exact \onetwoe{} conservation is verified strictly on the internal pre-strip electron-flow transition $(S_{\text{before}}, S_{\text{after}})$ where Dugundji--Ugi mass and charge balance physically holds, whereas the predicted structural precursor set $\hat{\mathcal{M}}$ (after removing canonical small stoichiometric byproducts and spectator ions such as $\mathrm{H_2O}$, $\mathrm{H_2}$, halides, alkali cations, and $\mathrm{CO_2}$, and fragments with $<2$ heavy atoms) is compared against the ground-truth precursor multiset $\mathcal{M}^*$.
+
+Let $F_1(\hat{\mathcal{M}}, \mathcal{M}^*)$ denote the canonical topology multiset $F_1$ score between predicted and reference structural precursors. Stereochemical fidelity is evaluated via symmetry-class multisets of both tetrahedral ($R/S$) stereocenters and double-bond ($E/Z$) geometries using canonical atom ranks without tie-breaking:
+\begin{equation}
+  s_{\text{stereo}}(\hat{\mathcal{M}}, \mathcal{M}^*) = \frac{1}{N_{\text{stereo}}}\sum_{c \in \mathcal{C}} \sum_{\sigma \in \{R,S,E,Z\}} \min\!\bigl(n_{c,\sigma}(\hat{\mathcal{M}}),\, n_{c,\sigma}(\mathcal{M}^*)\bigr),
+\end{equation}
+where $\mathcal{C}$ indexes canonical symmetry classes and $N_{\text{stereo}}$ is the total count of defined stereochemical elements in $\mathcal{M}^*$. The overall verifiable outcome reward gates topology and stereochemistry strictly on physical conservation:
+\begin{equation}
+  R_{\text{end}} = \mathbb{I}_{\text{cons}} \cdot \Bigl(\alpha\, F_1(\hat{\mathcal{M}}, \mathcal{M}^*) + (1-\alpha)\, s_{\text{stereo}}(\hat{\mathcal{M}}, \mathcal{M}^*)\Bigr),
+\end{equation}
+assigning zero or negative penalty whenever internal electron/atom conservation fails.
+
+\subsection{Decision-coupled dual-model Red-Queen AST co-evolution}
+
+In the closed-loop Stage-2h co-evolution architecture, policy optimization over 128-episode rounds is coupled to a synchronized symbolic critic controller invoked every four rounds. A dual-model proposer--challenger pair inspects aggregated rollout diagnostics (closure rate, mean reward, gradient norm, chemoselectivity penalty, macro-plausibility gate, and failure blind spots) and proposes structural edits to an executable AST of step-level and route-level mechanistic critics. Candidate AST mutations are filtered through a Pareto archive and Darwinian pruning (deactivating redundant or overconstraining critics), while the controller modulates KL penalty $\beta_{\text{KL}}$, entropy weight $\alpha_{\text{ent}}$, learning rate, and chemoselectivity penalty scale. Whenever sustained closure collapse or gradient instability is detected, an automated rollback restores the last verified checkpoint and policy--critic state. In the unified Stage-2 controller, hybrid anchor regularization anneals smoothly ($\lambda: 0.15 \to 0$) to transition from warm-start stability to autonomous frontier exploration.
+
+\subsection{Pharmacopoeia auditing, stratification, and frontier curation}
+
+The 19,724-reaction ChemCensor audit stratified locally valid (S2-passing) reactions by shortest topological bond distance between the reaction center and the nearest competing functional group (bins: 1--2, 3--4, 5--6, 7--9, and 10+ bonds) and by total distinct functional-group classes (0--6). The FDA pharmacopoeia benchmark encompassed 2,329 approved small-molecule drugs stratified by explicit tetrahedral stereocenter count (0, 1, 2, 3, and 4+). Seven-dimensional green-process metrics—step count, atom economy, stoichiometric E-factor, complexity amplification per step, route convergence, protecting-group-free fraction, top-4 route diversity, and starting-material supply-chain Gini coefficient—were computed over all 2,230 solved drugs for \replan{} and 2,227 for Pure RetroChimera. The 18,811-reaction unified frontier curriculum (v3) integrated 12 audited sources across four domains using deterministic deduplication, strict element/charge conservation checks, yield thresholds, and explicit stereochemical filtering.

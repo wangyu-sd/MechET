@@ -1,0 +1,72 @@
+\subsection{Seven-dimensional green-process efficiency across 2,230 FDA drugs}
+
+Route solvability alone is an incomplete metric for pharmaceutical manufacturing, where step economy, waste generation, protecting-group burden, and starting-material supply resilience govern real-world viability\cite{trost1991atom,sheldon2007efactor}. We therefore conducted a seven-dimensional green-process audit across all 2,230 FDA-approved drugs solved by \replan{} and compared the resulting synthesis trees directly against the 2,227 drugs solved by Pure RetroChimera (Table~\ref{tab:green_7d}).
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Seven-dimensional green-process and supply-chain audit across solved FDA-approved drugs.} \replan{} achieves shorter syntheses, higher atom economy, lower waste (E-factor), higher per-step complexity amplification, greater top-4 route diversity, and lower starting-material supply concentration (Gini coefficient) while preserving protecting-group-free parity.}
+\label{tab:green_7d}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Process or supply-chain metric & \replan{} ($n=2,230$) & Pure RetroChimera ($n=2,227$) & Relative change \\
+\midrule
+Mean synthetic steps & \textbf{2.474} & 2.671 & $-7.4\%$ \\
+Median atom economy (\%) & \textbf{81.44} & 81.01 & $+0.43$ pp \\
+Mean atom economy (\%) & \textbf{77.98} & 77.13 & $+0.85$ pp \\
+Median E-factor & \textbf{0.228} & 0.234 & $-2.6\%$ \\
+Mean E-factor & \textbf{0.379} & 0.409 & $-7.3\%$ \\
+Mean complexity amplification / step & \textbf{121.59} & 117.39 & $+3.6\%$ \\
+Convergent routes (\%) & 45.11 & \textbf{46.48} & $-1.37$ pp \\
+Protecting-group-free routes (\%) & 89.55 & \textbf{89.76} & $-0.21$ pp \\
+Mean top-4 route diversity & \textbf{2.909} & 2.841 & $+2.4\%$ \\
+Supply-chain Gini coefficient & \textbf{0.4162} & 0.4271 & $-2.6\%$ \\
+Unique commercial leaf precursors & 3,196 & 3,214 & $-0.6\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Mechanistic gating yields systematic process-level improvements without sacrificing route economy. \replan{} reduces mean route length by 7.4\% (2.474 vs.\ 2.671 steps), boosts mean atom economy to 77.98\% (median 81.44\%, vs.\ 77.13\% / 81.01\%), and lowers mean stoichiometric E-factor by 7.3\% (0.379 vs.\ 0.409; median 0.228 vs.\ 0.234). Because each conservation-verified disconnection builds more structural complexity per step (mean complexity amplification 121.59 vs.\ 117.39, $+3.6\%$), \replan{} maintains near-identical protecting-group-free synthesis rates (89.55\% vs.\ 89.76\%) and high route convergence (45.11\%). Crucially for pharmaceutical supply-chain resilience, \replan{} expands top-4 route diversity (2.909 vs.\ 2.841) while lowering the supply-chain Gini coefficient across 3,196 unique commercial leaf precursors (0.4162 vs.\ 0.4271), reducing over-reliance on single bottleneck intermediates.
+
+\subsection{The \twoe{} physics boundary: taxonomy of the 99 unsolved FDA drugs}
+
+A central scientific advantage of a conservation-grounded planner is that its failures are physically diagnostic. Rather than treating the 99 FDA drugs (4.25\% of 2,329) unsolved under closed-shell \twoe{} rules as an opaque error residual, structural auditing partitions them cleanly into four mechanistic regimes:
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt,topsep=2pt]
+  \item \textbf{Fused polycyclic cages ($\ge 4$ rings): 36 drugs (36.36\%).} Strained bridged terpenoids, steroids, and alkaloid skeletons requiring transannular cyclizations, radical cascades, or biomimetic skeletal rearrangements inaccessible to stepwise polar disconnections.
+  \item \textbf{Macrocycles (ring size $\ge 12$): 24 drugs (24.24\%).} Macrolide antibiotics, cyclic peptides, and immunosuppressants dominated by entropic ring-closure barriers, ring-closing metathesis, and enzymatic macrolactonization.
+  \item \textbf{Complex poly-chiral scaffolds and glycosides: 23 drugs (23.23\%).} Aminoglycosides, nucleoside analogues, and dense polyol natural products where iterative stereoselective glycosylation and asymmetric catalysis govern feasibility.
+  \item \textbf{Other exotic scaffolds: 16 drugs (16.16\%).} Organometallic complexes, atypical heterocycles, and heavily halogenated or boron-containing pharmacophores lying outside standard polar organic templates.
+\end{enumerate}
+
+This taxonomy demonstrates that the remaining 4.25\% pharmacopoeia gap is not a symptom of insufficient search depth under \twoe{} polar templates; it marks a concrete physical boundary where closed-shell heterolytic chemistry gives way to open-shell radical pathways, transition-metal catalysis, and biocatalytic transformations.
+
+\subsection{Closed-loop dual-model Red-Queen AST co-evolution}
+
+To investigate whether symbolic mechanistic critics and neural retrosynthetic policies can co-evolve autonomously without human rule engineering, we executed a 100-round closed-loop Red-Queen campaign (Stage-2h v8; 12,800 episodes across 47.4~h of wall-clock execution). At regular four-round intervals (24 synchronized control cycles), a dual-model proposer--challenger pair audited trajectory blind spots, mutated an executable abstract syntax tree (AST) of step-level and route-level mechanistic critics, maintained a six-cell Pareto archive, and adjusted policy-optimization hyperparameters (KL regularization, entropy weight, learning rate, and chemoselectivity penalty scale) with automated safety rollbacks.
+
+The 100-round trajectory exposed both the power of symbolic--neural co-evolution and the hard physical limits of closed-shell \twoe{} enforcement. Starting from a warm-start closure rate of 19.53\% at round 1 (25/128 episodes, mean reward $+0.0689$) and an early peak of 21.88\% at round 5 (28/128), aggressive early critic accumulation triggered chemoselectivity overconstraint and policy drift, depressing closure to 0/128 at round 20 and 1/128 at round 60. Rather than diverging irreversibly, the co-evolution controller invoked Darwinian pruning of redundant redox and cyclization critics alongside safety rollbacks (7 total rollbacks across the campaign), simplifying the critic program to AST~v15. Immediately following this simplification, round~72 achieved a coherent post-recovery breakthrough: route closure rebounded to 14.84\% (19/128), mean reward returned to positive territory ($+0.0408$), closed-route macro-plausibility climbed to 0.858, closed-route chemoselectivity penalty fell to 0.273, and mean atom economy reached 0.731. By round~96, the controller had distilled the critic architecture under AST~v15 to 38 active step critics and 37 active route leaves. Yet late-campaign rounds (R90--R100) still exhibited renewed closure decay (1/128, 0.78\%) as the policy exhausted the headroom available inside strictly closed-shell \twoe{} transitions—providing direct dynamical proof that further progress requires expanding the underlying physical substrate itself.
+
+\subsection{Unified \onetwoe{} substrate and endpoint-only frontier expansion}
+
+Guided directly by the 99-drug FDA physics boundary and the Stage-2h co-evolution ceiling, we refactored \replan{} onto a unified \onetwoe{} open-system electron substrate (supporting heterolytic \twoe{} arrows alongside homolysis, radical addition, hydrogen-atom transfer, and single-electron transfer with exact spin-parity conservation and typed open-system catalyst/reagent imports) coupled to a pure endpoint-only verifiable reward (combining strict internal conservation with open-system precursor multiset $F_1$ and exact tetrahedral $R/S$ plus alkene $E/Z$ stereochemical fidelity).
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Composition of the audited 18,811-reaction unified \onetwoe{} frontier curriculum (v3).} Strict conservation, stoichiometry, yield, and explicit stereochemistry filters eliminated tens of thousands of noisy, duplicate, or stereochemically unspecified records prior to curriculum mixing.}
+\label{tab:frontier_corpus}
+\small
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Curriculum domain & Audited data sources & Retained records & Wave-0 weight \\
+\midrule
+Multi-step tree & Hard-FG routes (4,400), synthesis milestones (2,154), targets (46) & 6,600 & 0.50 \\
+Elementary \onetwoe{} & Radical C--H (5,863), \onee{} HAT/BDE (504), polar $\mathrm{E2}/\mathrm{S_N2}$ (374) & 6,741 & 0.25 \\
+Asymmetric catalysis & AHO asym.\ hydrogenation (2,285), chiral Rhea (1,736), asym.\ electro C--H (35) & 4,056 & 0.15 \\
+Biocatalysis \& hard & Rhea biocatalysis (1,310), FDA physics boundaries (99), Buchwald--Hartwig (5) & 1,414 & 0.10 \\
+\midrule
+\textbf{Total curated corpus} & \textbf{12 audited sources across 4 domains} & \textbf{18,811} & \textbf{1.00} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+To train and evaluate this expanded substrate without inheriting label noise from literature databases, we assembled and rigorously audited a 18,811-reaction unified frontier curriculum spanning four weighted domains (Table~\ref{tab:frontier_corpus}). Strict automated auditing enforced atom conservation, explicit stereochemical specification, and molecular integrity across every source: in the AHO asymmetric hydrogenation corpus alone, 2,285 strictly atom-conserved, explicitly stereodefined reactions were retained after rejecting 322 non-atom-conserved and 2,075 stereochemically unspecified entries; across the Rhea biocatalysis\cite{bansal2022rhea} and elementary radical corpora, filtering purged 13,329 duplicates, 31,919 fragmented small-radical entries, 11,690 invalid/charged/identity Rhea entries, 6,824 molecular-weight or radical Rhea outliers, 2,662 small/radical $\mathrm{E2}/\mathrm{S_N2}$ records, and 3,417 low-yield C--N couplings. Crucially, the curriculum directly embeds all 99 unsolved FDA physics-boundary drugs alongside 6,741 elementary \onetwoe{} steps and 4,056 asymmetric catalytic transformations, closing the loop between empirical pharmacopoeia failure diagnosis and next-generation mechanistic learning.

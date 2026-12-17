@@ -1,0 +1,232 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
+
+\captionsetup{
+  font=small,
+  labelfont=bf,
+  labelsep=period
+}
+
+\titleformat{\section}{\large\bfseries\sffamily}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalsize\bfseries\sffamily}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{14pt}{5pt}
+\titlespacing*{\subsection}{0pt}{10pt}{3pt}
+
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+
+\newcommand{\replan}{\textsc{Retro-E-Plan}}
+\newcommand{\refit}{\textsc{ReFIT}}
+\newcommand{\twoe}{\ensuremath{2\mathrm{e}^-}}
+\newcommand{\onee}{\ensuremath{1\mathrm{e}^-}}
+\newcommand{\onetwoe}{\ensuremath{1\mathrm{e}^-/2\mathrm{e}^-}}
+
+\title{\Large\bfseries\sffamily Retrosynthetic planning through open-system electron-flow reasoning and co-evolving mechanistic critics}
+
+\author{
+  \normalsize\sffamily \replan{} Research Team\thanks{Correspondence: \texttt{retro-e-plan@example.org}}
+}
+\date{\small\sffamily Manuscript Draft --- Prepared for \textit{Nature Machine Intelligence}}
+
+\begin{document}
+
+\maketitle
+
+\input{sections/01_abstract_intro}
+\input{sections/02_results_mechanistic_laws}
+\input{sections/03_results_pharmacopoeia_coevolution}
+\input{sections/04_discussion_methods}
+
+\section*{Data and Code Availability}
+All audited pharmacopoeia benchmarks, ChemCensor stratification tables, Stage-2h co-evolution logs, and the curated 18,811-reaction unified \onetwoe{} frontier curriculum manifest are archived in the \replan{} repository alongside the modular \texttt{retro\_e} package and automated verification test suite.
+
+\begin{thebibliography}{60}
+\small
+% --- Foundational Organic Synthesis & Retrosynthesis ---
+\bibitem{corey1969computer}
+Corey, E.~J. \& Wipke, W.~T. Computer-assisted design of complex organic syntheses. \textit{Science} \textbf{166}, 178--192 (1969).
+
+\bibitem{corey1991logic}
+Corey, E.~J. The logic of chemical synthesis: multistep synthesis of complex carbogenic molecules (Nobel Lecture). \textit{Angew. Chem. Int. Ed. Engl.} \textbf{30}, 455--465 (1991).
+
+\bibitem{dugundji1973algebraic}
+Dugundji, J. \& Ugi, I. An algebraic model of constitutional chemistry as a basis for chemical computer programs. \textit{Top. Curr. Chem.} \textbf{39}, 19--64 (1973).
+
+\bibitem{parr1984density}
+Parr, R.~G. \& Yang, W. Density functional approach to the frontier-electron theory of chemical reactivity. \textit{J. Am. Chem. Soc.} \textbf{106}, 4049--4050 (1984).
+
+\bibitem{trost1991atom}
+Trost, B.~M. The atom economy---a search for synthetic efficiency. \textit{Science} \textbf{254}, 1471--1477 (1991).
+
+\bibitem{sheldon2007efactor}
+Sheldon, R.~A. The E factor: fifteen years on. \textit{Green Chem.} \textbf{9}, 1273--1283 (2007).
+
+\bibitem{young2009protecting}
+Young, I.~S. \& Baran, P.~S. Protecting-group-free synthesis as an opportunity for invention. \textit{Nat. Chem.} \textbf{1}, 193--205 (2009).
+
+\bibitem{gaich2010aiming}
+Gaich, T. \& Baran, P.~S. Aiming for the ideal synthesis. \textit{J. Org. Chem.} \textbf{75}, 4657--4673 (2010).
+
+\bibitem{collins2013robustness}
+Collins, K.~D. \& Glorius, F. A robustness screen for the rapid assessment of chemical reactions. \textit{Nat. Chem.} \textbf{5}, 597--601 (2013).
+
+\bibitem{johnston2016metallaphotoredox}
+Johnston, C.~P., Smith, R.~T., Allmendinger, S. \& MacMillan, D.~W.~C. Metallaphotoredox-catalysed sp$^3$--sp$^3$ cross-coupling of carboxylic acids with alkyl halides. \textit{Nature} \textbf{536}, 322--325 (2016).
+
+\bibitem{shaw2016native}
+Shaw, M.~H., Shurtleff, V.~W., Terrett, J.~A., Cuthbertson, J.~D. \& MacMillan, D.~W.~C. Native functionality in triple catalytic cross-coupling: sp$^3$ C--H bonds as latent nucleophiles. \textit{Science} \textbf{352}, 1304--1308 (2016).
+
+\bibitem{smith2018radical}
+Smith, J.~M., Harwood, S.~J. \& Baran, P.~S. Radical retrosynthesis. \textit{Acc. Chem. Res.} \textbf{51}, 1807--1817 (2018).
+
+\bibitem{ahneman2018predicting}
+Ahneman, D.~T., Estrada, J.~G., Lin, S., Dreher, S.~D. \& Doyle, A.~G. Predicting reaction performance in C--N cross-coupling using machine learning. \textit{Science} \textbf{360}, 186--190 (2018).
+
+\bibitem{baker2019bilobalide}
+Baker, M.~A., Demoret, R.~M., Ohtawa, M. \& Shenvi, R.~A. Concise asymmetric synthesis of ($-$)-bilobalide. \textit{Nature} \textbf{575}, 643--646 (2019).
+
+\bibitem{dong2021metallaphotoredox}
+Dong, Z. \& MacMillan, D.~W.~C. Metallaphotoredox-enabled deoxygenative arylation of alcohols. \textit{Nature} \textbf{598}, 451--456 (2021).
+
+% --- AI Retrosynthesis, CASP & Mechanistic Reaction Modeling ---
+\bibitem{segler2018planning}
+Segler, M.~H.~S., Preuss, M. \& Waller, M.~P. Planning chemical syntheses with deep neural networks and symbolic AI. \textit{Nature} \textbf{555}, 604--610 (2018).
+
+\bibitem{coley2019robotic}
+Coley, C.~W. \textit{et al.} A robotic platform for flow synthesis of organic compounds informed by AI planning. \textit{Science} \textbf{365}, eaax1566 (2019).
+
+\bibitem{schwaller2019molecular}
+Schwaller, P. \textit{et al.} Molecular Transformer: a model for uncertainty-calibrated chemical reaction prediction. \textit{ACS Cent. Sci.} \textbf{5}, 1572--1583 (2019).
+
+\bibitem{chen2020retrostar}
+Chen, B., Li, C., Dai, H. \& Song, L. Retro*: learning retrosynthetic planning with neural guided A* search. In \textit{Proc. 37th International Conference on Machine Learning (ICML)} \textbf{119}, 1608--1616 (PMLR, 2020).
+
+\bibitem{mikulak2020computational}
+Mikulak-Klucznik, B. \textit{et al.} Computational planning of the synthesis of complex natural products. \textit{Nature} \textbf{588}, 83--88 (2020).
+
+\bibitem{schwaller2020predicting}
+Schwaller, P. \textit{et al.} Predicting retrosynthetic pathways using transformer-based models and a hyper-graph exploration strategy. \textit{Chem. Sci.} \textbf{11}, 3316--3325 (2020).
+
+\bibitem{striethkalthoff2020machine}
+Strieth-Kalthoff, F., Sandfort, F., Segler, M.~H.~S. \& Glorius, F. Machine learning the ropes: principles, applications and directions in synthetic chemistry. \textit{Chem. Soc. Rev.} \textbf{49}, 6154--6168 (2020).
+
+\bibitem{mehr2020xdl}
+Mehr, S.~H.~M., Craven, M., Leonov, A.~I., Keenan, G. \& Cronin, L. A universal system for digitization and automatic execution of the chemical synthesis literature. \textit{Science} \textbf{370}, 101--108 (2020).
+
+\bibitem{chen2021localretro}
+Chen, S. \& Jung, Y. Deep retrosynthetic reaction prediction using local reactivity and global attention. \textit{JACS Au} \textbf{1}, 1612--1620 (2021).
+
+\bibitem{guan2021regioselectivity}
+Guan, Y. \textit{et al.} Regio-selectivity prediction with a machine-learned reaction representation and on-the-fly quantum mechanical descriptors. \textit{Chem. Sci.} \textbf{12}, 2198--2208 (2021).
+
+\bibitem{schwaller2021mapping}
+Schwaller, P. \textit{et al.} Mapping the space of chemical reactions using attention-based neural networks. \textit{Nat. Mach. Intell.} \textbf{3}, 144--152 (2021).
+
+\bibitem{schwaller2021extraction}
+Schwaller, P., Hoover, B., Reymond, J.-L., Strobelt, H. \& Laino, T. Extraction of organic chemistry grammar from unsupervised learning of chemical reactions. \textit{Sci. Adv.} \textbf{7}, eabe4166 (2021).
+
+\bibitem{zhong2023graph2edits}
+Zhong, W., Yang, Z. \& Chen, C.~Y.-C. Retrosynthesis prediction using an end-to-end graph generative architecture for molecular graph editing. \textit{Nat. Commun.} \textbf{14}, 3009 (2023).
+
+\bibitem{tavakoli2023rmechdb}
+Tavakoli, M., Chiu, Y.~T.~T., Baldi, P., Carlton, A.~M. \& Van Vranken, D. RMechDB: a public database of elementary radical reaction steps. \textit{J. Chem. Inf. Model.} \textbf{63}, 1114--1123 (2023).
+
+\bibitem{tavakoli2024pmechdb}
+Tavakoli, M. \textit{et al.} PMechDB: a public database of elementary polar reaction steps. \textit{J. Chem. Inf. Model.} \textbf{64}, 1975--1983 (2024).
+
+\bibitem{igashov2024retrobridge}
+Igashov, I., Schneuing, A., Segler, M., Bronstein, M. \& Correia, B. RetroBridge: modeling retrosynthesis with Markov bridges. In \textit{Proc. 12th International Conference on Learning Representations (ICLR)} (2024).
+
+\bibitem{torrenperaire2024models}
+Torren-Peraire, P. \textit{et al.} Models matter: the impact of single-step retrosynthesis on synthesis planning. \textit{Digit. Discov.} \textbf{3}, 558--572 (2024).
+
+\bibitem{strieth2024data}
+Strieth-Kalthoff, F., Szymku\'c, S., Molga, K., Aspuru-Guzik, A., Glorius, F. \& Grzybowski, B.~A. Artificial intelligence for retrosynthetic planning needs both data and expert knowledge. \textit{J. Am. Chem. Soc.} \textbf{146}, 11005--11017 (2024).
+
+\bibitem{maziarz2024retrochimera}
+Maziarz, K. \textit{et al.} Re-evaluating retrosynthesis algorithms with Syntheseus. \textit{Faraday Discuss.} \textbf{256}, 568--586 (2025).
+
+\bibitem{tu2025askcos}
+Tu, Z. \textit{et al.} ASKCOS: open-source, data-driven synthesis planning. \textit{Acc. Chem. Res.} \textbf{58}, 1764--1775 (2025).
+
+\bibitem{joung2025flower}
+Joung, J.~F. \textit{et al.} Electron flow matching for generative reaction mechanism prediction. \textit{Nature} \textbf{645}, 115--123 (2025).
+
+\bibitem{maziarz2026retrochimera}
+Maziarz, K. \textit{et al.} Chemist-aligned retrosynthesis by ensembling diverse inductive bias models. \textit{Nature} https://doi.org/10.1038/s41586-026-11160-9 (2026).
+
+\bibitem{roh2026higherlevel}
+Roh, J. \textit{et al.} Higher-level strategies for computer-aided retrosynthesis. \textit{ACS Cent. Sci.} \textbf{12}, 345--357 (2026).
+
+\bibitem{tran2026failure}
+Tran, S.~B.~A., Roh, J. \& Coley, C.~W. Quantifying the failure modes of current one-step retrosynthesis models. \textit{Chem. Sci.} \textbf{17}, 14054--14063 (2026).
+
+% --- AI4Science, LLM Chemistry Agents, Verifiable RL, Co-Evolution & Quantum TS ---
+\bibitem{boiko2023coscientist}
+Boiko, D.~A., MacKnight, R., Kline, B. \& Gomes, G. Autonomous chemical research with large language models. \textit{Nature} \textbf{624}, 570--578 (2023).
+
+\bibitem{bran2024chemcrow}
+Bran, A.~M. \textit{et al.} Augmenting large language models with chemistry tools. \textit{Nat. Mach. Intell.} \textbf{6}, 525--535 (2024).
+
+\bibitem{jablonka2024llmchem}
+Jablonka, K.~M., Schwaller, P., Ortega-Guerrero, A. \& Smit, B. Leveraging large language models for predictive chemistry. \textit{Nat. Mach. Intell.} \textbf{6}, 161--169 (2024).
+
+\bibitem{mirza2025chembench}
+Mirza, A. \textit{et al.} A framework for evaluating the chemical knowledge and reasoning abilities of large language models against the expertise of chemists. \textit{Nat. Chem.} \textbf{17}, 1027--1034 (2025).
+
+\bibitem{narayanan2025ether0}
+Narayanan, S.~M. \textit{et al.} Training a scientific reasoning model for chemistry. In \textit{Advances in Neural Information Processing Systems (NeurIPS 2025)}; preprint at arXiv:2506.17238 (2025).
+
+\bibitem{trinh2024alphageometry}
+Trinh, T.~H., Wu, Y., Le, Q.~V., He, H. \& Luong, T. Solving olympiad geometry without human demonstrations. \textit{Nature} \textbf{625}, 476--482 (2024).
+
+\bibitem{romeraparedes2024funsearch}
+Romera-Paredes, B. \textit{et al.} Mathematical discoveries from program search with large language models. \textit{Nature} \textbf{625}, 468--475 (2024).
+
+\bibitem{hubert2026alphaproof}
+Hubert, T. \textit{et al.} Olympiad-level formal mathematical reasoning with reinforcement learning. \textit{Nature} \textbf{651}, 607--613 (2026).
+
+\bibitem{guo2025deepseek}
+Guo, D. \textit{et al.} DeepSeek-R1 incentivizes reasoning in LLMs through reinforcement learning. \textit{Nature} \textbf{645}, 633--638 (2025).
+
+\bibitem{skalse2022rewardgaming}
+Skalse, J., Howe, N., Krasheninnikov, D. \& Krueger, D. Defining and characterizing reward gaming. In \textit{Advances in Neural Information Processing Systems} \textbf{35}, 9460--9471 (2022).
+
+\bibitem{gao2023scaling}
+Gao, L., Schulman, J. \& Hilton, J. Scaling laws for reward model overoptimization. In \textit{Proc. 40th International Conference on Machine Learning (ICML)} \textbf{202}, 10835--10866 (PMLR, 2023).
+
+\bibitem{ma2024eureka}
+Ma, Y.~J. \textit{et al.} Eureka: human-level reward design via coding large language models. In \textit{Proc. 12th International Conference on Learning Representations (ICLR)} (2024).
+
+\bibitem{mouret2015mapelites}
+Mouret, J.-B. \& Clune, J. Illuminating search spaces by mapping elites. Preprint at arXiv:1504.04909 (2015).
+
+\bibitem{duan2023oareactdiff}
+Duan, C., Du, Y., Jia, H. \& Kulik, H.~J. Accurate transition state generation with an object-aware equivariant elementary reaction diffusion model. \textit{Nat. Comput. Sci.} \textbf{3}, 1045--1055 (2023).
+
+\bibitem{duan2025reactot}
+Duan, C. \textit{et al.} Optimal transport for generating transition states in chemical reactions. \textit{Nat. Mach. Intell.} \textbf{7}, 615--626 (2025).
+
+\bibitem{bannwarth2019gfn2}
+Bannwarth, C., Ehlert, S. \& Grimme, S. GFN2-xTB---an accurate and broadly parametrized self-consistent tight-binding quantum chemical method with multipole electrostatics and density-dependent dispersion contributions. \textit{J. Chem. Theory Comput.} \textbf{15}, 1652--1671 (2019).
+
+\bibitem{bansal2022rhea}
+Bansal, P. \textit{et al.} Rhea, the reaction knowledgebase in 2022. \textit{Nucleic Acids Res.} \textbf{50}, D693--D700 (2022).
+\end{thebibliography}
+
+\end{document}
