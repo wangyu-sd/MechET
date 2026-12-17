@@ -1,0 +1,495 @@
+[
+  {
+    "qid": "Q01",
+    "case_num": 1,
+    "formula": "C53H83NO14",
+    "mw": 958.2,
+    "bertz": 1809.1,
+    "chiral": 15,
+    "rings": 4,
+    "fgs": [
+      "Alcohol / Phenol (-OH)",
+      "Ester / Lactone",
+      "Amide / Lactam",
+      "Ketone",
+      "Alkene / Polyene"
+    ],
+    "steps_A": 4,
+    "steps_B": 5
+  },
+  {
+    "qid": "Q02",
+    "case_num": 2,
+    "formula": "C49H54F2N8O6",
+    "mw": 889.0,
+    "bertz": 2742.5,
+    "chiral": 6,
+    "rings": 10,
+    "fgs": [
+      "Amide / Lactam",
+      "Boc / Carbamate",
+      "Imidazole / Benzimidazole",
+      "Fluorinated Motif"
+    ],
+    "steps_A": 8,
+    "steps_B": 5
+  },
+  {
+    "qid": "Q03",
+    "case_num": 3,
+    "formula": "C45H57NO14",
+    "mw": 835.9,
+    "bertz": 2011.6,
+    "chiral": 11,
+    "rings": 6,
+    "fgs": [
+      "Alcohol / Phenol (-OH)",
+      "Ester / Lactone",
+      "Ketone",
+      "Boc / Carbamate",
+      "Alkene / Polyene"
+    ],
+    "steps_A": 4,
+    "steps_B": 3
+  },
+  {
+    "qid": "Q04",
+    "case_num": 4,
+    "formula": "C32H32O13S",
+    "mw": 656.7,
+    "bertz": 1601.1,
+    "chiral": 10,
+    "rings": 8,
+    "fgs": [
+      "Alcohol / Phenol (-OH)",
+      "Ester / Lactone"
+    ],
+    "steps_A": 4,
+    "steps_B": 5
+  },
+  {
+    "qid": "Q05",
+    "case_num": 5,
+    "formula": "C29H32O13",
+    "mw": 588.6,
+    "bertz": 1352.5,
+    "chiral": 10,
+    "rings": 7,
+    "fgs": [
+      "Alcohol / Phenol (-OH)",
+      "Ester / Lactone"
+    ],
+    "steps_A": 5,
+    "steps_B": 4
+  },
+  {
+    "qid": "Q06",
+    "case_num": 6,
+    "formula": "C28H45NO5S",
+    "mw": 507.7,
+    "bertz": 851.2,
+    "chiral": 11,
+    "rings": 4,
+    "fgs": [
+      "Alcohol / Phenol (-OH)",
+      "Ester / Lactone",
+      "Ketone",
+      "Amine (1°/2°)",
+      "Alkene / Polyene"
+    ],
+    "steps_A": 6,
+    "steps_B": 5
+  },
+  {
+    "qid": "Q07",
+    "case_num": 7,
+    "formula": "C50H67N7O8",
+    "mw": 894.1,
+    "bertz": 2045.0,
+    "chiral": 6,
+    "rings": 6,
+    "fgs": [
+      "Amide / Lactam",
+      "Tertiary Amine",
+      "Boc / Carbamate"
+    ],
+    "steps_A": 5,
+    "steps_B": 8
+  },
+  {
+    "qid": "Q08",
+    "case_num": 8,
+    "formula": "C31H47O6-",
+    "mw": 515.7,
+    "bertz": 993.7,
+    "chiral": 10,
+    "rings": 4,
+    "fgs": [
+      "Alcohol / Phenol (-OH)",
+      "Ester / Lactone",
+      "Alkene / Polyene"
+    ],
+    "steps_A": 5,
+    "steps_B": 4
+  },
+  {
+    "qid": "Q09",
+    "case_num": 9,
+    "formula": "C38H50N6O5",
+    "mw": 670.9,
+    "bertz": 1625.6,
+    "chiral": 6,
+    "rings": 5,
+    "fgs": [
+      "Alcohol / Phenol (-OH)",
+      "Amide / Lactam",
+      "Tertiary Amine"
+    ],
+    "steps_A": 4,
+    "steps_B": 6
+  },
+  {
+    "qid": "Q10",
+    "case_num": 10,
+    "formula": "C24H31FO6",
+    "mw": 434.5,
+    "bertz": 894.5,
+    "chiral": 9,
+    "rings": 4,
+    "fgs": [
+      "Alcohol / Phenol (-OH)",
+      "Ester / Lactone",
+      "Ketone",
+      "Alkene / Polyene",
+      "Fluorinated Motif"
+    ],
+    "steps_A": 3,
+    "steps_B": 3
+  },
+  {
+    "qid": "Q11",
+    "case_num": 11,
+    "formula": "C33H44F2N2O3",
+    "mw": 554.7,
+    "bertz": 1299.3,
+    "chiral": 7,
+    "rings": 5,
+    "fgs": [
+      "Amide / Lactam",
+      "Ketone",
+      "Alkene / Polyene",
+      "Fluorinated Motif"
+    ],
+    "steps_A": 3,
+    "steps_B": 3
+  },
+  {
+    "qid": "Q12",
+    "case_num": 12,
+    "formula": "C36H53N7O6",
+    "mw": 679.9,
+    "bertz": 1387.6,
+    "chiral": 6,
+    "rings": 5,
+    "fgs": [
+      "Amide / Lactam",
+      "Ketone"
+    ],
+    "steps_A": 4,
+    "steps_B": 6
+  },
+  {
+    "qid": "Q13",
+    "case_num": 13,
+    "formula": "C26H25F3N6O5",
+    "mw": 558.5,
+    "bertz": 1614.6,
+    "chiral": 5,
+    "rings": 5,
+    "fgs": [
+      "Alcohol / Phenol (-OH)",
+      "Carboxylic Acid (-COOH)",
+      "Amide / Lactam",
+      "Amine (1°/2°)",
+      "Tertiary Amine",
+      "Fluorinated Motif"
+    ],
+    "steps_A": 4,
+    "steps_B": 6
+  },
+  {
+    "qid": "Q14",
+    "case_num": 14,
+    "formula": "C26H27FN10",
+    "mw": 498.6,
+    "bertz": 1530.2,
+    "chiral": 1,
+    "rings": 6,
+    "fgs": [
+      "Amine (1°/2°)",
+      "Tertiary Amine",
+      "Fluorinated Motif"
+    ],
+    "steps_A": 8,
+    "steps_B": 8
+  },
+  {
+    "qid": "Q15",
+    "case_num": 15,
+    "formula": "C29H41F2N5O",
+    "mw": 513.7,
+    "bertz": 1047.5,
+    "chiral": 4,
+    "rings": 5,
+    "fgs": [
+      "Amide / Lactam",
+      "Tertiary Amine",
+      "Fluorinated Motif"
+    ],
+    "steps_A": 4,
+    "steps_B": 4
+  },
+  {
+    "qid": "Q16",
+    "case_num": 16,
+    "formula": "C23H30Cl2NO6P-2",
+    "mw": 518.4,
+    "bertz": 920.2,
+    "chiral": 5,
+    "rings": 4,
+    "fgs": [
+      "Alkyl Halide",
+      "Boc / Carbamate"
+    ],
+    "steps_A": 4,
+    "steps_B": 5
+  },
+  {
+    "qid": "Q17",
+    "case_num": 17,
+    "formula": "C25H36N3O9PS",
+    "mw": 585.6,
+    "bertz": 1217.1,
+    "chiral": 3,
+    "rings": 3,
+    "fgs": [
+      "Alcohol / Phenol (-OH)",
+      "Amine (1°/2°)",
+      "Tertiary Amine",
+      "Sulfonamide / Sulfonate",
+      "Boc / Carbamate"
+    ],
+    "steps_A": 6,
+    "steps_B": 7
+  },
+  {
+    "qid": "Q18",
+    "case_num": 18,
+    "formula": "C23H36N6O5S",
+    "mw": 508.6,
+    "bertz": 1062.5,
+    "chiral": 4,
+    "rings": 3,
+    "fgs": [
+      "Alcohol / Phenol (-OH)",
+      "Carboxylic Acid (-COOH)",
+      "Amide / Lactam",
+      "Amine (1°/2°)",
+      "Sulfonamide / Sulfonate"
+    ],
+    "steps_A": 5,
+    "steps_B": 5
+  },
+  {
+    "qid": "Q19",
+    "case_num": 19,
+    "formula": "C23H26N5O7S-",
+    "mw": 516.6,
+    "bertz": 1127.1,
+    "chiral": 4,
+    "rings": 4,
+    "fgs": [
+      "Amide / Lactam"
+    ],
+    "steps_A": 3,
+    "steps_B": 3
+  },
+  {
+    "qid": "Q20",
+    "case_num": 20,
+    "formula": "C17H17N7O8S4",
+    "mw": 575.6,
+    "bertz": 1225.2,
+    "chiral": 2,
+    "rings": 4,
+    "fgs": [
+      "Alcohol / Phenol (-OH)",
+      "Carboxylic Acid (-COOH)",
+      "Amide / Lactam",
+      "Alkene / Polyene"
+    ],
+    "steps_A": 6,
+    "steps_B": 7
+  },
+  {
+    "qid": "Q21",
+    "case_num": 21,
+    "formula": "C32H35N5O5",
+    "mw": 569.7,
+    "bertz": 1591.8,
+    "chiral": 2,
+    "rings": 4,
+    "fgs": [
+      "Alcohol / Phenol (-OH)",
+      "Carboxylic Acid (-COOH)",
+      "Amide / Lactam",
+      "Amine (1°/2°)",
+      "Imidazole / Benzimidazole"
+    ],
+    "steps_A": 4,
+    "steps_B": 4
+  },
+  {
+    "qid": "Q22",
+    "case_num": 22,
+    "formula": "C28H31NO2",
+    "mw": 413.6,
+    "bertz": 993.3,
+    "chiral": 2,
+    "rings": 5,
+    "fgs": [
+      "Alcohol / Phenol (-OH)",
+      "Tertiary Amine"
+    ],
+    "steps_A": 5,
+    "steps_B": 5
+  },
+  {
+    "qid": "Q23",
+    "case_num": 23,
+    "formula": "C25H30N3O8+",
+    "mw": 500.5,
+    "bertz": 1078.0,
+    "chiral": 3,
+    "rings": 3,
+    "fgs": [
+      "Alcohol / Phenol (-OH)",
+      "Carboxylic Acid (-COOH)",
+      "Ester / Lactone",
+      "Amide / Lactam",
+      "Boc / Carbamate"
+    ],
+    "steps_A": 5,
+    "steps_B": 5
+  },
+  {
+    "qid": "Q24",
+    "case_num": 24,
+    "formula": "C24H30ClN7O4S",
+    "mw": 548.1,
+    "bertz": 1186.3,
+    "chiral": 3,
+    "rings": 4,
+    "fgs": [
+      "Amide / Lactam",
+      "Tertiary Amine",
+      "Aryl Halide (Cl/Br/I)"
+    ],
+    "steps_A": 3,
+    "steps_B": 3
+  },
+  {
+    "qid": "Q25",
+    "case_num": 25,
+    "formula": "C23H24N4O3",
+    "mw": 404.5,
+    "bertz": 1084.3,
+    "chiral": 1,
+    "rings": 4,
+    "fgs": [
+      "Alcohol / Phenol (-OH)",
+      "Amine (1°/2°)"
+    ],
+    "steps_A": 7,
+    "steps_B": 7
+  },
+  {
+    "qid": "Q26",
+    "case_num": 26,
+    "formula": "C19H14F2N6O",
+    "mw": 380.4,
+    "bertz": 1263.9,
+    "chiral": 2,
+    "rings": 5,
+    "fgs": [
+      "Amine (1°/2°)",
+      "Fluorinated Motif"
+    ],
+    "steps_A": 3,
+    "steps_B": 7
+  },
+  {
+    "qid": "Q27",
+    "case_num": 27,
+    "formula": "C22H14F3N2O7S-",
+    "mw": 507.4,
+    "bertz": 1592.9,
+    "chiral": 0,
+    "rings": 4,
+    "fgs": [
+      "Fluorinated Motif"
+    ],
+    "steps_A": 8,
+    "steps_B": 6
+  },
+  {
+    "qid": "Q28",
+    "case_num": 28,
+    "formula": "C27H28ClFN2OS",
+    "mw": 483.1,
+    "bertz": 1211.6,
+    "chiral": 1,
+    "rings": 4,
+    "fgs": [
+      "Tertiary Amine",
+      "Aryl Halide (Cl/Br/I)",
+      "Fluorinated Motif"
+    ],
+    "steps_A": 6,
+    "steps_B": 6
+  },
+  {
+    "qid": "Q29",
+    "case_num": 29,
+    "formula": "C20H21N7O6S2",
+    "mw": 519.6,
+    "bertz": 1216.1,
+    "chiral": 2,
+    "rings": 4,
+    "fgs": [
+      "Alcohol / Phenol (-OH)",
+      "Carboxylic Acid (-COOH)",
+      "Amide / Lactam",
+      "Amine (1°/2°)",
+      "Alkene / Polyene"
+    ],
+    "steps_A": 4,
+    "steps_B": 4
+  },
+  {
+    "qid": "Q30",
+    "case_num": 30,
+    "formula": "C22H21N6O7S2-",
+    "mw": 545.6,
+    "bertz": 1323.8,
+    "chiral": 2,
+    "rings": 4,
+    "fgs": [
+      "Amide / Lactam",
+      "Amine (1°/2°)",
+      "Alkene / Polyene"
+    ],
+    "steps_A": 3,
+    "steps_B": 3
+  }
+]
