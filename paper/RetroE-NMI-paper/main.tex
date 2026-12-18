@@ -52,8 +52,30 @@
 \input{sections/03_results_pharmacopoeia_coevolution}
 \input{sections/04_discussion_methods}
 
-\section*{Data and Code Availability}
-All audited pharmacopoeia benchmarks, ChemCensor stratification tables, Stage-2h co-evolution logs, and the curated 18,811-reaction unified \onetwoe{} frontier curriculum manifest are archived in the \replan{} repository alongside the modular \texttt{retro\_e} package and automated verification test suite.
+\section*{Extended Data}
+\setcounter{figure}{0}
+\renewcommand{\figurename}{Extended Data Fig.}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/extended_fig_redqueen_v7.pdf}
+\caption{\textbf{Autonomous Red-Queen symbolic critic co-evolution and mechanistic rule discovery.} \textbf{a}, Executable symbolic critic AST topology distilled across 50 zero-leakage generations (29 promoted rules, 297 vetoed proposals). \textbf{b}, Fifty-generation verifier ROC-AUC evolution ($0.698\to 0.970$ validation; $0.6845\to 0.9477$ heldout, $+26.3$ pp) with domain-stratified heldout gains (biocatalysis $0.995$, \onee{} radical $0.991$, chiral $R/S$ $0.788$). \textbf{c}, Semantic clustering (TF-IDF + SVD) of 315 embedded rule proposals into four mechanistic themes (\onee{} spin parity, cyclization/TPSA, prochiral/$E/Z$ geometry, and explicit $R/S$ stereochemistry; 11 syntax-rejected proposals omitted from embedding). \textbf{d}, Heldout trigger coverage ($n=1,072$) versus leave-one-out validation causal impact ($\Delta\mathrm{AUC}$) separating promoted from vetoed rules. \textbf{e}, Anti-reward-hacking validation gate raincloud ($\Delta\mathrm{AUC}\ge +0.04$ pp; 29 promoted, median $+0.15$ pp vs.\ 286 gate-rejected, median $-0.14$ pp). \textbf{f}, Chronological timeline of all 326 proposals across generations 1--50 (29 promoted, 280 filtered, 17 harmful vetoes). \textbf{g}, Online co-evolution telemetry across all 55 waves (228 rounds across base \twoe{} and unified \onetwoe{} runs): pre-wave gradient norm versus post-wave $\Delta\mathrm{Solve}$. \textbf{h}, Online Darwinian critic pruning ($36\to 12$ active AST critics) and \onee{} radical / chiral $R/S$ solve trajectory across 128 unified rounds, marking the published co-evolved checkpoint.}
+\label{fig:ext_redqueen}
+\end{figure}
+
+\section*{Data Availability}
+All audited pharmacopoeia benchmarks (2,329 FDA small-molecule drugs, 19,724 ChemCensor-audited reactions, 1,190 multi-benchmark targets, and the 18,811-reaction unified \onetwoe{} frontier curriculum plus 1,228-reaction InChIKey-14 zero-leakage external test set) and evaluation manifests are archived in the public \replan{} repository (\url{https://github.com/wangyu-sd/MechET}, \texttt{paper/RetroE-NMI-paper/}) and will be deposited with a permanent Zenodo DOI upon acceptance.
+
+\section*{Code Availability}
+The modular \texttt{retro\_e} package, Triple-Gate AND--OR search engine, executable Red-Queen AST critic framework, quantum-auditing wrappers, and all figure-generation and evaluation scripts are openly available under an open-source license at \url{https://github.com/wangyu-sd/MechET}.
+
+\section*{Author Contributions}
+All authors contributed to conceptualization, methodology, software implementation, experimental auditing, and manuscript preparation.
+
+\section*{Competing Interests}
+The authors declare no competing interests.
+
+\section*{Acknowledgements}
+We acknowledge computational support for large-scale GPU training, neuro-symbolic tree search, and quantum-chemical auditing.
 
 \begin{thebibliography}{60}
 \small

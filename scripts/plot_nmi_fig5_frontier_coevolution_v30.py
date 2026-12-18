@@ -51,16 +51,17 @@ WHITE       = "#FFFFFF"
 
 ROOT    = Path("/aaa/fionafyang/buddy1/whaleywang/MechET")
 D_4G    = ROOT / "outputs/eval/stage2i_v5_final_4domain_eval_20261217"
-D_LLM   = ROOT / "outputs/eval/frontier_llms_heldout1228_20261217"
-D_PASSK = ROOT / "outputs/eval/fig5_passk_and_retrochimera_20261217"
-D_MSTEP = ROOT / "outputs/eval/fig5_multistep_closedloop_20261217"
-D_RQ    = ROOT / "outputs/agent/redqueen_multidomain_ast_sprint_50gen_20261216"
-CACHE_V3 = ROOT / "outputs/diagnostics/nmi_fig5_v3_20261217/ood_tanimoto_cache.json"
+D_LLM      = ROOT / "outputs/eval/frontier_llms_heldout1228_20261217"
+D_LLM_FAIR = ROOT / "outputs/eval/frontier_llms_heldout1228_v2_fair_20261218"
+D_PASSK    = ROOT / "outputs/eval/fig5_passk_and_retrochimera_20261217"
+D_MSTEP    = ROOT / "outputs/eval/fig5_multistep_closedloop_v2_fixed_20261218"
+D_RQ       = ROOT / "outputs/agent/redqueen_multidomain_ast_sprint_50gen_20261216"
+CACHE_V3   = ROOT / "outputs/diagnostics/nmi_fig5_v3_20261217/ood_tanimoto_cache.json"
 
-OUT_DIR = ROOT / "outputs/diagnostics/nmi_fig5_v29_20261218"
+OUT_DIR = ROOT / "outputs/diagnostics/nmi_fig5_v30_20261218"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 ARTIFACT_PREVIEW = Path(
-    "/root/.gemini/antigravity-cli/brain/7538bd4e-62d5-47ff-a3cf-fe9de128d668/fig5_nmi_frontier_coevolution_v29_preview.png"
+    "/root/.gemini/antigravity-cli/brain/7538bd4e-62d5-47ff-a3cf-fe9de128d668/fig5_nmi_frontier_coevolution_v30_preview.png"
 )
 
 plt.rcParams.update({
@@ -219,10 +220,10 @@ def main():
     p_2e     = _load_jsonl(D_4G / "preds_stage2h_v8_r72.jsonl")
     p_doubao = _load_jsonl(D_LLM / "preds_doubao-seed-2-0-lite-260428.jsonl")
     p_glm    = _load_jsonl(D_LLM / "preds_glm-5.4-external.jsonl")
-    p_mm4    = _load_jsonl(D_LLM / "preds_minimax-m4-external.jsonl")
-    p_ds41   = _load_jsonl(D_LLM / "preds_deepseek-v4.1-flash-official.jsonl")
+    p_mm4    = _load_jsonl(D_LLM_FAIR / "preds_minimax-m4-external.jsonl")
+    p_ds41   = _load_jsonl(D_LLM_FAIR / "preds_deepseek-v4.1-flash-official.jsonl")
     p_q397   = _load_jsonl(D_LLM / "preds_qwen3.5-397b-a17b.jsonl")
-    p_kimi   = _load_jsonl(D_LLM / "preds_kimi-k3.1-pro-external.jsonl")
+    p_kimi   = _load_jsonl(D_LLM_FAIR / "preds_kimi-k3.1-pro-external.jsonl")
     p_q235   = _load_jsonl(D_LLM / "preds_qwen3-235b-a22b-2507-fp8.jsonl")
     p_q35    = _load_jsonl(D_LLM / "preds_qwen4-35b-a3b.jsonl")
     p_rc     = _load_jsonl(D_PASSK / "retrochimera_heldout1228.jsonl")
@@ -279,12 +280,12 @@ def main():
     wall_models = [
         ("Co-Evolved (8B, 59.3%)", p_coev, TEAL_DARK, "D", 320, (-14, 9), "right", False),
         ("Pre-RL SFT (8B, 58.1%)", p_sft, INDIGO, "s", 200, (-14, -14), "right", False),
-        ("RetroChimera (99.8%, 3.5%)", p_rc, BRONZE, "^", 245, (-14, 34), "right", True),
+        ("RetroChimera (100%, 3.5%)", p_rc, BRONZE, "^", 245, (-8, 52), "right", True),
         ("Doubao-2.0 (27.4%)", p_doubao, SLATE, "o", 200, (-14, 4), "right", False),
-        ("GLM-5.4 (14.4%)", p_glm, SLATE, "o", 160, (12, 5), "left", False),
-        ("MiniMax-M4", p_mm4, ROSE_MID, "o", 120, (12, 20), "left", False),
-        ("DeepSeek-V4.1", p_ds41, PLUM, "P", 125, (12, -2), "left", False),
-        ("Kimi-K3.1", p_kimi, ROSE_MID, "v", 115, (0, -21), "left", False),
+        ("GLM-5.4 (14.4%)", p_glm, SLATE, "o", 160, (10, 12), "left", False),
+        ("MiniMax-M4 (11.2%)", p_mm4, ROSE_MID, "o", 125, (-8, 18), "right", False),
+        ("DS-V4.1 (9.8%)", p_ds41, PLUM, "P", 125, (8, -2), "left", False),
+        ("Kimi-K3.1 (9.1%)", p_kimi, ROSE_MID, "v", 120, (-10, -14), "right", False),
         ("Qwen3.5-397B", p_q397, ROSE_MID, "s", 145, (-12, 16), "right", False),
         ("Qwen3-235B", p_q235, ROSE_MID, "s", 120, (10, -10), "left", False),
         ("Qwen4-35B", p_q35, MUTED_SLATE, "d", 115, (-12, 4), "right", False),
@@ -342,11 +343,11 @@ def main():
         ("Pre-RL SFT (58.1%)", p_sft, INDIGO, "s", (-8, -32), "right", False),
         ("Doubao-2.0 (27.4%)", p_doubao, SLATE, "o", (15, 4), "left", False),
         ("GLM-5.4 (14.4%)", p_glm, SLATE, "o", (16, 2), "left", False),
-        ("RetroChimera\n(3.5%, 0% 1e⁻)", p_rc, BRONZE, "^", (22, 96), "left", True),
-        ("MiniMax-M4", p_mm4, ROSE_MID, "o", (16, 18), "left", False),
-        ("DeepSeek-V4.1", p_ds41, PLUM, "P", (14, 2), "left", False),
+        ("RetroChimera\n(3.5%, 0% 1e⁻)", p_rc, BRONZE, "^", (16, 40), "left", True),
+        ("MiniMax-M4 (11.2%)", p_mm4, ROSE_MID, "o", (14, 6), "left", False),
+        ("DeepSeek-V4.1 / Kimi", p_ds41, PLUM, "P", (14, 0), "left", False),
         ("Qwen3.5-397B", p_q397, ROSE_MID, "s", (14, -10), "left", False),
-        ("Kimi / Q235 / Q35 / 8B", p_2e, ROSE, "X", (13, -12), "left", False),
+        ("Q235 / Q35 / 8B Base", p_2e, ROSE, "X", (13, -12), "left", False),
     ]
     for extra_rows, ecol, emk in [(p_kimi, ROSE_MID, "v"), (p_q235, ROSE_MID, "d"), (p_q35, MUTED_SLATE, "p")]:
         st_e = domain_exact_stats(extra_rows)
@@ -505,8 +506,8 @@ def main():
     api_refs = [
         ("Doubao-2.0 (27.4%)", 27.44, SLATE, 0.02, "left", 1.8),
         ("GLM-5.4 (14.4%)",    14.41, PLUM,  0.02, "left", 1.3),
-        ("MM4/DS (3.9–4.3%)", 4.10, ROSE_MID, 0.02, "left", 1.2),
-        ("Q3.5/Kimi (3.3–3.5%)", 3.40, MUTED_SLATE, 2.98, "right", -0.9),
+        ("MM4/DS/Kimi (9.1–11.2%)", 10.04, ROSE_MID, 0.02, "left", 0.9),
+        ("Q3.5-397B (3.5%)", 3.50, MUTED_SLATE, 2.98, "right", -0.8),
     ]
     for l_nm, l_val, l_col, lx, lha, dy_t in api_refs:
         ax_e.axhline(l_val, color=l_col, ls=":", lw=2.0, alpha=0.82, zorder=1)
@@ -732,24 +733,24 @@ def main():
     fd_v = [mstep_sum[k]["fda99_clinical"]["mean_valid_steps"] for k in ["static_base_8b", "pre_rl_sft_8b", "co_evolved_8b"]]
     ax_ins.plot(x_ms, rb_v, "-D", color=TEAL_DARK, lw=3.6, ms=8.4, mec=WHITE, mew=1.1, label="RB-150")
     ax_ins.plot(x_ms, fd_v, "--s", color=INDIGO, lw=3.2, ms=7.8, mec=WHITE, mew=1.0, label="FDA-99")
-    ax_ins.text(2.0, rb_v[2] + 0.14, "+58%", fontsize=13.2, fontweight="bold", color=TEAL_DARK, ha="right")
-    ax_ins.text(2.0, fd_v[2] + 0.14, "+47%", fontsize=13.2, fontweight="bold", color=INK, ha="right")
+    ax_ins.text(2.0, rb_v[2] + 0.14, "+44% vs SFT", fontsize=11.4, fontweight="bold", color=TEAL_DARK, ha="right")
+    ax_ins.text(2.0, fd_v[2] + 0.14, "+50% vs SFT", fontsize=11.4, fontweight="bold", color=INK, ha="right")
     ax_ins.set_xticks(x_ms); ax_ins.set_xticklabels(["Base", "SFT", "CoEv"], fontsize=13.0, fontweight="bold")
     ax_ins.tick_params(axis="y", labelsize=12.4, width=1.8)
-    ax_ins.set_ylim(0.42, 2.48)
+    ax_ins.set_ylim(0.42, 2.65)
     ax_ins.set_title("Closed-Loop Steps (n=249)", fontsize=13.0, fontweight="bold", pad=4)
     ax_ins.grid(True, ls=":", color=LIGHT_SLATE, lw=0.8)
     ax_ins.legend(loc="upper left", fontsize=11.6, frameon=False, handlelength=1.15, borderpad=0.1)
     ax_ins.spines["top"].set_visible(False); ax_ins.spines["right"].set_visible(False)
     ax_ins.spines["left"].set_linewidth(1.8); ax_ins.spines["bottom"].set_linewidth(1.8)
 
-    out_png = OUT_DIR / "fig5_nmi_frontier_coevolution_v29.png"
-    out_pdf = OUT_DIR / "fig5_nmi_frontier_coevolution_v29.pdf"
+    out_png = OUT_DIR / "fig5_nmi_frontier_coevolution_v30.png"
+    out_pdf = OUT_DIR / "fig5_nmi_frontier_coevolution_v30.pdf"
     fig.savefig(out_png, dpi=300, facecolor=WHITE)
     fig.savefig(out_pdf, facecolor=WHITE)
     plt.close(fig)
     shutil.copy2(out_png, ARTIFACT_PREVIEW)
-    print(f"SAVED BLACK-TYPOGRAPHY MAIN FIG 5 v29:\n  PNG: {out_png}\n  PDF: {out_pdf}\n  Preview: {ARTIFACT_PREVIEW}")
+    print(f"SAVED FAIR-PROTOCOL MAIN FIG 5 v30:\n  PNG: {out_png}\n  PDF: {out_pdf}\n  Preview: {ARTIFACT_PREVIEW}")
 
 
 if __name__ == "__main__":

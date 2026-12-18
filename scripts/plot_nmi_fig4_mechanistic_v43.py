@@ -428,8 +428,8 @@ def _draw_panel_e_glorius_paired_box(fig, rect, v5: dict):
     pr = v5["paired_rehab"]
     ax.text(
         0.04, 0.98,
-        f"13/14 Pairs Gain (+12.6 pp)\nMed: {np.median(pre_a):.1f}→{np.median(post_a):.1f}% | +{pr['rehab_gain']} vs −{pr['regress_loss']}\n"
-        + r"Exact binomial $p=5.4\times 10^{-4}$",
+        f"13/14 Pairs (+12.6 pp, binom. p=0.0018)\nMed: {np.median(pre_a):.1f}→{np.median(post_a):.1f}% | URSA +{pr['rehab_gain']}/−{pr['regress_loss']}\n"
+        + r"Paired McNemar $p=5.4\times 10^{-4}$",
         transform=ax.transAxes, fontsize=10.3, fontweight="bold", color=INK, ha="left", va="top",
     )
 
@@ -522,7 +522,7 @@ def _draw_panel_g_supply_chain_box(fig, rect, raw: dict, v20: dict):
     sc = raw["supply_chain_dist"]
     rc_sc = json.loads((DIAG / "fig4g_pure_rc_top4_shock_20261217.json").read_text(encoding="utf-8"))
     groups = [
-        ("Top-200\nHubs", np.array(sc["deg200_boot_t1"]), np.array(rc_sc["deg200_rc_t4"]), np.array(sc["deg200_boot_t4"]), "+27.0pp\n(+1.3 vs RC)"),
+        ("Top-200\nHubs", np.array(sc["deg200_boot_t1"]), np.array(rc_sc["deg200_rc_t4"]), np.array(rc_sc["deg200_re_t4"]), "+27.0pp\n(+1.1 vs RC)"),
         ("Top-100\nHubs", np.array(sc["deg100_boot_t1"]), np.array(rc_sc["deg100_rc_t4"]), np.array(sc["deg100_boot_t4"]), "+25.2pp\n(+1.0 vs RC)"),
         ("MC 200\nRand.", np.array(sc["mc200_seed_t1"]), np.array(rc_sc["mc200_rc_t4"]), np.array(sc["mc200_seed_t4"]), "+9.8pp\n(Parity RC)"),
         ("BTX 100\nArom.", np.array(sc["btx100_boot_t1"]), np.array(rc_sc["btx100_rc_t4"]), np.array(sc["btx100_boot_t4"]), "+5.6pp\n(+0.3 vs RC)"),
@@ -801,7 +801,7 @@ def _draw_panel_j_fda99_boundary(fig, rect):
                  bbox=dict(boxstyle="round,pad=0.14", facecolor=WHITE, edgecolor=TEAL_SOFT, lw=0.9, alpha=0.94), zorder=6)
     ax_main.text(1055, 0.05, "Invalid SMILES", ha="right", va="center", fontsize=9.0, fontweight="bold", color=ROSE,
                  bbox=dict(boxstyle="round,pad=0.12", facecolor=WHITE, edgecolor=ROSE_SOFT, lw=0.8, alpha=0.94), zorder=6)
-    ax_main.text(145, 1.72, f"{rescued_cnt} Invalid Drugs Rescued to ≥0.95 Mass Balance · Chiral {ch_h:.1f}%→{ch_i:.1f}%",
+    ax_main.text(145, 1.72, f"{rescued_cnt} Invalid Drugs Rescued to [0.90, 1.10] Mass Band · Chiral {ch_h:.1f}%→{ch_i:.1f}%",
                  ha="left", va="top", fontsize=9.6, fontweight="bold", color=INK,
                  bbox=dict(boxstyle="round,pad=0.20", facecolor=WHITE, edgecolor=TEAL_MID, lw=1.0, alpha=0.95), zorder=7)
 
