@@ -7,13 +7,6 @@
     "bertz": 1809.1,
     "chiral": 15,
     "rings": 4,
-    "fgs": [
-      "Alcohol / Phenol (-OH)",
-      "Ester / Lactone",
-      "Amide / Lactam",
-      "Ketone",
-      "Alkene / Polyene"
-    ],
     "steps_A": 4,
     "steps_B": 5
   },
@@ -25,12 +18,6 @@
     "bertz": 2742.5,
     "chiral": 6,
     "rings": 10,
-    "fgs": [
-      "Amide / Lactam",
-      "Boc / Carbamate",
-      "Imidazole / Benzimidazole",
-      "Fluorinated Motif"
-    ],
     "steps_A": 8,
     "steps_B": 5
   },
@@ -42,13 +29,6 @@
     "bertz": 2011.6,
     "chiral": 11,
     "rings": 6,
-    "fgs": [
-      "Alcohol / Phenol (-OH)",
-      "Ester / Lactone",
-      "Ketone",
-      "Boc / Carbamate",
-      "Alkene / Polyene"
-    ],
     "steps_A": 4,
     "steps_B": 3
   },
@@ -60,10 +40,6 @@
     "bertz": 1601.1,
     "chiral": 10,
     "rings": 8,
-    "fgs": [
-      "Alcohol / Phenol (-OH)",
-      "Ester / Lactone"
-    ],
     "steps_A": 4,
     "steps_B": 5
   },
@@ -75,10 +51,6 @@
     "bertz": 1352.5,
     "chiral": 10,
     "rings": 7,
-    "fgs": [
-      "Alcohol / Phenol (-OH)",
-      "Ester / Lactone"
-    ],
     "steps_A": 5,
     "steps_B": 4
   },
@@ -90,13 +62,6 @@
     "bertz": 851.2,
     "chiral": 11,
     "rings": 4,
-    "fgs": [
-      "Alcohol / Phenol (-OH)",
-      "Ester / Lactone",
-      "Ketone",
-      "Amine (1°/2°)",
-      "Alkene / Polyene"
-    ],
     "steps_A": 6,
     "steps_B": 5
   },
@@ -108,11 +73,6 @@
     "bertz": 2045.0,
     "chiral": 6,
     "rings": 6,
-    "fgs": [
-      "Amide / Lactam",
-      "Tertiary Amine",
-      "Boc / Carbamate"
-    ],
     "steps_A": 5,
     "steps_B": 8
   },
@@ -124,11 +84,6 @@
     "bertz": 993.7,
     "chiral": 10,
     "rings": 4,
-    "fgs": [
-      "Alcohol / Phenol (-OH)",
-      "Ester / Lactone",
-      "Alkene / Polyene"
-    ],
     "steps_A": 5,
     "steps_B": 4
   },
@@ -140,11 +95,6 @@
     "bertz": 1625.6,
     "chiral": 6,
     "rings": 5,
-    "fgs": [
-      "Alcohol / Phenol (-OH)",
-      "Amide / Lactam",
-      "Tertiary Amine"
-    ],
     "steps_A": 4,
     "steps_B": 6
   },
@@ -156,13 +106,6 @@
     "bertz": 894.5,
     "chiral": 9,
     "rings": 4,
-    "fgs": [
-      "Alcohol / Phenol (-OH)",
-      "Ester / Lactone",
-      "Ketone",
-      "Alkene / Polyene",
-      "Fluorinated Motif"
-    ],
     "steps_A": 3,
     "steps_B": 3
   },
@@ -174,12 +117,6 @@
     "bertz": 1299.3,
     "chiral": 7,
     "rings": 5,
-    "fgs": [
-      "Amide / Lactam",
-      "Ketone",
-      "Alkene / Polyene",
-      "Fluorinated Motif"
-    ],
     "steps_A": 3,
     "steps_B": 3
   },
@@ -191,10 +128,6 @@
     "bertz": 1387.6,
     "chiral": 6,
     "rings": 5,
-    "fgs": [
-      "Amide / Lactam",
-      "Ketone"
-    ],
     "steps_A": 4,
     "steps_B": 6
   },
@@ -206,14 +139,6 @@
     "bertz": 1614.6,
     "chiral": 5,
     "rings": 5,
-    "fgs": [
-      "Alcohol / Phenol (-OH)",
-      "Carboxylic Acid (-COOH)",
-      "Amide / Lactam",
-      "Amine (1°/2°)",
-      "Tertiary Amine",
-      "Fluorinated Motif"
-    ],
     "steps_A": 4,
     "steps_B": 6
   },
@@ -225,11 +150,6 @@
     "bertz": 1530.2,
     "chiral": 1,
     "rings": 6,
-    "fgs": [
-      "Amine (1°/2°)",
-      "Tertiary Amine",
-      "Fluorinated Motif"
-    ],
     "steps_A": 8,
     "steps_B": 8
   },
@@ -241,11 +161,6 @@
     "bertz": 1047.5,
     "chiral": 4,
     "rings": 5,
-    "fgs": [
-      "Amide / Lactam",
-      "Tertiary Amine",
-      "Fluorinated Motif"
-    ],
     "steps_A": 4,
     "steps_B": 4
   },
@@ -257,10 +172,6 @@
     "bertz": 920.2,
     "chiral": 5,
     "rings": 4,
-    "fgs": [
-      "Alkyl Halide",
-      "Boc / Carbamate"
-    ],
     "steps_A": 4,
     "steps_B": 5
   },
@@ -272,13 +183,6 @@
     "bertz": 1217.1,
     "chiral": 3,
     "rings": 3,
-    "fgs": [
-      "Alcohol / Phenol (-OH)",
-      "Amine (1°/2°)",
-      "Tertiary Amine",
-      "Sulfonamide / Sulfonate",
-      "Boc / Carbamate"
-    ],
     "steps_A": 6,
     "steps_B": 7
   },
@@ -290,13 +194,6 @@
     "bertz": 1062.5,
     "chiral": 4,
     "rings": 3,
-    "fgs": [
-      "Alcohol / Phenol (-OH)",
-      "Carboxylic Acid (-COOH)",
-      "Amide / Lactam",
-      "Amine (1°/2°)",
-      "Sulfonamide / Sulfonate"
-    ],
     "steps_A": 5,
     "steps_B": 5
   },
@@ -308,9 +205,6 @@
     "bertz": 1127.1,
     "chiral": 4,
     "rings": 4,
-    "fgs": [
-      "Amide / Lactam"
-    ],
     "steps_A": 3,
     "steps_B": 3
   },
@@ -322,12 +216,6 @@
     "bertz": 1225.2,
     "chiral": 2,
     "rings": 4,
-    "fgs": [
-      "Alcohol / Phenol (-OH)",
-      "Carboxylic Acid (-COOH)",
-      "Amide / Lactam",
-      "Alkene / Polyene"
-    ],
     "steps_A": 6,
     "steps_B": 7
   },
@@ -339,13 +227,6 @@
     "bertz": 1591.8,
     "chiral": 2,
     "rings": 4,
-    "fgs": [
-      "Alcohol / Phenol (-OH)",
-      "Carboxylic Acid (-COOH)",
-      "Amide / Lactam",
-      "Amine (1°/2°)",
-      "Imidazole / Benzimidazole"
-    ],
     "steps_A": 4,
     "steps_B": 4
   },
@@ -357,10 +238,6 @@
     "bertz": 993.3,
     "chiral": 2,
     "rings": 5,
-    "fgs": [
-      "Alcohol / Phenol (-OH)",
-      "Tertiary Amine"
-    ],
     "steps_A": 5,
     "steps_B": 5
   },
@@ -372,13 +249,6 @@
     "bertz": 1078.0,
     "chiral": 3,
     "rings": 3,
-    "fgs": [
-      "Alcohol / Phenol (-OH)",
-      "Carboxylic Acid (-COOH)",
-      "Ester / Lactone",
-      "Amide / Lactam",
-      "Boc / Carbamate"
-    ],
     "steps_A": 5,
     "steps_B": 5
   },
@@ -390,11 +260,6 @@
     "bertz": 1186.3,
     "chiral": 3,
     "rings": 4,
-    "fgs": [
-      "Amide / Lactam",
-      "Tertiary Amine",
-      "Aryl Halide (Cl/Br/I)"
-    ],
     "steps_A": 3,
     "steps_B": 3
   },
@@ -406,10 +271,6 @@
     "bertz": 1084.3,
     "chiral": 1,
     "rings": 4,
-    "fgs": [
-      "Alcohol / Phenol (-OH)",
-      "Amine (1°/2°)"
-    ],
     "steps_A": 7,
     "steps_B": 7
   },
@@ -421,10 +282,6 @@
     "bertz": 1263.9,
     "chiral": 2,
     "rings": 5,
-    "fgs": [
-      "Amine (1°/2°)",
-      "Fluorinated Motif"
-    ],
     "steps_A": 3,
     "steps_B": 7
   },
@@ -436,9 +293,6 @@
     "bertz": 1592.9,
     "chiral": 0,
     "rings": 4,
-    "fgs": [
-      "Fluorinated Motif"
-    ],
     "steps_A": 8,
     "steps_B": 6
   },
@@ -450,11 +304,6 @@
     "bertz": 1211.6,
     "chiral": 1,
     "rings": 4,
-    "fgs": [
-      "Tertiary Amine",
-      "Aryl Halide (Cl/Br/I)",
-      "Fluorinated Motif"
-    ],
     "steps_A": 6,
     "steps_B": 6
   },
@@ -466,13 +315,6 @@
     "bertz": 1216.1,
     "chiral": 2,
     "rings": 4,
-    "fgs": [
-      "Alcohol / Phenol (-OH)",
-      "Carboxylic Acid (-COOH)",
-      "Amide / Lactam",
-      "Amine (1°/2°)",
-      "Alkene / Polyene"
-    ],
     "steps_A": 4,
     "steps_B": 4
   },
@@ -484,11 +326,6 @@
     "bertz": 1323.8,
     "chiral": 2,
     "rings": 4,
-    "fgs": [
-      "Amide / Lactam",
-      "Amine (1°/2°)",
-      "Alkene / Polyene"
-    ],
     "steps_A": 3,
     "steps_B": 3
   }

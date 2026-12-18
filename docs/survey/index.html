@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>复杂药物多步逆合成路线双盲专家评审问卷 | Blinded Retrosynthesis Evaluation</title>
+<title>复杂药物多步逆合成路线双盲专家评审 | Blinded Retrosynthesis Evaluation</title>
 <style>
   :root {
     --bg:#F8FAFC; --card:#FFFFFF; --border:#CBD5E1; --text:#0F172A; --muted:#475569;
-    --blue:#1D4ED8; --green:#15803D; --red:#B91C1C;
+    --blue:#1D4ED8; --blue-bg:#EFF6FF; --slate:#334155; --green:#15803D; --red:#B91C1C;
   }
   * { box-sizing:border-box; }
   body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--text); line-height:1.55; }
@@ -16,9 +16,9 @@
     padding:12px 20px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;
     box-shadow:0 2px 10px rgba(0,0,0,0.18);
   }
-  .topbar h1 { margin:0; font-size:16px; font-weight:700; }
+  .topbar h1 { margin:0; font-size:15.5px; font-weight:700; }
   .bar-right { display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:13px; }
-  .pbar { width:150px; height:8px; background:#334155; border-radius:99px; overflow:hidden; }
+  .pbar { width:140px; height:8px; background:#334155; border-radius:99px; overflow:hidden; }
   .pfill { height:100%; background:#38BDF8; width:0%; transition:width 0.25s; }
   .btn { border:none; border-radius:6px; padding:8px 13px; font-size:13px; font-weight:600; cursor:pointer; }
   .btn:hover { opacity:0.9; }
@@ -26,7 +26,7 @@
   .btn-green { background:#16A34A; color:#FFF; }
   .btn-dark { background:#334155; color:#FFF; }
   .btn-outline { background:#FFF; color:#1E293B; border:1px solid #CBD5E1; }
-  .wrap { max-width:1380px; margin:18px auto; padding:0 16px 80px; }
+  .wrap { max-width:1360px; margin:18px auto; padding:0 16px 80px; }
   .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:18px 22px; margin-bottom:18px; box-shadow:0 1px 3px rgba(15,23,42,0.05); }
   .meta-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; margin-top:12px; }
   label.fld { display:flex; flex-direction:column; font-size:13px; font-weight:600; color:#334155; gap:4px; }
@@ -36,22 +36,65 @@
   .pill.active { border:2px solid var(--blue); background:#EFF6FF; color:var(--blue); }
   .pill.done { background:#DCFCE7; border-color:#16A34A; color:#15803D; }
   .pill.done.active { border:2px solid var(--blue); }
-  .tgt-row { display:grid; grid-template-columns:1.1fr 1fr; gap:18px; align-items:center; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; padding:12px 16px; margin-bottom:16px; }
+
+  /* Target panel */
+  .tgt-row { display:grid; grid-template-columns:1.15fr 1fr; gap:18px; align-items:center; background:#F8FAFC; border:1px solid #CBD5E1; border-radius:10px; padding:14px 18px; margin-bottom:18px; }
   @media (max-width:860px) { .tgt-row { grid-template-columns:1fr; } }
-  .tgt-row img { width:100%; max-height:300px; object-fit:contain; background:#FFF; border-radius:6px; border:1px solid #E2E8F0; cursor:zoom-in; }
+  .svg-target { width:100%; height:290px; background:#FFF; border:1px solid #E2E8F0; border-radius:8px; padding:8px; cursor:zoom-in; display:flex; align-items:center; justify-content:center; }
   .fg-tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
   .fg-tag { background:#EFF6FF; color:#1E40AF; border:1px solid #BFDBFE; border-radius:99px; padding:2px 9px; font-size:12px; font-weight:600; }
-  .routes-wrap.side { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start; }
-  .routes-wrap.stack { display:grid; grid-template-columns:1fr; gap:18px; }
-  @media (max-width:960px) { .routes-wrap.side { grid-template-columns:1fr; } }
-  .rbox { border:1px solid #CBD5E1; border-radius:8px; padding:10px; background:#FFF; }
-  .rbox img { width:100%; height:auto; display:block; border-radius:6px; cursor:zoom-in; }
-  .zhint { font-size:12px; color:#64748B; text-align:right; margin-top:4px; }
-  .qsec { margin-top:16px; padding:14px 16px; background:#F8FAFC; border:1px solid #CBD5E1; border-radius:8px; }
+
+  /* Routes container */
+  .routes-wrap.stack { display:grid; grid-template-columns:1fr; gap:20px; }
+  .routes-wrap.side { display:grid; grid-template-columns:1fr 1fr; gap:18px; align-items:start; }
+  @media (max-width:1050px) { .routes-wrap.side { grid-template-columns:1fr; } }
+
+  .route-panel { border:1.5px solid #CBD5E1; border-radius:10px; overflow:hidden; background:#FFF; }
+  .route-hdr { padding:12px 16px; color:#FFF; font-weight:700; font-size:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; }
+  .route-hdr.A { background:#1D4ED8; }
+  .route-hdr.B { background:#334155; }
+  .strategy-box { padding:12px 16px; background:#F8FAFC; border-bottom:1px solid #CBD5E1; font-size:13.5px; }
+  .strategy-zh { color:#0F172A; font-weight:600; margin-bottom:3px; }
+  .strategy-en { color:#475569; font-size:12.5px; font-style:italic; }
+
+  /* Individual Step Card */
+  .step-card { padding:12px 16px; border-bottom:1px solid #E2E8F0; }
+  .step-card:nth-child(even) { background:#FAFBFD; }
+  .step-card:last-child { border-bottom:none; }
+  .step-top { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:6px; }
+  .step-badge { display:inline-block; padding:2px 10px; border-radius:6px; font-size:12.5px; font-weight:700; }
+  .step-badge.A { background:#DBEAFE; color:#1E40AF; border:1px solid #93C5FD; }
+  .step-badge.B { background:#E2E8F0; color:#0F172A; border:1px solid #94A3B8; }
+  .step-title { font-size:14px; font-weight:700; color:#0F172A; }
+  .step-title span.en { font-weight:500; color:#475569; font-size:13px; margin-left:6px; }
+  .step-stoich { font-size:12px; color:#64748B; background:#F1F5F9; padding:2px 8px; border-radius:4px; }
+  .step-desc { font-size:12.8px; color:#334155; margin-bottom:8px; }
+  .step-desc .en { color:#64748B; font-size:12px; display:block; margin-top:2px; }
+  .tgt-badge { background:#DCFCE7; color:#15803D; border:1px solid #16A34A; border-radius:5px; padding:2px 8px; font-size:11.5px; font-weight:700; }
+
+  /* Vector Reaction Row */
+  .rxn-row { display:flex; align-items:center; gap:8px; width:100%; }
+  .rxn-reacts { flex:1.45; display:flex; align-items:center; gap:6px; min-width:0; }
+  .rxn-prod { flex:1; display:flex; align-items:center; min-width:0; }
+  .mol-box { flex:1; height:190px; background:#FFF; border:1px solid #E2E8F0; border-radius:6px; padding:4px; cursor:zoom-in; display:flex; align-items:center; justify-content:center; min-width:0; transition:border-color 0.15s; }
+  .mol-box:hover { border-color:#2563EB; }
+  .mol-box.small { flex:0.65; }
+  .rxn-plus { font-size:22px; font-weight:700; color:#334155; padding:0 2px; flex-shrink:0; }
+  .rxn-arrow { flex-shrink:0; width:46px; display:flex; align-items:center; justify-content:center; }
+  @media (max-width:720px) {
+    .rxn-row { flex-direction:column; }
+    .rxn-reacts, .rxn-prod { width:100%; }
+    .rxn-arrow { transform:rotate(90deg); height:32px; }
+    .mol-box { height:160px; }
+  }
+
+  /* Evaluation Form */
+  .qsec { margin-top:18px; padding:16px 18px; background:#F8FAFC; border:1.5px solid #CBD5E1; border-radius:10px; }
   .qtitle { font-size:14px; font-weight:700; margin-bottom:8px; color:#0F172A; }
+  .qtitle small { font-weight:400; color:#475569; margin-left:6px; }
   .matrix-row { display:grid; grid-template-columns:86px 1fr; gap:10px; align-items:center; margin-bottom:8px; }
   @media (max-width:640px) { .matrix-row { grid-template-columns:1fr; } }
-  .rlabel { font-weight:700; font-size:13.5px; color:#1E293B; }
+  .rlabel { font-weight:700; font-size:13.5px; }
   .likert { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
   .likert label { text-align:center; border:1px solid #CBD5E1; border-radius:6px; padding:7px 4px; cursor:pointer; font-size:12.5px; background:#FFF; }
   .likert input { display:none; }
@@ -68,9 +111,12 @@
   .pref label.sel { background:#0F172A; color:#FFF; border-color:#0F172A; }
   .note { width:100%; padding:8px 10px; border:1px solid #CBD5E1; border-radius:6px; font-size:13px; margin-top:10px; }
   .pager { display:flex; justify-content:space-between; align-items:center; margin-top:18px; flex-wrap:wrap; gap:10px; }
-  .lightbox { display:none; position:fixed; inset:0; z-index:999; background:rgba(15,23,42,0.92); align-items:center; justify-content:center; padding:16px; cursor:zoom-out; }
+
+  /* Vector Lightbox (infinite crisp zoom!) */
+  .lightbox { display:none; position:fixed; inset:0; z-index:999; background:rgba(15,23,42,0.9); align-items:center; justify-content:center; padding:24px; cursor:zoom-out; }
   .lightbox.open { display:flex; }
-  .lightbox img { max-width:97vw; max-height:95vh; background:#FFF; border-radius:8px; }
+  .lightbox-inner { width:min(92vw, 1000px); height:min(86vh, 720px); background:#FFF; border-radius:12px; padding:24px; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .lightbox-inner svg { width:100% !important; height:100% !important; }
   .modal { display:none; position:fixed; inset:0; z-index:1000; background:rgba(15,23,42,0.7); align-items:center; justify-content:center; padding:16px; }
   .modal.open { display:flex; }
   .modal-box { background:#FFF; border-radius:12px; padding:24px; max-width:540px; width:100%; box-shadow:0 12px 32px rgba(0,0,0,0.25); }
@@ -80,12 +126,12 @@
 <body>
 
 <div class="topbar">
-  <h1>复杂药物多步逆合成路线双盲专家评审（Blinded Organic Synthesis Evaluation）</h1>
+  <h1>复杂药物多步逆合成路线双盲专家评审 | Blinded Retrosynthesis Expert Evaluation</h1>
   <div class="bar-right">
     <span id="progText">已完成 0 / 30</span>
     <div class="pbar"><div class="pfill" id="progFill"></div></div>
-    <button class="btn btn-dark" id="layoutBtn" onclick="toggleLayout()">切换：上下超大图</button>
-    <button class="btn btn-green" onclick="openSubmitModal()">提交答卷</button>
+    <button class="btn btn-dark" id="layoutBtn" onclick="toggleLayout()">切换：左右并排对照</button>
+    <button class="btn btn-green" onclick="openSubmitModal()">提交答卷 / Submit</button>
   </div>
 </div>
 
@@ -93,79 +139,78 @@
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
       <strong style="font-size:15.5px;">评审说明 / Evaluation Guide</strong>
-      <span class="badge">原图无损高清 · 点击任意路线图可全屏放大 · 自动本地保存进度</span>
+      <span class="badge">纯矢量 SVG 无限高清 · 中英双语路线思路与分步注释 · 点击任意分子可全屏放大</span>
     </div>
-    <p style="margin:8px 0 6px;font-size:13.5px;color:#334155;">
-      本双盲问卷精选 <b>30 个高复杂度 FDA 批准药物</b>（高 BertzCT、多环、多手性中心）。每题提供两条匿名多步路线（<b>Route A</b> 与 <b>Route B</b>，顺序已随机打乱，按正向合成顺序 <b>Step 1 → Target</b> 排列并附每步反应类型注释）。
-      评分锚点：<b>1 分</b>=存在致命机理/选择性缺陷不可行；<b>3 分</b>=一般需较大改动；<b>5 分</b>=可直接进实验室尝试。全程约 15 分钟。
+    <p style="margin:8px 0 4px;font-size:13.5px;color:#334155;">
+      本双盲问卷精选 <b>30 个高复杂度 FDA 批准药物</b>（高 BertzCT、多环、多手性中心）。每题给出两条匿名多步路线（<b>Route A</b> 与 <b>Route B</b>，顺序已随机打乱，按正向合成顺序 <b>Step 1 → Target</b> 排列），并附<b>整体合成思路</b>与<b>每步转化中英双语说明</b>。
+      评分锚点：<b>1 分</b>=存在致命机理/选择性缺陷不可行；<b>3 分</b>=一般需较大改动；<b>5 分</b>=可直接进实验室尝试。全程约 15 分钟，进度自动保存。
+    </p>
+    <p style="margin:0 0 8px;font-size:12.5px;color:#64748B;">
+      <i>Each of the 30 anonymized FDA drugs is paired with two blinded forward-ordered multi-step routes (Route A vs. Route B, randomized). All structures are rendered as lossless vector SVGs (click any molecule to zoom). Rate lab executability (1–5), flag fatal mechanistic/selectivity flaws, and choose your overall preferred route.</i>
     </p>
     <div class="meta-grid">
-      <label class="fld">专家姓名或代号（可匿名）<input id="m_name" placeholder="例如：张教授 / Prof. Zhang" oninput="saveMeta()" /></label>
-      <label class="fld">单位与职称<input id="m_affil" placeholder="例如：XX大学 化学系 教授" oninput="saveMeta()" /></label>
-      <label class="fld">有机合成研究年限
+      <label class="fld">专家姓名或代号 / Name or ID（可匿名）<input id="m_name" placeholder="例如：张教授 / Prof. Zhang" oninput="saveMeta()" /></label>
+      <label class="fld">单位与职称 / Affiliation & Title<input id="m_affil" placeholder="例如：XX大学 化学系 教授" oninput="saveMeta()" /></label>
+      <label class="fld">有机合成研究年限 / Experience
         <select id="m_years" onchange="saveMeta()">
-          <option value="">请选择</option>
-          <option value="3-5">3–5 年（博士生 / 博后）</option>
-          <option value="5-10">5–10 年（青年教师 / 高级研究员）</option>
-          <option value="10+">10 年以上（教授 / 首席科学家）</option>
+          <option value="">请选择 / Select</option>
+          <option value="3-5">3–5 年（PhD / Postdoc）</option>
+          <option value="5-10">5–10 年（PI / Senior Chemist）</option>
+          <option value="10+">10 年以上（Professor / Principal Scientist）</option>
         </select>
       </label>
-      <label class="fld">主要研究方向<input id="m_area" placeholder="例如：全合成 / 药物化学 / 方法学" oninput="saveMeta()" /></label>
+      <label class="fld">主要研究方向 / Specialty<input id="m_area" placeholder="例如：全合成 / 药物化学 / 方法学" oninput="saveMeta()" /></label>
     </div>
   </div>
 
   <div class="card" style="padding:12px 16px;">
-    <div style="font-size:12.5px;color:#475569;margin-bottom:8px;">题目快速导航（绿色 = 本题已完成）：</div>
+    <div style="font-size:12.5px;color:#475569;margin-bottom:8px;">题目快速导航 / Question Navigator（绿色 = 已完成 / Done）：</div>
     <div class="pills" id="navPills"></div>
   </div>
 
-  <div class="card" id="caseCard">正在加载题目数据...</div>
+  <div class="card" id="caseCard">正在加载矢量分子数据... / Loading vector structures...</div>
 </div>
 
 <div class="lightbox" id="lightbox" onclick="this.classList.remove('open')">
-  <img id="lightboxImg" src="" alt="Full resolution view" />
+  <div class="lightbox-inner" id="lightboxInner"></div>
 </div>
 
 <div class="modal" id="submitModal">
   <div class="modal-box">
-    <h3 style="margin:0 0 10px;">提交双盲评审结果</h3>
+    <h3 style="margin:0 0 10px;">提交双盲评审结果 / Submit Evaluation</h3>
     <p id="submitStatus" style="font-size:14px;color:#334155;margin:0 0 16px;"></p>
     <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;">
-      <button class="btn btn-blue" id="cloudSubmitBtn" onclick="submitToCloud()" style="display:none;">一键云端提交</button>
-      <button class="btn btn-green" onclick="exportJSON()">下载结果文件 (.json)</button>
-      <button class="btn btn-outline" onclick="copyJSON()">一键复制结果文本</button>
+      <button class="btn btn-blue" id="cloudSubmitBtn" onclick="submitToCloud()">一键云端提交 / Submit Online</button>
+      <button class="btn btn-green" onclick="exportJSON()">下载备份 (.json)</button>
+      <button class="btn btn-outline" onclick="copyJSON()">复制文本</button>
       <button class="btn btn-outline" onclick="document.getElementById('submitModal').classList.remove('open')">关闭</button>
     </div>
   </div>
 </div>
 
 <script>
-// =========================================================================
-// 可选云端自动收卷配置（支持 Formspree / Web3Forms / 飞书或钉钉 Webhook）：
-// 填入免费 endpoint 后，老师点“一键云端提交”数据自动发送到你邮箱或群里！
-// =========================================================================
-const CLOUD_ENDPOINT = "/api/submit"; // Same-origin Cloudflare Pages Function -> SURVEY_KV
-
+const CLOUD_ENDPOINT = "/api/submit";
 const STORAGE_KEY = "retrosynth_nmi_tier3_web_v2";
 const FLAWS = [
-  {id:"none", label:"无明显致命缺陷"},
-  {id:"chemo", label:"化学选择性/官能团冲突"},
-  {id:"regio", label:"区域选择性错误"},
-  {id:"stereo", label:"立体化学失控/消旋"},
-  {id:"mech", label:"电子流/机理不通"},
-  {id:"pg_redox", label:"保护基/氧化还原冗余"}
+  {id:"none", label:"无明显缺陷 (None)"},
+  {id:"chemo", label:"化学选择性/官能团冲突 (Chemoselectivity)"},
+  {id:"regio", label:"区域选择性错误 (Regioselectivity)"},
+  {id:"stereo", label:"立体化学失控/消旋 (Stereochemistry)"},
+  {id:"mech", label:"电子流/机理不通 (Invalid Mechanism)"},
+  {id:"pg_redox", label:"保护基/氧化还原冗余 (PG/Redox)"}
 ];
 const PREFS = [
-  {val:"strong_A", label:"强烈推荐 Route A"},
-  {val:"lean_A", label:"倾向 Route A"},
+  {val:"strong_A", label:"强烈推荐 Route A (Strong A)"},
+  {val:"lean_A", label:"倾向 Route A (Lean A)"},
   {val:"tie", label:"两者相当 (Tie)"},
-  {val:"lean_B", label:"倾向 Route B"},
-  {val:"strong_B", label:"强烈推荐 Route B"}
+  {val:"lean_B", label:"倾向 Route B (Lean B)"},
+  {val:"strong_B", label:"强烈推荐 Route B (Strong B)"}
 ];
 
-let CASES = [];
+let INDEX = [];
+const CASE_CACHE = {};
 let curIdx = 0;
-let layoutMode = "stack"; // Default: full-width vertical stack for maximum clarity!
+let layoutMode = "stack";
 let state = loadState();
 
 function loadState() {
@@ -194,10 +239,10 @@ function isDone(qid) {
   return a && a.exec_A !== null && a.exec_B !== null && a.pref !== null;
 }
 function updateProgress() {
-  const done = CASES.filter(c => isDone(c.qid)).length;
-  document.getElementById("progText").textContent = `已完成 ${done} / ${CASES.length}`;
-  document.getElementById("progFill").style.width = CASES.length ? `${(done/CASES.length)*100}%` : "0%";
-  document.getElementById("navPills").innerHTML = CASES.map((c,i) => {
+  const done = INDEX.filter(c => isDone(c.qid)).length;
+  document.getElementById("progText").textContent = `已完成 ${done} / ${INDEX.length}`;
+  document.getElementById("progFill").style.width = INDEX.length ? `${(done/INDEX.length)*100}%` : "0%";
+  document.getElementById("navPills").innerHTML = INDEX.map((c,i) => {
     const cls = ["pill", i===curIdx?"active":"", isDone(c.qid)?"done":""].join(" ");
     return `<button class="${cls}" onclick="goTo(${i})">${c.case_num}</button>`;
   }).join("");
@@ -205,13 +250,13 @@ function updateProgress() {
 function toggleLayout() {
   layoutMode = (layoutMode === "stack") ? "side" : "stack";
   document.getElementById("layoutBtn").textContent = (layoutMode === "stack") ? "切换：左右并排对照" : "切换：上下满宽大图";
-  renderCase();
+  renderCurrent();
 }
-function zoomImg(src) {
-  document.getElementById("lightboxImg").src = src;
+function zoomSvg(el) {
+  document.getElementById("lightboxInner").innerHTML = el.innerHTML;
   document.getElementById("lightbox").classList.add("open");
 }
-function setExec(qid, side, v) { getAns(qid)["exec_"+side] = v; persist(); renderCase(); }
+function setExec(qid, side, v) { getAns(qid)["exec_"+side] = v; persist(); renderCurrent(); }
 function toggleFlaw(qid, side, fid) {
   const k = "flaws_"+side, arr = getAns(qid)[k];
   if (fid === "none") getAns(qid)[k] = arr.includes("none") ? [] : ["none"];
@@ -219,20 +264,79 @@ function toggleFlaw(qid, side, fid) {
     const f = arr.filter(x => x !== "none");
     getAns(qid)[k] = f.includes(fid) ? f.filter(x => x !== fid) : [...f, fid];
   }
-  persist(); renderCase();
+  persist(); renderCurrent();
 }
-function setPref(qid, v) { getAns(qid).pref = v; persist(); renderCase(); }
+function setPref(qid, v) { getAns(qid).pref = v; persist(); renderCurrent(); }
 function setNote(qid, v) { getAns(qid).note = v; persist(); }
-function goTo(i) {
-  curIdx = Math.max(0, Math.min(CASES.length-1, i));
-  renderCase();
-  window.scrollTo({top:160, behavior:"smooth"});
+
+async function goTo(i) {
+  curIdx = Math.max(0, Math.min(INDEX.length - 1, i));
+  await renderCurrent();
+  window.scrollTo({top:150, behavior:"smooth"});
 }
 
-function renderCase() {
-  if (!CASES.length) return;
-  const c = CASES[curIdx], ans = getAns(c.qid);
+async function fetchCase(qid) {
+  if (!CASE_CACHE[qid]) {
+    const r = await fetch(`data/${qid}.json`);
+    CASE_CACHE[qid] = await r.json();
+  }
+  return CASE_CACHE[qid];
+}
+
+function renderRouteHTML(side, routeObj) {
+  const arrowSvg = `<svg width="42" height="20" viewBox="0 0 42 20"><line x1="2" y1="10" x2="32" y2="10" stroke="#0F172A" stroke-width="2.6"/><polygon points="40,10 29,4 29,16" fill="#0F172A"/></svg>`;
+  const stepsHtml = routeObj.steps.map((st, idx) => {
+    const reactsHtml = st.reactant_svgs.map((svg, j) => {
+      const smallCls = (st.reactant_svgs.length >= 2 && j > 0) ? "small" : "";
+      const plus = (j < st.reactant_svgs.length - 1) ? `<span class="rxn-plus">+</span>` : "";
+      return `<div class="mol-box ${smallCls}" onclick="zoomSvg(this)" title="点击全屏高清放大 / Click to zoom">${svg}</div>${plus}`;
+    }).join("");
+    const tgtTag = st.is_target ? `<span class="tgt-badge">TARGET 目标产物</span>` : "";
+    return `
+      <div class="step-card">
+        <div class="step-top">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="step-badge ${side}">Step ${idx+1}</span>
+            <span class="step-title">${st.info.title_zh}<span class="en">${st.info.title_en}</span></span>
+            ${tgtTag}
+          </div>
+          <span class="step-stoich">${st.info.stoich}</span>
+        </div>
+        <div class="step-desc">
+          ${st.info.desc_zh}
+          <span class="en">${st.info.desc_en}</span>
+        </div>
+        <div class="rxn-row">
+          <div class="rxn-reacts">${reactsHtml}</div>
+          <div class="rxn-arrow">${arrowSvg}</div>
+          <div class="rxn-prod"><div class="mol-box" onclick="zoomSvg(this)" title="点击全屏高清放大 / Click to zoom">${st.product_svg}</div></div>
+        </div>
+      </div>`;
+  }).join("");
+
+  return `
+    <div class="route-panel">
+      <div class="route-hdr ${side}">
+        <span>Route ${side}（共 ${routeObj.summary.n_steps} 步，正向合成顺序 / ${routeObj.summary.n_steps} steps, forward order）</span>
+        <span style="font-size:12.5px;opacity:0.92;">${routeObj.summary.convergent ? "汇聚式 Convergent" : "线性 Linear"} · ${routeObj.summary.n_leaves} 起始原料</span>
+      </div>
+      <div class="strategy-box">
+        <div class="strategy-zh">整体合成思路：${routeObj.summary.zh}</div>
+        <div class="strategy-en">Route Strategy: ${routeObj.summary.en}</div>
+      </div>
+      ${stepsHtml}
+    </div>`;
+}
+
+async function renderCurrent() {
+  if (!INDEX.length) return;
+  const meta = INDEX[curIdx];
+  const card = document.getElementById("caseCard");
+  if (!CASE_CACHE[meta.qid]) card.innerHTML = `<div style="padding:30px;text-align:center;color:#475569;">正在加载 Case ${meta.case_num} 无损矢量分子...</div>`;
+  const c = await fetchCase(meta.qid);
+  const ans = getAns(c.qid);
   const fgHtml = (c.fgs||[]).map(x => `<span class="fg-tag">${x}</span>`).join("");
+
   const likertRow = (side) => [1,2,3,4,5].map(v => {
     const t = {1:"1 不可行",2:"2 风险高",3:"3 一般",4:"4 较可行",5:"5 可直接做"}[v];
     return `<label class="${ans['exec_'+side]===v?'sel':''}" onclick="setExec('${c.qid}','${side}',${v})"><input type="radio" />${t}</label>`;
@@ -243,81 +347,75 @@ function renderCase() {
   }).join("");
   const prefHtml = PREFS.map(p => `<label class="${ans.pref===p.val?'sel':''}" onclick="setPref('${c.qid}','${p.val}')"><input type="radio" />${p.label}</label>`).join("");
 
-  document.getElementById("caseCard").innerHTML = `
+  card.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
-      <h2 style="margin:0;font-size:19px;">Case ${c.case_num} / ${CASES.length} &nbsp;<span class="badge">${c.qid}</span></h2>
-      <span style="font-size:13px;color:#475569;">Route A: <b>${c.steps_A} 步</b> &nbsp;|&nbsp; Route B: <b>${c.steps_B} 步</b></span>
+      <h2 style="margin:0;font-size:19px;">Case ${c.case_num} / ${INDEX.length} &nbsp;<span class="badge">${c.qid}</span></h2>
+      <span style="font-size:13px;color:#475569;">Route A: <b>${c.routeA.summary.n_steps} 步</b> &nbsp;|&nbsp; Route B: <b>${c.routeB.summary.n_steps} 步</b> &nbsp;|&nbsp; 点击任意分子矢量放大</span>
     </div>
     <div class="tgt-row">
-      <img src="images/${c.qid}_target.png" loading="lazy" onclick="zoomImg(this.src)" title="点击全屏放大查看目标分子" />
+      <div class="svg-target" onclick="zoomSvg(this)" title="点击全屏高清放大 / Click to zoom">${c.target_svg}</div>
       <div>
-        <div style="font-size:15px;font-weight:700;margin-bottom:6px;">目标分子特征（匿名 FDA 批准药物）</div>
+        <div style="font-size:15.5px;font-weight:700;margin-bottom:6px;">目标分子特征 / Target Molecular Profile</div>
         <div style="font-size:13.5px;color:#334155;">
-          • 分子式：<b>${c.formula}</b> &nbsp;|&nbsp; 分子量：<b>${c.mw} Da</b><br/>
-          • 复杂度 BertzCT：<b>${c.bertz}</b> &nbsp;|&nbsp; 手性中心：<b>${c.chiral} 个</b> &nbsp;|&nbsp; 环数：<b>${c.rings} 个</b>
+          • 分子式 Formula：<b>${c.formula}</b> &nbsp;|&nbsp; 分子量 MW：<b>${c.mw} Da</b><br/>
+          • 复杂度 BertzCT：<b>${c.bertz}</b> &nbsp;|&nbsp; 手性中心 Stereocenters：<b>${c.chiral}</b> &nbsp;|&nbsp; 环数 Rings：<b>${c.rings}</b>
         </div>
-        <div style="font-size:12.5px;color:#475569;margin-top:8px;">关键官能团（自动识别）：</div>
+        <div style="font-size:12.5px;color:#475569;margin-top:8px;">关键官能团 / Key Functional Groups：</div>
         <div class="fg-tags">${fgHtml}</div>
       </div>
     </div>
 
     <div class="routes-wrap ${layoutMode}">
-      <div class="rbox">
-        <img src="images/${c.qid}_routeA.png" loading="lazy" onclick="zoomImg(this.src)" title="点击全屏放大 Route A" />
-        <div class="zhint">点击 Route A 图片可全屏高清放大</div>
-      </div>
-      <div class="rbox">
-        <img src="images/${c.qid}_routeB.png" loading="lazy" onclick="zoomImg(this.src)" title="点击全屏放大 Route B" />
-        <div class="zhint">点击 Route B 图片可全屏高清放大</div>
-      </div>
+      ${renderRouteHTML("A", c.routeA)}
+      ${renderRouteHTML("B", c.routeB)}
     </div>
 
     <div class="qsec">
-      <div class="qtitle">1. 实验可执行性评分（1 = 存在致命缺陷不可行，5 = 可直接进实验室尝试）*</div>
+      <div class="qtitle">1. 实验可执行性评分 * <small>Lab Executability (1 = Fatal flaw / unfeasible, 5 = Bench-ready)</small></div>
       <div class="matrix-row"><span class="rlabel" style="color:#1D4ED8;">Route A</span><div class="likert">${likertRow('A')}</div></div>
       <div class="matrix-row"><span class="rlabel" style="color:#334155;">Route B</span><div class="likert">${likertRow('B')}</div></div>
 
-      <div class="qtitle" style="margin-top:14px;">2. 主要机理或选择性缺陷标注（可多选）</div>
+      <div class="qtitle" style="margin-top:14px;">2. 主要机理或选择性缺陷标注（可多选）<small>Fatal Mechanistic / Selectivity Flaws</small></div>
       <div class="matrix-row"><span class="rlabel" style="color:#1D4ED8;">Route A</span><div class="flaws">${flawRow('A')}</div></div>
       <div class="matrix-row"><span class="rlabel" style="color:#334155;">Route B</span><div class="flaws">${flawRow('B')}</div></div>
 
-      <div class="qtitle" style="margin-top:14px;">3. 综合优先推荐：如果必须在实验室合成该分子，您优先选择哪条路线？*</div>
+      <div class="qtitle" style="margin-top:14px;">3. 综合优先推荐 * <small>Overall Synthetic Preference (Which route would you execute at the bench?)</small></div>
       <div class="pref">${prefHtml}</div>
-      <input class="note" placeholder="可选简评（例如：Route A 某步选择性更干净 / Route B 存在多余保护基或副反应）" value="${(ans.note||'').replace(/"/g,'&quot;')}" oninput="setNote('${c.qid}',this.value)" />
+      <input class="note" placeholder="可选简评 / Optional chemist note（例如：Route A 第2步化学选择性更优 / Route B 存在多余保护基或副反应）" value="${(ans.note||'').replace(/"/g,'&quot;')}" oninput="setNote('${c.qid}',this.value)" />
     </div>
 
     <div class="pager">
-      <button class="btn btn-outline" onclick="goTo(curIdx-1)" ${curIdx===0?'disabled':''}>← 上一题</button>
-      <span style="font-size:13px;color:#64748B;">第 ${curIdx+1} / ${CASES.length} 题</span>
-      ${curIdx < CASES.length - 1
+      <button class="btn btn-outline" onclick="goTo(curIdx-1)" ${curIdx===0?'disabled':''}>← 上一题 / Prev</button>
+      <span style="font-size:13px;color:#64748B;">第 ${curIdx+1} / ${INDEX.length} 题</span>
+      ${curIdx < INDEX.length - 1
         ? `<button class="btn btn-blue" onclick="goTo(curIdx+1)">下一题 (Case ${curIdx+2}) →</button>`
-        : `<button class="btn btn-green" onclick="openSubmitModal()">全部完成 · 提交答卷</button>`}
+        : `<button class="btn btn-green" onclick="openSubmitModal()">全部完成 · 提交答卷 / Submit</button>`}
     </div>
   `;
   updateProgress();
+  // Prefetch next case silently
+  if (curIdx + 1 < INDEX.length) fetchCase(INDEX[curIdx + 1].qid);
 }
 
 function buildPayload() {
   return {
-    survey_version: "tier3_fda_ultrahard_30_web_v2",
+    survey_version: "tier3_fda_ultrahard_30_svg_bilingual_v3",
     exported_at: new Date().toISOString(),
     rater: state.meta,
-    n_completed: CASES.filter(c => isDone(c.qid)).length,
-    n_total: CASES.length,
+    n_completed: INDEX.filter(c => isDone(c.qid)).length,
+    n_total: INDEX.length,
     responses: state.answers
   };
 }
 function openSubmitModal() {
-  const done = CASES.filter(c => isDone(c.qid)).length;
+  const done = INDEX.filter(c => isDone(c.qid)).length;
   document.getElementById("submitStatus").innerHTML =
-    `您已完成 <b>${done} / ${CASES.length}</b> 道双盲评审题。` +
-    (CLOUD_ENDPOINT ? " 点击“一键云端提交”即可直接发送给研究团队，无需发回文件。" : " 请点击下方“下载结果文件 (.json)”或“一键复制结果文本”发回给研究团队，非常感谢！");
-  document.getElementById("cloudSubmitBtn").style.display = CLOUD_ENDPOINT ? "inline-block" : "none";
+    `您已完成 <b>${done} / ${INDEX.length}</b> 道双盲评审题（Completed ${done}/${INDEX.length}）。点击“一键云端提交”即可直接保存至云端，无需发回任何文件！`;
   document.getElementById("submitModal").classList.add("open");
 }
 async function submitToCloud() {
   const btn = document.getElementById("cloudSubmitBtn");
-  btn.disabled = true; btn.textContent = "提交中...";
+  btn.disabled = true; btn.textContent = "提交中 / Submitting...";
   try {
     const res = await fetch(CLOUD_ENDPOINT, {
       method: "POST",
@@ -325,12 +423,12 @@ async function submitToCloud() {
       body: JSON.stringify(buildPayload())
     });
     if (res.ok) {
-      document.getElementById("submitStatus").innerHTML = "<b style='color:#15803D;'>✅ 提交成功！非常感谢您的专业评审！</b>（您也可顺手点“下载结果文件”本地留底）";
+      document.getElementById("submitStatus").innerHTML = "<b style='color:#15803D;'>✅ 提交成功！非常感谢您的专业评审！(Submitted successfully!)</b>";
       btn.textContent = "已提交 ✓";
     } else { throw new Error("HTTP " + res.status); }
   } catch(e) {
-    document.getElementById("submitStatus").innerHTML = "<b style='color:#B91C1C;'>云端提交遇到网络波动</b>，请直接点击“下载结果文件 (.json)”发回即可，进度已完整保留！";
-    btn.disabled = false; btn.textContent = "重试云端提交";
+    document.getElementById("submitStatus").innerHTML = "<b style='color:#B91C1C;'>云端提交遇到网络波动</b>，请点“下载备份 (.json)”发回即可，进度已完整保留！";
+    btn.disabled = false; btn.textContent = "重试提交";
   }
 }
 function exportJSON() {
@@ -343,20 +441,18 @@ function exportJSON() {
 }
 function copyJSON() {
   navigator.clipboard.writeText(JSON.stringify(buildPayload())).then(() => {
-    alert("已复制评审结果文本！直接粘贴到微信/邮件发回即可。");
+    alert("已复制评审结果文本！(Copied to clipboard!)");
   });
 }
 
-// Init
 document.getElementById("m_name").value = state.meta.name || "";
 document.getElementById("m_affil").value = state.meta.affiliation || "";
 document.getElementById("m_years").value = state.meta.years || "";
 document.getElementById("m_area").value = state.meta.area || "";
-document.getElementById("layoutBtn").textContent = "切换：左右并排对照";
 
 fetch("cases_public.json").then(r => r.json()).then(data => {
-  CASES = data;
-  renderCase();
+  INDEX = data;
+  renderCurrent();
 });
 </script>
 </body>
