@@ -1,0 +1,328 @@
+{
+  "1": [
+    {
+      "qid": "Q16",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q04",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q22",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q10",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q28",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q25",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q07",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q13",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q22",
+      "flip": true,
+      "is_qc": true,
+      "qc_id": "QC_B1"
+    },
+    {
+      "qid": "Q01",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q19",
+      "flip": false,
+      "is_qc": false
+    }
+  ],
+  "2": [
+    {
+      "qid": "Q29",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q26",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q17",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q02",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q05",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q23",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q11",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q20",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q17",
+      "flip": true,
+      "is_qc": true,
+      "qc_id": "QC_B2"
+    },
+    {
+      "qid": "Q14",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q08",
+      "flip": false,
+      "is_qc": false
+    }
+  ],
+  "3": [
+    {
+      "qid": "Q06",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q24",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q03",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q18",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q21",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q27",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q12",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q30",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q03",
+      "flip": true,
+      "is_qc": true,
+      "qc_id": "QC_B3"
+    },
+    {
+      "qid": "Q09",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q15",
+      "flip": false,
+      "is_qc": false
+    }
+  ],
+  "all": [
+    {
+      "qid": "Q04",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q16",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q14",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q21",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q28",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q24",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q06",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q08",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q15",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q01",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q10",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q30",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q09",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q18",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q03",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q22",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q27",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q23",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q07",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q25",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q11",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q12",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q26",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q19",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q29",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q13",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q02",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q05",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q20",
+      "flip": false,
+      "is_qc": false
+    },
+    {
+      "qid": "Q17",
+      "flip": false,
+      "is_qc": false
+    }
+  ]
+}
