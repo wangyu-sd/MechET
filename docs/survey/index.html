@@ -197,7 +197,16 @@
   .step-title-en { font-size: 12px; color: var(--ink-3); margin-left: 6px; font-weight: 500; }
   .step-stoich { font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
   .step-desc-zh { font-size: 12.5px; color: var(--ink-2); margin-bottom: 2px; }
-  .step-desc-en { font-size: 11.8px; color: var(--ink-3); margin-bottom: 8px; }
+  .step-desc-en { font-size: 11.8px; color: var(--ink-3); margin-bottom: 6px; }
+  .step-meta-grid {
+    display: grid; grid-template-columns: 1fr; gap: 4px; margin: 6px 0 9px;
+    padding: 7px 10px; background: var(--surface-sub); border-left: 2px solid var(--border-strong);
+    border-radius: 0 4px 4px 0; font-size: 11.8px; color: var(--ink-2);
+  }
+  .sm-row { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+  .sm-k { font-weight: 700; color: var(--ink-1); flex-shrink: 0; font-size: 11.5px; }
+  .sm-v-en { color: var(--ink-3); font-size: 11.2px; }
+  .spec-pill { background: #FFF; border: 1px solid var(--border-strong); border-radius: 3px; padding: 0 5px; font-size: 11px; color: var(--ink-2); }
 
   .rxn-row { display: flex; align-items: center; gap: 6px; width: 100%; }
   .rxn-reacts { flex: 1.4; display: flex; align-items: center; gap: 5px; min-width: 0; }
@@ -594,6 +603,24 @@ function renderRouteHTML(side, routeObj, caseNum) {
         </div>
         <div class="step-desc-zh zh-only">${st.info.desc_zh}</div>
         <div class="step-desc-en en-only">${st.info.desc_en}</div>
+        ${st.info.cond_zh ? `
+        <div class="step-meta-grid">
+          <div class="sm-row">
+            <span class="sm-k"><span class="zh-only">参考条件</span><span class="en-only">Typical Cond.</span>:</span>
+            <span class="zh-only">${st.info.cond_zh}</span>
+            <span class="sm-v-en en-only">${st.info.cond_en}</span>
+          </div>
+          <div class="sm-row">
+            <span class="sm-k"><span class="zh-only">机理路径</span><span class="en-only">Mechanism</span>:</span>
+            <span class="zh-only">${st.info.mech_zh}</span>
+            <span class="sm-v-en en-only">${st.info.mech_en}</span>
+          </div>
+          ${(st.info.spectators && st.info.spectators.length) ? `
+          <div class="sm-row">
+            <span class="sm-k"><span class="zh-only">底物共存官能团</span><span class="en-only">Substrate FGs</span>:</span>
+            ${st.info.spectators.map(s => `<span class="spec-pill">${s}</span>`).join("")}
+          </div>` : ""}
+        </div>` : ""}
         <div class="rxn-row">
           <div class="rxn-reacts">${reactsHtml}</div>
           <div class="rxn-arrow">${arrowSvg}</div>
