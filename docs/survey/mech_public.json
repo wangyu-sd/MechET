@@ -1,0 +1,122 @@
+[
+  {
+    "mid": "M01",
+    "idx": 1,
+    "formula": "C27H30F6N2O2",
+    "mw": 528.5,
+    "bertz": 1144.7,
+    "chiral": 7,
+    "n_elem_steps": 5,
+    "n_imports": 1
+  },
+  {
+    "mid": "M02",
+    "idx": 2,
+    "formula": "C16H11ClN4",
+    "mw": 294.7,
+    "bertz": 836.5,
+    "chiral": 0,
+    "n_elem_steps": 4,
+    "n_imports": 1
+  },
+  {
+    "mid": "M03",
+    "idx": 3,
+    "formula": "C33H44F2N2O3",
+    "mw": 554.7,
+    "bertz": 1299.3,
+    "chiral": 7,
+    "n_elem_steps": 3,
+    "n_imports": 1
+  },
+  {
+    "mid": "M04",
+    "idx": 4,
+    "formula": "C26H25ClN2O3",
+    "mw": 449.0,
+    "bertz": 1191.4,
+    "chiral": 1,
+    "n_elem_steps": 3,
+    "n_imports": 2
+  },
+  {
+    "mid": "M05",
+    "idx": 5,
+    "formula": "C20H10O5-2",
+    "mw": 330.3,
+    "bertz": 1156.3,
+    "chiral": 0,
+    "n_elem_steps": 3,
+    "n_imports": 4
+  },
+  {
+    "mid": "M06",
+    "idx": 6,
+    "formula": "C21H27N5O9S2",
+    "mw": 557.6,
+    "bertz": 1119.6,
+    "chiral": 3,
+    "n_elem_steps": 3,
+    "n_imports": 1
+  },
+  {
+    "mid": "M07",
+    "idx": 7,
+    "formula": "C17H10F3NO4S",
+    "mw": 381.3,
+    "bertz": 1076.1,
+    "chiral": 2,
+    "n_elem_steps": 3,
+    "n_imports": 4
+  },
+  {
+    "mid": "M08",
+    "idx": 8,
+    "formula": "C20H22N5O6S-",
+    "mw": 460.5,
+    "bertz": 986.0,
+    "chiral": 4,
+    "n_elem_steps": 3,
+    "n_imports": 4
+  },
+  {
+    "mid": "M09",
+    "idx": 9,
+    "formula": "C21H29N4O4+",
+    "mw": 401.5,
+    "bertz": 785.3,
+    "chiral": 0,
+    "n_elem_steps": 3,
+    "n_imports": 3
+  },
+  {
+    "mid": "M10",
+    "idx": 10,
+    "formula": "C12H9F3N2O2",
+    "mw": 270.2,
+    "bertz": 549.8,
+    "chiral": 0,
+    "n_elem_steps": 3,
+    "n_imports": 2
+  },
+  {
+    "mid": "M11",
+    "idx": 11,
+    "formula": "C17H21NO4",
+    "mw": 303.4,
+    "bertz": 545.0,
+    "chiral": 6,
+    "n_elem_steps": 3,
+    "n_imports": 2
+  },
+  {
+    "mid": "M12",
+    "idx": 12,
+    "formula": "C29H45O5-",
+    "mw": 473.7,
+    "bertz": 887.0,
+    "chiral": 10,
+    "n_elem_steps": 2,
+    "n_imports": 1
+  }
+]

@@ -114,6 +114,41 @@
     font-size: 13.5px; background: #FFF; color: var(--ink-1);
   }
 
+  /* Part I / Part II Mode Tabs */
+  .part-tabs {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px;
+  }
+  @media (max-width: 720px) { .part-tabs { grid-template-columns: 1fr; } }
+  .ptab {
+    border: 1.5px solid var(--border-strong); border-radius: 6px; padding: 11px 16px;
+    background: var(--surface); cursor: pointer; text-align: left; transition: all 0.14s;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .ptab:hover { border-color: var(--ink-1); }
+  .ptab.active { border-color: var(--ink-1); background: var(--ink-1); color: #FFF; }
+  .ptab .pt-title { font-family: var(--serif); font-size: 15px; font-weight: 700; display: block; }
+  .ptab .pt-sub { font-size: 11.8px; opacity: 0.78; display: block; margin-top: 2px; }
+  .ptab .pt-cnt { font-family: var(--mono); font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: var(--surface-sub); color: var(--ink-1); flex-shrink: 0; }
+  .ptab.active .pt-cnt { background: rgba(255,255,255,0.18); color: #FFF; }
+
+  /* Part II Native IMPORT & Elementary Electron-Flow Styles */
+  .import-strip {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    padding: 10px 14px; background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 6px; margin-bottom: 16px;
+  }
+  .imp-card {
+    background: #FFF; border: 1px solid #F59E0B; border-radius: 5px; padding: 4px 8px;
+    display: flex; align-items: center; gap: 8px; cursor: zoom-in;
+  }
+  .imp-svg { width: 84px; height: 50px; display: flex; align-items: center; justify-content: center; }
+  .imp-smi { font-family: var(--mono); font-size: 11.5px; color: #92400E; font-weight: 700; }
+  .hl-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--ink-2); margin-bottom: 12px; }
+  .hl-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+  .arrow-code {
+    font-family: var(--mono); font-size: 12px; color: var(--accent-a); background: var(--accent-a-tint);
+    border: 1px solid var(--accent-a-border); border-radius: 4px; padding: 4px 9px; margin-bottom: 8px; display: inline-block;
+  }
+
   /* Navigator Pills */
   .nav-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
   .pills { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -394,6 +429,23 @@
     </details>
   </div>
 
+  <div class="part-tabs">
+    <button class="ptab active" id="tab-part1" onclick="switchPart(1)">
+      <div>
+        <span class="pt-title"><span class="zh-only">Part I · 双盲多步路线头对头对比</span><span class="en-only"> Part I · Blinded Multi-Step Route Comparison</span></span>
+        <span class="pt-sub"><span class="zh-only">30 个高难 FDA 药物（Route A vs Route B，4 维指标 + 致命缺陷 + 首选）</span><span class="en-only">30 Hard FDA Drugs (Route A vs B · 4D Rubric + Flaws + Preference)</span></span>
+      </div>
+      <span class="pt-cnt" id="cnt-part1">0/30</span>
+    </button>
+    <button class="ptab" id="tab-part2" onclick="switchPart(2)">
+      <div>
+        <span class="pt-title"><span class="zh-only">Part II · 开放系统 IMPORT 与基元电子流机理审计</span><span class="en-only"> Part II · Open-System IMPORT &amp; Electron-Flow Audit</span></span>
+        <span class="pt-sub"><span class="zh-only">12 组真实基元电子转移轨迹（含 IMPORT 导入试剂 + 供体/受体高亮中间体）</span><span class="en-only">12 Native Elementary Traces (IMPORT Species + Donor/Acceptor Intermediates)</span></span>
+      </div>
+      <span class="pt-cnt" id="cnt-part2">0/12</span>
+    </button>
+  </div>
+
   <div class="card" style="padding:12px 18px;">
     <div class="nav-bar">
       <div class="pills" id="navPills"></div>
@@ -457,9 +509,22 @@ const PREFS = [
   {val:"strong_B", side:"B", zh:"强烈选 Route B", en:"Strong B"}
 ];
 
+const MECH_FLAWS = [
+  {id:"none",       zh:"无明显机理错误",       en:"Mechanistically Sound"},
+  {id:"bad_import", zh:"IMPORT 导入试剂不合理", en:"Unrealistic IMPORT"},
+  {id:"bad_arrow",  zh:"电子流方向或断键错误", en:"Wrong Electron Flow"},
+  {id:"bad_interm", zh:"中间体过高能/不合理",  en:"Unrealistic Intermediate"},
+  {id:"bad_charge", zh:"电荷或质子转移错误",   en:"Charge/Proton Error"},
+  {id:"bad_site",   zh:"竞争位点选择性错误",   en:"Wrong Site Selectivity"}
+];
+
 let INDEX = [];
+let MECH_INDEX = [];
 const CASE_CACHE = {};
+const MECH_CACHE = {};
+let activePart = 1;
 let curIdx = 0;
+let curMechIdx = 0;
 let layoutMode = "stack";
 let state = loadState();
 let targetObserver = null;
@@ -470,10 +535,36 @@ let lbScale = 1, lbTx = 0, lbTy = 0, lbDrag = false, lbSx = 0, lbSy = 0;
 function loadState() {
   try {
     const r = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("retrosynth_nmi_tier3_web_v2");
-    if (r) return JSON.parse(r);
+    if (r) {
+      const o = JSON.parse(r);
+      if (!o.mech_answers) o.mech_answers = {};
+      return o;
+    }
   } catch(e) {}
-  return { meta:{}, answers:{} };
+  return { meta:{}, answers:{}, mech_answers:{} };
 }
+function getMechAns(mid) {
+  if (!state.mech_answers) state.mech_answers = {};
+  if (!state.mech_answers[mid]) {
+    state.mech_answers[mid] = { import_score:null, flow_score:null, interp_score:null, flaws:[], note:"" };
+  }
+  return state.mech_answers[mid];
+}
+function countMechReady(mid) {
+  const a = getMechAns(mid);
+  return (a.import_score!==null ? 1 : 0) + (a.flow_score!==null ? 1 : 0) + (a.interp_score!==null ? 1 : 0);
+}
+function isMechDone(mid) { return countMechReady(mid) === 3; }
+
+function switchPart(p) {
+  activePart = p;
+  document.getElementById("tab-part1").classList.toggle("active", p === 1);
+  document.getElementById("tab-part2").classList.toggle("active", p === 2);
+  document.getElementById("layoutBtn").style.display = (p === 1) ? "inline-block" : "none";
+  if (p === 2) document.getElementById("stickyTarget").classList.remove("visible");
+  renderActive();
+}
+function renderActive() { return activePart === 1 ? renderCurrent() : renderMechCurrent(); }
 function persist() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
   updateProgress();
@@ -513,13 +604,27 @@ function countReady(qid) {
 function isDone(qid) { return countReady(qid) === 5; }
 
 function updateProgress() {
-  const done = INDEX.filter(c => isDone(c.qid)).length;
-  document.getElementById("progText").textContent = `${done}/${INDEX.length}`;
-  document.getElementById("progFill").style.width = INDEX.length ? `${(done/INDEX.length)*100}%` : "0%";
-  document.getElementById("navPills").innerHTML = INDEX.map((c,i) => {
-    const cls = ["pill", i===curIdx?"active":"", isDone(c.qid)?"done":""].join(" ");
-    return `<button class="${cls}" onclick="goTo(${i})">${c.case_num}</button>`;
-  }).join("");
+  const d1 = INDEX.filter(c => isDone(c.qid)).length;
+  const d2 = MECH_INDEX.filter(m => isMechDone(m.mid)).length;
+  const tot = INDEX.length + MECH_INDEX.length;
+  const dAll = d1 + d2;
+  document.getElementById("progText").textContent = `${dAll}/${tot}`;
+  document.getElementById("progFill").style.width = tot ? `${(dAll/tot)*100}%` : "0%";
+  const c1 = document.getElementById("cnt-part1");
+  const c2 = document.getElementById("cnt-part2");
+  if (c1) c1.textContent = `${d1}/${INDEX.length}`;
+  if (c2) c2.textContent = `${d2}/${MECH_INDEX.length}`;
+  if (activePart === 1) {
+    document.getElementById("navPills").innerHTML = INDEX.map((c,i) => {
+      const cls = ["pill", i===curIdx?"active":"", isDone(c.qid)?"done":""].join(" ");
+      return `<button class="${cls}" onclick="goTo(${i})">${c.case_num}</button>`;
+    }).join("");
+  } else {
+    document.getElementById("navPills").innerHTML = MECH_INDEX.map((m,i) => {
+      const cls = ["pill", i===curMechIdx?"active":"", isMechDone(m.mid)?"done":""].join(" ");
+      return `<button class="${cls}" onclick="goToMech(${i})">M${m.idx}</button>`;
+    }).join("");
+  }
 }
 
 function setLang(mode) {
@@ -791,20 +896,163 @@ async function renderCurrent() {
   if (curIdx + 1 < INDEX.length) fetchCase(INDEX[curIdx + 1].qid);
 }
 
+async function goToMech(i) {
+  curMechIdx = Math.max(0, Math.min(MECH_INDEX.length - 1, i));
+  await renderMechCurrent();
+  window.scrollTo({top: 0, behavior: "smooth"});
+}
+async function fetchMech(mid) {
+  if (!MECH_CACHE[mid]) {
+    const r = await fetch(`data/${mid}.json`);
+    MECH_CACHE[mid] = await r.json();
+  }
+  return MECH_CACHE[mid];
+}
+function setMechScore(mid, key, val) { getMechAns(mid)[key] = val; persist(); renderMechCurrent(); }
+function toggleMechFlaw(mid, fid) {
+  const arr = getMechAns(mid).flaws || [];
+  if (fid === "none") getMechAns(mid).flaws = arr.includes("none") ? [] : ["none"];
+  else {
+    const f = arr.filter(x => x !== "none");
+    getMechAns(mid).flaws = f.includes(fid) ? f.filter(x => x !== fid) : [...f, fid];
+  }
+  persist(); renderMechCurrent();
+}
+function setMechNote(mid, v) { getMechAns(mid).note = v; persist(); }
+
+async function renderMechCurrent() {
+  if (!MECH_INDEX.length) return;
+  const meta = MECH_INDEX[curMechIdx];
+  const card = document.getElementById("caseCard");
+  if (!MECH_CACHE[meta.mid]) card.innerHTML = `<div style="padding:32px;text-align:center;color:var(--ink-3);">Loading ${meta.mid}...</div>`;
+  const m = await fetchMech(meta.mid);
+  const ans = getMechAns(m.mid);
+  const ready = countMechReady(m.mid);
+  const arrowSvg = `<svg width="34" height="18" viewBox="0 0 34 18"><line x1="2" y1="9" x2="25" y2="9" stroke="#141413" stroke-width="2.2"/><polygon points="32,9 23,4 23,14" fill="#141413"/></svg>`;
+
+  const impHtml = (m.imports || []).map(imp => `
+    <div class="imp-card" data-lb-title="IMPORT Species: ${imp.smiles}" onclick="openLightbox(this.querySelector('.imp-svg').innerHTML, this.dataset.lbTitle)">
+      <div class="imp-svg">${imp.svg}</div>
+      <span class="imp-smi">${imp.smiles}</span>
+    </div>`).join("");
+
+  const stepsHtml = m.elem_steps.map((st, idx) => `
+    <div class="step-node">
+      <div class="step-dot ${idx === m.elem_steps.length - 1 ? 'tgt' : 'A'}">${idx === m.elem_steps.length - 1 ? 'P' : st.step_num}</div>
+      <div class="step-head">
+        <span class="step-title-zh zh-only">基元电子流步 ${st.step_num} / ${m.n_elem_steps}</span>
+        <span class="step-title-en en-only">Elementary Electron-Flow Step ${st.step_num} / ${m.n_elem_steps}</span>
+      </div>
+      <div class="arrow-code"><span class="zh-only">${st.arrows_zh}</span><span class="en-only">${st.arrows_en}</span></div>
+      <div class="rxn-row">
+        <div class="rxn-reacts">
+          <div class="mol-box" data-lb-title="${m.mid} · Elem Step ${st.step_num} Before" onclick="openLightbox(this.innerHTML, this.dataset.lbTitle)">${st.before_svg}</div>
+        </div>
+        <div class="rxn-arrow">${arrowSvg}</div>
+        <div class="rxn-prod">
+          <div class="mol-box" data-lb-title="${m.mid} · Elem Step ${st.step_num} After" onclick="openLightbox(this.innerHTML, this.dataset.lbTitle)">${st.after_svg}</div>
+        </div>
+      </div>
+    </div>`).join("");
+
+  const mkLikert = (key, lZh, lEn) => {
+    const cur = ans[key];
+    return `<div class="likert">${[1,2,3,4,5].map(v => `
+      <label class="${cur===v?'sel-A':''}" onclick="setMechScore('${m.mid}','${key}',${v})">
+        <input type="radio" /><b>${v}</b> <span class="zh-only">${lZh[v]}</span><span class="en-only">${lEn[v]}</span>
+      </label>`).join("")}</div>`;
+  };
+
+  const flawPills = MECH_FLAWS.map(f => {
+    const chk = (ans.flaws || []).includes(f.id);
+    return `<label class="${chk?'chk':''} ${f.id==='none'?'nonef':''}">
+      <input type="checkbox" ${chk?'checked':''} onchange="toggleMechFlaw('${m.mid}','${f.id}')" />
+      <span class="zh-only">${f.zh}</span><span class="en-only">${f.en}</span>
+    </label>`;
+  }).join("");
+
+  card.innerHTML = `
+    <div class="case-head">
+      <h2>Mechanism Trace ${m.idx} <span style="color:var(--ink-3);font-weight:400;">/ ${MECH_INDEX.length}</span> <span style="font-family:var(--mono);font-size:13px;color:var(--ink-3);margin-left:6px;">${m.mid}</span></h2>
+      <span class="case-kbd">${m.formula} · MW ${m.mw} · ${m.chiral} chiral · ${m.n_elem_steps} elementary e⁻ steps</span>
+    </div>
+
+    <div class="import-strip">
+      <strong style="font-size:13px;color:#92400E;"><span class="zh-only">开放系统 IMPORT 导入试剂/离子：</span><span class="en-only">Open-System IMPORT Species:</span></strong>
+      ${impHtml || '<span style="font-size:12.5px;color:#92400E;">Intramolecular / stoichiometric partner</span>'}
+    </div>
+
+    <div class="hl-legend">
+      <span><span class="hl-dot" style="background:rgba(220,38,38,0.65);"></span><span class="zh-only">红色高亮：电子供体位点 (Donor / Source)</span><span class="en-only">Crimson: Electron Donor (Source)</span></span>
+      <span><span class="hl-dot" style="background:rgba(29,78,216,0.65);"></span><span class="zh-only">蓝色高亮：电子受体位点 (Acceptor / Sink)</span><span class="en-only">Cobalt: Electron Acceptor (Sink)</span></span>
+      <span><span class="hl-dot" style="background:rgba(147,51,234,0.65);"></span><span class="zh-only">紫色高亮：中继/同时参与供受电子</span><span class="en-only">Purple: Relay Atom</span></span>
+    </div>
+
+    <div class="route-panel">
+      <div class="route-hdr A">
+        <span class="route-name"><span class="zh-only">模型原生基元电子转移轨迹</span><span class="en-only"> Native Elementary Electron-Flow Pathway</span></span>
+        <span class="route-meta">${m.n_elem_steps} elementary steps · click any intermediate to zoom</span>
+      </div>
+      <div class="timeline">${stepsHtml}</div>
+    </div>
+
+    <div class="eval-card">
+      <div class="eval-hdr">
+        <h3><span class="zh-only">原生 IMPORT 与基元机理审计打分卡</span> <span class="en-only" style="color:var(--ink-3);font-weight:400;font-size:14px;">Mechanistic &amp; IMPORT Audit Rubric</span></h3>
+        <span class="ready-pill ${ready===3?'ok':''}">${ready}/3 ${ready===3?'Ready ✓':'Required'}</span>
+      </div>
+      <div class="eval-row">
+        <div class="eval-q"><span class="zh-only">M1. 开放系统 IMPORT 试剂/催化剂合理性 *</span> <span class="en-only">Open-System IMPORT Reagent Realism (1–5)</span></div>
+        <div class="eval-sub"><span class="zh-only">评估模型自动导入的试剂/离子是否符合真实合成化学与化学计量</span> <span class="en-only">Chemical realism of the model-proposed imported reagent/ion</span></div>
+        ${mkLikert("import_score", {1:"不合理",2:"牵强",3:"一般",4:"较合理",5:"非常精准"}, {1:"Invalid",2:"Weak",3:"Fair",4:"Good",5:"Exact"})}
+      </div>
+      <div class="eval-row">
+        <div class="eval-q"><span class="zh-only">M2. 基元电子流与中间体正确性 *</span> <span class="en-only">Elementary Electron-Flow &amp; Intermediate Validity (1–5)</span></div>
+        <div class="eval-sub"><span class="zh-only">评估供体→受体弯箭方向、断键/成键顺序及中间体物理合理性</span> <span class="en-only">Validity of curved-arrow electron flow and reactive intermediates</span></div>
+        ${mkLikert("flow_score", {1:"错误",2:"瑕疵大",3:"基本通",4:"较严谨",5:"教科书级"}, {1:"Wrong",2:"Flawed",3:"Plausible",4:"Solid",5:"Textbook"})}
+      </div>
+      <div class="eval-row">
+        <div class="eval-q"><span class="zh-only">M3. 机理可解释性与合成指导价值 *</span> <span class="en-only">Mechanistic Interpretability &amp; Practical Value (1–5)</span></div>
+        <div class="eval-sub"><span class="zh-only">该基元电子流追踪是否有助于一线化学家判断化学选择性与副反应</span> <span class="en-only">Does this mechanistic trace help a chemist audit selectivity &amp; side-reactions?</span></div>
+        ${mkLikert("interp_score", {1:"无帮助",2:"有限",3:"一般",4:"很有用",5:"极有价值"}, {1:"None",2:"Low",3:"Fair",4:"High",5:"Essential"})}
+      </div>
+      <div class="eval-row" style="background:var(--surface-sub);">
+        <div class="eval-q"><span class="zh-only">M4. 机理缺陷标注（可多选）</span> <span class="en-only">Mechanistic Flaw Flags (Multi-select)</span></div>
+        <div class="flaws" style="margin-top:8px;">${flawPills}</div>
+        <input class="note-in" style="width:100%;margin-top:10px;" placeholder="可选机理点评 / Optional mechanistic note" value="${(ans.note||'').replace(/"/g,'&quot;')}" oninput="setMechNote('${m.mid}',this.value)" />
+      </div>
+    </div>
+
+    <div class="pager">
+      <button class="btn" onclick="goToMech(curMechIdx-1)" ${curMechIdx===0?'disabled':''}>← 上一条 / Prev</button>
+      <span style="font-family:var(--mono);font-size:12.5px;color:var(--ink-3);">Trace ${curMechIdx+1} / ${MECH_INDEX.length}</span>
+      ${curMechIdx < MECH_INDEX.length - 1
+        ? `<button class="btn ${ready===3?'btn-submit':'btn-primary'}" onclick="goToMech(curMechIdx+1)">下一条 Trace ${curMechIdx+2} →</button>`
+        : `<button class="btn btn-submit" onclick="openSubmitModal()">全部完成 · 提交答卷 / Submit</button>`}
+    </div>
+  `;
+  updateProgress();
+  if (curMechIdx + 1 < MECH_INDEX.length) fetchMech(MECH_INDEX[curMechIdx + 1].mid);
+}
+
 function buildPayload() {
   return {
-    survey_version: "tier3_fda_ultrahard_30_nmi_rubric_v4",
+    survey_version: "tier3_fda_30routes_12mech_nmi_v5",
     exported_at: new Date().toISOString(),
     rater: state.meta,
-    n_completed: INDEX.filter(c => isDone(c.qid)).length,
-    n_total: INDEX.length,
-    responses: state.answers
+    n_completed_part1: INDEX.filter(c => isDone(c.qid)).length,
+    n_total_part1: INDEX.length,
+    n_completed_part2: MECH_INDEX.filter(m => isMechDone(m.mid)).length,
+    n_total_part2: MECH_INDEX.length,
+    responses: state.answers,
+    mech_responses: state.mech_answers || {}
   };
 }
 function openSubmitModal() {
-  const done = INDEX.filter(c => isDone(c.qid)).length;
+  const d1 = INDEX.filter(c => isDone(c.qid)).length;
+  const d2 = MECH_INDEX.filter(m => isMechDone(m.mid)).length;
   document.getElementById("submitStatus").innerHTML =
-    `您已完成 <b>${done} / ${INDEX.length}</b> 题（Completed ${done}/${INDEX.length}）。点击下方“一键云端提交”即可直接保存至云端数据库，无需发回任何文件。`;
+    `Part I 双盲路线对比：已完成 <b>${d1} / ${INDEX.length}</b>；<br/>Part II 原生 IMPORT 与基元机理审计：已完成 <b>${d2} / ${MECH_INDEX.length}</b>。<br/>点击“一键云端提交”即可直接保存至云端数据库，无需发回任何文件。`;
   document.getElementById("submitModal").classList.add("open");
 }
 async function submitToCloud() {
@@ -851,10 +1099,10 @@ window.addEventListener("mouseup", () => { lbDrag = false; });
 window.addEventListener("keydown", (e) => {
   if (["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) return;
   if (e.key === "Escape") { closeLightbox(); document.getElementById("submitModal").classList.remove("open"); }
-  else if (e.key === "ArrowLeft") goTo(curIdx - 1);
-  else if (e.key === "ArrowRight") goTo(curIdx + 1);
-  else if (e.key.toLowerCase() === "s") toggleLayout();
-  else if (e.key.toLowerCase() === "t") zoomTarget();
+  else if (e.key === "ArrowLeft") (activePart === 1 ? goTo(curIdx - 1) : goToMech(curMechIdx - 1));
+  else if (e.key === "ArrowRight") (activePart === 1 ? goTo(curIdx + 1) : goToMech(curMechIdx + 1));
+  else if (e.key.toLowerCase() === "s" && activePart === 1) toggleLayout();
+  else if (e.key.toLowerCase() === "t" && activePart === 1) zoomTarget();
 });
 
 // Init
@@ -864,8 +1112,12 @@ document.getElementById("m_years").value = state.meta.years || "";
 document.getElementById("m_area").value = state.meta.area || "";
 if (state.meta.name) document.getElementById("guideDrawer").removeAttribute("open");
 
-fetch("cases_public.json").then(r => r.json()).then(data => {
-  INDEX = data;
+Promise.all([
+  fetch("cases_public.json").then(r => r.json()),
+  fetch("mech_public.json").then(r => r.json()).catch(() => [])
+]).then(([cData, mData]) => {
+  INDEX = cData;
+  MECH_INDEX = mData;
   renderCurrent();
 });
 </script>
