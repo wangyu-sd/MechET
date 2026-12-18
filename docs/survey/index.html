@@ -843,39 +843,45 @@ function buildRefitTreeSvg(m) {
 
   let nodes = `
     <g class="tree-node" onclick="openLightbox(MECH_CACHE['${m.mid}'].product_svg, '${m.mid} · Target Root (${m.formula})')">
-      <rect x="14" y="34" width="136" height="44" rx="8" fill="#F0FDF4" stroke="#15803D" stroke-width="2"/>
-      <text x="82" y="53" text-anchor="middle" font-size="12" font-weight="700" fill="#15803D">TARGET ROOT</text>
-      <text x="82" y="69" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#141413">${m.formula}</text>
+      <rect x="14" y="38" width="136" height="44" rx="8" fill="#F0FDF4" stroke="#15803D" stroke-width="2"/>
+      <text x="82" y="57" text-anchor="middle" font-size="12" font-weight="700" fill="#15803D">TARGET ROOT</text>
+      <text x="82" y="73" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#141413">${m.formula}</text>
     </g>
-    <g class="tree-node" onclick="document.getElementById('impStrip').scrollIntoView({behavior:'smooth',block:'center'})">
-      <rect x="158" y="4" width="108" height="24" rx="12" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5" stroke-dasharray="4,2"/>
-      <text x="212" y="20" text-anchor="middle" font-size="10.5" font-weight="700" fill="#B45309">+ IMPORT (${m.imports.length})</text>
-    </g>
-    <path d="M212,28 C212,42 232,48 250,56" fill="none" stroke="#D97706" stroke-width="1.6" stroke-dasharray="4,2"/>
-    <path d="M150,56 L232,56" fill="none" stroke="#141413" stroke-width="2"/>
+    <path d="M150,60 L232,60" fill="none" stroke="#141413" stroke-width="2"/>
   `;
 
   for (let i = 0; i < n; i++) {
     const cx = Math.round(stepX0 + i * dx);
+    const st = m.elem_steps[i];
     if (i < n - 1) {
       const nx = Math.round(stepX0 + (i + 1) * dx);
-      nodes += `<line x1="${cx+22}" y1="56" x2="${nx-22}" y2="56" stroke="#334155" stroke-width="2"/>`;
+      nodes += `<line x1="${cx+22}" y1="60" x2="${nx-22}" y2="60" stroke="#334155" stroke-width="2"/>`;
+    }
+    const imps = (st && st.step_imports && st.step_imports.length) ? st.step_imports : (i === 0 && m.imports.length ? m.imports.map(x=>x.smiles) : []);
+    if (imps.length) {
+      const lbl = "+IMPORT: " + imps[0].slice(0, 10) + (imps.length > 1 ? ` (+${imps.length-1})` : "");
+      nodes += `
+        <g class="tree-node" onclick="scrollToElem(${i+1})">
+          <rect x="${cx-48}" y="4" width="96" height="22" rx="11" fill="#FFFBEB" stroke="#D97706" stroke-width="1.4" stroke-dasharray="3,2"/>
+          <text x="${cx}" y="18.5" text-anchor="middle" font-size="9.2" font-weight="700" fill="#B45309">${lbl}</text>
+        </g>
+        <line x1="${cx}" y1="26" x2="${cx}" y2="39" stroke="#D97706" stroke-width="1.5" stroke-dasharray="3,2"/>`;
     }
     nodes += `
       <g class="tree-node" onclick="scrollToElem(${i+1})">
-        <circle cx="${cx}" cy="56" r="21" fill="#F1F5F9" stroke="#334155" stroke-width="2"/>
-        <text x="${cx}" y="53" text-anchor="middle" font-size="10.5" font-weight="700" fill="#141413">e⁻ ${i+1}</text>
-        <text x="${cx}" y="66" text-anchor="middle" font-size="9" fill="#52524E">retro</text>
+        <circle cx="${cx}" cy="60" r="21" fill="#F1F5F9" stroke="#334155" stroke-width="2"/>
+        <text x="${cx}" y="57" text-anchor="middle" font-size="10.5" font-weight="700" fill="#141413">e⁻ ${i+1}</text>
+        <text x="${cx}" y="70" text-anchor="middle" font-size="9" fill="#52524E">retro</text>
       </g>`;
   }
 
   const lastX = Math.round(stepX0 + (n - 1) * dx);
   nodes += `
-    <path d="M${lastX+22},56 L712,56" fill="none" stroke="#141413" stroke-width="2"/>
+    <path d="M${lastX+22},60 L712,60" fill="none" stroke="#141413" stroke-width="2"/>
     <g class="tree-node" onclick="document.getElementById('precursorsBox').scrollIntoView({behavior:'smooth',block:'center'})">
-      <rect x="712" y="36" width="134" height="40" rx="6" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.8"/>
-      <text x="779" y="53" text-anchor="middle" font-size="11" font-weight="700" fill="#1D4ED8">STOCK LEAVES</text>
-      <text x="779" y="67" text-anchor="middle" font-size="10" fill="#334155">${m.precursor_svgs.length} Precursors</text>
+      <rect x="712" y="40" width="134" height="40" rx="6" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.8"/>
+      <text x="779" y="57" text-anchor="middle" font-size="11" font-weight="700" fill="#1D4ED8">STOCK LEAVES</text>
+      <text x="779" y="71" text-anchor="middle" font-size="10" fill="#334155">${m.precursor_svgs.length} Precursors</text>
     </g>
   `;
 
@@ -920,20 +926,27 @@ async function renderMechCurrent() {
       <span class="imp-smi">${imp.smiles}</span>
     </div>`).join("");
 
-  const stepsHtml = m.elem_steps.map((st, idx) => `
+  const stepsHtml = m.elem_steps.map((st, idx) => {
+    const stImp = (st.step_imports && st.step_imports.length)
+      ? `<span style="background:#FFFBEB;border:1px solid #D97706;color:#B45309;font-family:var(--mono);font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;">+ IMPORT: ${st.step_imports.join(", ")}</span>` : "";
+    return `
     <div class="step-node" id="elem-step-${st.step_num}">
       <div class="step-dot ${idx===m.elem_steps.length-1?'tgt':'N'}">${idx===m.elem_steps.length-1?'L':st.step_num}</div>
       <div class="step-head">
-        <span class="step-title-zh zh-only">逆向基元电子流步 ${st.step_num} / ${m.n_elem_steps}（产物侧 ⇒ 前体侧）</span>
-        <span class="step-title-en en-only">Retrosynthetic Elementary Step ${st.step_num} / ${m.n_elem_steps} (Product-side ⇒ Precursor-side)</span>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="step-title-zh zh-only">逆向基元电子流步 ${st.step_num} / ${m.n_elem_steps}（产物侧 ⇒ 前体侧）</span>
+          <span class="step-title-en en-only">Retrosynthetic Elementary Step ${st.step_num} / ${m.n_elem_steps}</span>
+          ${stImp}
+        </div>
       </div>
       <div class="arrow-code"><span class="zh-only">${st.arrows_zh}</span><span class="en-only">${st.arrows_en}</span></div>
       <div class="rxn-row">
-        <div class="rxn-reacts"><div class="mol-box" data-lb-title="${m.mid} · Retro Step ${st.step_num} (From)" onclick="openLightbox(this.innerHTML, this.dataset.lbTitle)">${st.from_svg}</div></div>
+        <div class="rxn-reacts"><div class="mol-box" data-lb-title="${m.mid} · Retro Step ${st.step_num} (Curved-Arrow Flow)" onclick="openLightbox(this.innerHTML, this.dataset.lbTitle)">${st.from_svg}</div></div>
         <div class="rxn-arrow" title="Retrosynthetic step">${retroArrow}</div>
-        <div class="rxn-prod"><div class="mol-box" data-lb-title="${m.mid} · Retro Step ${st.step_num} (To)" onclick="openLightbox(this.innerHTML, this.dataset.lbTitle)">${st.to_svg}</div></div>
+        <div class="rxn-prod"><div class="mol-box" data-lb-title="${m.mid} · Retro Step ${st.step_num} (Resulting State)" onclick="openLightbox(this.innerHTML, this.dataset.lbTitle)">${st.to_svg}</div></div>
       </div>
-    </div>`).join("");
+    </div>`;
+  }).join("");
 
   const precsHtml = m.precursor_svgs.map((svg, j) => `<div class="mol-box" data-lb-title="${m.mid} · Stock Precursor ${j+1}" onclick="openLightbox(this.innerHTML, this.dataset.lbTitle)">${svg}</div>`).join(`<span class="rxn-plus">+</span>`);
 
@@ -993,6 +1006,7 @@ async function renderMechCurrent() {
     </div>
 
     <div class="hl-legend">
+      <span><span style="color:#DC2626;font-weight:900;margin-right:4px;">↷</span><span class="zh-only">红色弯箭：原生 2e⁻ 电子转移路径</span><span class="en-only">Red Curved Arrow: Native 2e⁻ Electron Flow</span></span>
       <span><span class="hl-dot" style="background:rgba(220,38,38,0.65);"></span><span class="zh-only">红：电子供体 (Donor)</span><span class="en-only">Crimson: Donor</span></span>
       <span><span class="hl-dot" style="background:rgba(29,78,216,0.65);"></span><span class="zh-only">蓝：电子受体 (Acceptor)</span><span class="en-only">Cobalt: Acceptor</span></span>
       <span><span class="hl-dot" style="background:rgba(147,51,234,0.65);"></span><span class="zh-only">紫：中继原子 (Relay)</span><span class="en-only">Purple: Relay</span></span>

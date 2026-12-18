@@ -112,17 +112,16 @@ def parse_with_hs(mapped_smi):
     return m
 
 
-def mol_to_svg(smi, donor_maps=None, acceptor_maps=None, w=400, h=215):
-    mol = parse_with_hs(smi) if (donor_maps or acceptor_maps) else Chem.MolFromSmiles(smi)
+def mol_to_svg(smi, donor_maps=None, acceptor_maps=None, moves=None, w=420, h=225):
+    mol = parse_with_hs(smi) if (donor_maps or acceptor_maps or moves) else Chem.MolFromSmiles(smi)
     if mol is None:
         return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100"></svg>'
     mol = Chem.Mol(mol)
     donor_maps = set(donor_maps or [])
     acceptor_maps = set(acceptor_maps or [])
 
-    # Keep only non-highlighted explicit Hs removed for clean ACS drawing; preserve highlighted Hs!
     hl_maps = donor_maps | acceptor_maps
-    if donor_maps or acceptor_maps:
+    if hl_maps:
         rw = Chem.RWMol(mol)
         to_rem = [a.GetIdx() for a in rw.GetAtoms() if a.GetAtomicNum() == 1 and a.GetAtomMapNum() not in hl_maps]
         for idx in sorted(to_rem, reverse=True):
@@ -133,16 +132,19 @@ def mol_to_svg(smi, donor_maps=None, acceptor_maps=None, w=400, h=215):
         except Exception:
             pass
 
+    map_to_idx = {}
     hl_atoms, hl_colors = [], {}
     for a in mol.GetAtoms():
         am = a.GetAtomMapNum()
         idx = a.GetIdx()
+        if am:
+            map_to_idx[am] = idx
         if am in donor_maps and am in acceptor_maps:
-            hl_atoms.append(idx); hl_colors[idx] = (0.58, 0.20, 0.92, 0.30)
+            hl_atoms.append(idx); hl_colors[idx] = (0.58, 0.20, 0.92, 0.26)
         elif am in donor_maps:
-            hl_atoms.append(idx); hl_colors[idx] = (0.86, 0.15, 0.15, 0.28)
+            hl_atoms.append(idx); hl_colors[idx] = (0.86, 0.15, 0.15, 0.24)
         elif am in acceptor_maps:
-            hl_atoms.append(idx); hl_colors[idx] = (0.11, 0.31, 0.85, 0.28)
+            hl_atoms.append(idx); hl_colors[idx] = (0.11, 0.31, 0.85, 0.24)
         a.SetAtomMapNum(0)
 
     try:
@@ -159,7 +161,7 @@ def mol_to_svg(smi, donor_maps=None, acceptor_maps=None, w=400, h=215):
     opts.bondLineWidth = 2.0
     opts.minFontSize = 13
     opts.maxFontSize = 22
-    opts.padding = 0.06
+    opts.padding = 0.08
     opts.clearBackground = False
     try:
         rdMolDraw2D.PrepareAndDrawMolecule(
@@ -171,6 +173,59 @@ def mol_to_svg(smi, donor_maps=None, acceptor_maps=None, w=400, h=215):
         drawer.DrawMolecule(mol)
     drawer.FinishDrawing()
     svg = drawer.GetDrawingText()
+
+    # Inject genuine ChemDraw-style crimson curved electron-pushing arrows from `moves`!
+    if moves and map_to_idx:
+        # Compute molecule centroid in draw coordinates to bend arrows cleanly outward
+        all_pts = [drawer.GetDrawCoords(i) for i in range(mol.GetNumAtoms())]
+        cx_mol = sum(p.x for p in all_pts) / max(1, len(all_pts))
+        cy_mol = sum(p.y for p in all_pts) / max(1, len(all_pts))
+
+        def end_pt(end_obj):
+            atoms = [map_to_idx[m] for m in end_obj.get("atoms", []) if m in map_to_idx]
+            if not atoms:
+                return None
+            pts = [drawer.GetDrawCoords(i) for i in atoms]
+            return (sum(p.x for p in pts) / len(pts), sum(p.y for p in pts) / len(pts))
+
+        arrow_paths = []
+        uid = abs(hash(smi + str(moves))) % 1000000
+        for mv in moves:
+            sp = end_pt(mv.get("source", {}))
+            ep = end_pt(mv.get("sink", {}))
+            if not sp or not ep:
+                continue
+            dx, dy = ep[0] - sp[0], ep[1] - sp[1]
+            dist = (dx * dx + dy * dy) ** 0.5
+            if dist < 4.0:
+                continue
+            # Pull start/end slightly back from atom center so arrow tips don't cover atom letters
+            ux, uy = dx / dist, dy / dist
+            pad_s = min(8.0, dist * 0.18)
+            pad_e = min(10.0, dist * 0.22)
+            sx, sy = sp[0] + ux * pad_s, sp[1] + uy * pad_s
+            ex, ey = ep[0] - ux * pad_e, ep[1] - uy * pad_e
+
+            # Perpendicular normal choosing outward side away from molecule centroid
+            mx, my = (sx + ex) * 0.5, (sy + ey) * 0.5
+            nx, ny = -uy, ux
+            if (mx + nx - cx_mol) ** 2 + (my + ny - cy_mol) ** 2 < (mx - nx - cx_mol) ** 2 + (my - ny - cy_mol) ** 2:
+                nx, ny = -nx, -ny
+            bow = max(14.0, min(42.0, dist * 0.36))
+            ctrl_x, ctrl_y = mx + nx * bow, my + ny * bow
+            arrow_paths.append(
+                f'<path d="M {sx:.1f},{sy:.1f} Q {ctrl_x:.1f},{ctrl_y:.1f} {ex:.1f},{ey:.1f}" '
+                f'fill="none" stroke="#DC2626" stroke-width="2.2" stroke-linecap="round" '
+                f'marker-end="url(#ea-{uid})"/>'
+            )
+        if arrow_paths:
+            defs = (
+                f'<defs><marker id="ea-{uid}" viewBox="0 0 10 10" refX="7.5" refY="5" '
+                f'markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">'
+                f'<path d="M 0 1.2 L 9.2 5 L 0 8.8 z" fill="#DC2626"/></marker></defs>'
+            )
+            svg = svg.replace("</svg>", defs + "".join(arrow_paths) + "</svg>")
+
     svg = re.sub(r"<\?xml[^>]*\?>\s*", "", svg)
     svg = re.sub(r"width='[^']*'\s*height='[^']*'", "width='100%' height='100%'", svg, count=1)
     svg = re.sub(r'<rect[^>]*style=[\'"]opacity:1\.0;fill:#FFFFFF[^>]*/>', "", svg)
@@ -389,20 +444,35 @@ def build_part2_clean_refit_trees():
         chiral = len(Chem.FindMolChiralCenters(prod_m, includeUnassigned=True))
 
         # RETROSYNTHETIC ORDER (Root Target -> Intermediate_{k} -> ... -> Precursors)
-        # Matches native `retro_moves` direction 100%!
+        # Matches native `retro_moves` direction 100%, WITH real curved arrows drawn on `from_svg`
+        # AND per-step open-system IMPORT species detected wherever a new reagent/ion enters!
         retro_events = list(reversed(events))
         elem_steps = []
+        seen_frags = {strip_maps(target_prod)}
         for s_idx, ev in enumerate(retro_events, 1):
-            # Retrosynthetic step goes FROM `expected_successor` (product-side) TO `forward_state` (precursor-side)
             retro_from = ev["expected_successor"]
             retro_to = ev["forward_state"]
             mv_info = format_retro_moves_clean(retro_from, retro_to, ev.get("retro_moves", []))
+
+            # Detect any NEW open-system reagent/ion imported at THIS specific elementary step
+            step_frags = [strip_maps(x) for x in retro_from.split(".") if x.strip()]
+            step_imports = []
+            for fr in step_frags:
+                if fr not in seen_frags and fr not in SPECTATOR_SOLVENTS:
+                    m_fr = Chem.MolFromSmiles(fr)
+                    if m_fr and m_fr.GetNumHeavyAtoms() <= 14:
+                        step_imports.append(fr)
+                seen_frags.add(fr)
+            for fr in [strip_maps(x) for x in retro_to.split(".") if x.strip()]:
+                seen_frags.add(fr)
+
             elem_steps.append({
                 "step_num": s_idx,
                 "arrows_zh": mv_info["arrows_zh"],
                 "arrows_en": mv_info["arrows_en"],
-                "from_svg": mol_to_svg(retro_from, mv_info["donors"], mv_info["acceptors"], 430, 215),
-                "to_svg": mol_to_svg(retro_to, mv_info["donors"], mv_info["acceptors"], 430, 215),
+                "step_imports": list(dict.fromkeys(step_imports))[:3],
+                "from_svg": mol_to_svg(retro_from, mv_info["donors"], mv_info["acceptors"], moves=ev.get("retro_moves", []), w=440, h=235),
+                "to_svg": mol_to_svg(retro_to, mv_info["donors"], mv_info["acceptors"], moves=None, w=440, h=235),
             })
 
         # Alternative candidate branch from the same search tree (for multi-branch ReFIT Tree comparison!)
