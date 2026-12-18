@@ -144,7 +144,7 @@
 // 可选云端自动收卷配置（支持 Formspree / Web3Forms / 飞书或钉钉 Webhook）：
 // 填入免费 endpoint 后，老师点“一键云端提交”数据自动发送到你邮箱或群里！
 // =========================================================================
-const CLOUD_ENDPOINT = ""; // 例如: "https://formspree.io/f/xxxxxxx" 或 飞书/钉钉 Webhook
+const CLOUD_ENDPOINT = "/api/submit"; // Same-origin Cloudflare Pages Function -> SURVEY_KV
 
 const STORAGE_KEY = "retrosynth_nmi_tier3_web_v2";
 const FLAWS = [
