@@ -648,6 +648,7 @@ function renderRouteHTML(side, routeObj, dispNum) {
           <span class="step-title"><span class="zh-only">${st.info.title_zh}</span><span class="en-only"> ${st.info.title_en}</span></span>
           <span class="step-stoich">${st.info.stoich}</span>
         </div>
+        ${st.info.desc_zh ? `<div style="font-size:12px;color:var(--ink-2);margin-bottom:4px;"><span class="zh-only">${st.info.desc_zh}</span><span class="en-only" style="color:var(--ink-3);font-size:11.2px;display:block;">${st.info.desc_en}</span></div>` : ""}
         ${specs}
         <div class="rxn-row">
           <div class="rxn-reacts">${reactsHtml}</div>
@@ -812,66 +813,91 @@ function scrollToElem(idx) {
 
 function buildRefitTreeSvg(m) {
   const n = m.n_elem_steps;
-  const W = 860, H = m.alt_branch ? 176 : 122;
-  const stepX0 = 250, stepSpan = 410;
-  const dx = n > 1 ? stepSpan / (n - 1) : 0;
+  const W = 900, H = m.alt_branch ? 216 : 148;
+  const stepX0 = 246, stepX1 = 674;
+  const dx = n > 1 ? (stepX1 - stepX0) / (n - 1) : 0;
+  const yMain = 84, yAlt = 172;
 
-  let nodes = `
-    <g class="tree-node" onclick="openLightbox(MECH_CACHE['${m.mid}'].product_svg, '${m.mid} · Target Root (${m.formula})')">
-      <rect x="14" y="38" width="136" height="44" rx="8" fill="#ECFDF5" stroke="#15803D" stroke-width="2"/>
-      <text x="82" y="57" text-anchor="middle" font-size="12" font-weight="700" fill="#15803D">TARGET ROOT</text>
-      <text x="82" y="73" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#111110">${m.formula}</text>
+  let svg = `
+    <defs>
+      <filter id="ds" x="-8%" y="-12%" width="116%" height="130%">
+        <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#111110" flood-opacity="0.08"/>
+      </filter>
+      <marker id="arr-main" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#1E293B"/>
+      </marker>
+      <marker id="arr-imp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+        <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#D97706"/>
+      </marker>
+      <marker id="arr-alt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0F766E"/>
+      </marker>
+    </defs>
+    <!-- Subtle editorial grid band -->
+    <rect x="4" y="4" width="${W-8}" height="${H-8}" rx="10" fill="#FCFBF9" stroke="#E6E4DD" stroke-width="1"/>
+    <!-- Root Target Card -->
+    <g class="tree-node" filter="url(#ds)" onclick="openLightbox(MECH_CACHE['${m.mid}'].product_svg, '${m.mid} · Target Root (${m.formula})')">
+      <rect x="18" y="${yMain-28}" width="148" height="56" rx="10" fill="#FFFFFF" stroke="#15803D" stroke-width="2"/>
+      <rect x="18" y="${yMain-28}" width="148" height="18" rx="9" fill="#ECFDF5"/>
+      <text x="92" y="${yMain-15}" text-anchor="middle" font-size="9.5" font-weight="800" letter-spacing="0.6" fill="#15803D">TARGET MOLECULE</text>
+      <text x="92" y="${yMain+5}" text-anchor="middle" font-size="11.5" font-weight="700" font-family="monospace" fill="#111110">${m.formula}</text>
+      <text x="92" y="${yMain+20}" text-anchor="middle" font-size="9.5" fill="#64748B">MW ${m.mw} · ${m.chiral} chiral</text>
     </g>
-    <path d="M150,60 L232,60" fill="none" stroke="#111110" stroke-width="2"/>
+    <!-- Trunk edge from Root to e⁻ 1 -->
+    <path d="M 166,${yMain} C 188,${yMain} 192,${yMain} ${stepX0-38},${yMain}" fill="none" stroke="#1E293B" stroke-width="2.2" marker-end="url(#arr-main)"/>
   `;
+
   for (let i = 0; i < n; i++) {
     const cx = Math.round(stepX0 + i * dx);
     const st = m.elem_steps[i];
     if (i < n - 1) {
       const nx = Math.round(stepX0 + (i + 1) * dx);
-      nodes += `<line x1="${cx+22}" y1="60" x2="${nx-22}" y2="60" stroke="#334155" stroke-width="2"/>`;
+      svg += `<line x1="${cx+34}" y1="${yMain}" x2="${nx-38}" y2="${yMain}" stroke="#1E293B" stroke-width="2.2" marker-end="url(#arr-main)"/>`;
     }
     const imps = (st && st.step_imports && st.step_imports.length) ? st.step_imports : (i === 0 && m.imports.length ? m.imports.map(x=>x.smiles) : []);
     if (imps.length) {
-      const lbl = "+IMPORT: " + imps[0].slice(0, 10) + (imps.length > 1 ? ` (+${imps.length-1})` : "");
-      nodes += `
-        <g class="tree-node" onclick="scrollToElem(${i+1})">
-          <rect x="${cx-48}" y="4" width="96" height="22" rx="11" fill="#FFFBEB" stroke="#D97706" stroke-width="1.4" stroke-dasharray="3,2"/>
-          <text x="${cx}" y="18.5" text-anchor="middle" font-size="9.2" font-weight="700" fill="#B45309">${lbl}</text>
-        </g>
-        <line x1="${cx}" y1="26" x2="${cx}" y2="39" stroke="#D97706" stroke-width="1.5" stroke-dasharray="3,2"/>`;
+      const lbl = "+ " + imps[0].slice(0, 10) + (imps.length > 1 ? ` (+${imps.length-1})` : "");
+      svg += `
+        <path d="M ${cx},34 C ${cx},46 ${cx},48 ${cx},${yMain-26}" fill="none" stroke="#D97706" stroke-width="1.7" stroke-dasharray="3.5,2.5" marker-end="url(#arr-imp)"/>
+        <g class="tree-node" filter="url(#ds)" onclick="scrollToElem(${i+1})">
+          <rect x="${cx-48}" y="12" width="96" height="23" rx="11.5" fill="#FFFBEB" stroke="#D97706" stroke-width="1.4"/>
+          <text x="${cx}" y="27" text-anchor="middle" font-size="9.5" font-weight="700" font-family="monospace" fill="#B45309">${lbl}</text>
+        </g>`;
     }
-    nodes += `
-      <g class="tree-node" onclick="scrollToElem(${i+1})">
-        <circle cx="${cx}" cy="60" r="21" fill="#F4F4F5" stroke="#27272A" stroke-width="2"/>
-        <text x="${cx}" y="57" text-anchor="middle" font-size="10.5" font-weight="700" fill="#111110">e⁻ ${i+1}</text>
-        <text x="${cx}" y="70" text-anchor="middle" font-size="9" fill="#4A4A46">retro</text>
+    svg += `
+      <g class="tree-node" filter="url(#ds)" onclick="scrollToElem(${i+1})">
+        <rect x="${cx-34}" y="${yMain-22}" width="68" height="44" rx="10" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.8"/>
+        <text x="${cx}" y="${yMain-4}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#111110">↷ e⁻ ${i+1}</text>
+        <text x="${cx}" y="${yMain+12}" text-anchor="middle" font-size="9" font-weight="600" fill="#DC2626">2e⁻ retro</text>
       </g>`;
   }
+
   const lastX = Math.round(stepX0 + (n - 1) * dx);
-  nodes += `
-    <path d="M${lastX+22},60 L712,60" fill="none" stroke="#111110" stroke-width="2"/>
-    <g class="tree-node" onclick="document.getElementById('precursorsBox').scrollIntoView({behavior:'smooth',block:'center'})">
-      <rect x="712" y="40" width="134" height="40" rx="6" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.8"/>
-      <text x="779" y="57" text-anchor="middle" font-size="11" font-weight="700" fill="#1D4ED8">STOCK LEAVES</text>
-      <text x="779" y="71" text-anchor="middle" font-size="10" fill="#334155">${m.precursor_svgs.length} Precursors</text>
+  svg += `
+    <path d="M ${lastX+34},${yMain} L 732,${yMain}" fill="none" stroke="#1E293B" stroke-width="2.2" marker-end="url(#arr-main)"/>
+    <g class="tree-node" filter="url(#ds)" onclick="document.getElementById('precursorsBox').scrollIntoView({behavior:'smooth',block:'center'})">
+      <rect x="736" y="${yMain-24}" width="146" height="48" rx="10" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2"/>
+      <text x="809" y="${yMain-4}" text-anchor="middle" font-size="11" font-weight="800" fill="#1D4ED8">STOCK LEAVES</text>
+      <text x="809" y="${yMain+13}" text-anchor="middle" font-size="10" font-family="monospace" fill="#1E3A8A">${m.precursor_svgs.length} Precursors ✓</text>
     </g>
   `;
+
   if (m.alt_branch) {
-    nodes += `
-      <path d="M150,68 C185,68 190,136 250,136 L712,136" fill="none" stroke="#0F766E" stroke-width="1.8" stroke-dasharray="5,3"/>
-      <g class="tree-node" onclick="document.getElementById('altBranchBox').scrollIntoView({behavior:'smooth',block:'center'})">
-        <rect x="330" y="116" width="290" height="38" rx="6" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.8"/>
-        <text x="475" y="133" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0F766E">Alternative Branch (Macro Disconnection)</text>
-        <text x="475" y="147" text-anchor="middle" font-size="10" fill="#4A4A46">${m.alt_branch.n_precursors} precursors · no elementary e⁻ trace</text>
+    svg += `
+      <path d="M 166,${yMain+10} C 208,${yMain+10} 214,${yAlt} 288,${yAlt}" fill="none" stroke="#0F766E" stroke-width="2" stroke-dasharray="6,3.5" marker-end="url(#arr-alt)"/>
+      <g class="tree-node" filter="url(#ds)" onclick="document.getElementById('altBranchBox').scrollIntoView({behavior:'smooth',block:'center'})">
+        <rect x="292" y="${yAlt-22}" width="340" height="44" rx="10" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.8" stroke-dasharray="4,2"/>
+        <text x="462" y="${yAlt-4}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0F766E">Alternative Macro Disconnection (备选宏观切断)</text>
+        <text x="462" y="${yAlt+12}" text-anchor="middle" font-size="9.5" fill="#475569">1-hop template/macro step · no elementary e⁻ path</text>
       </g>
-      <g class="tree-node" onclick="document.getElementById('altBranchBox').scrollIntoView({behavior:'smooth',block:'center'})">
-        <rect x="712" y="118" width="134" height="36" rx="6" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.5"/>
-        <text x="779" y="140" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0F766E">Alt. Leaves (${m.alt_branch.n_precursors})</text>
+      <path d="M 632,${yAlt} L 732,${yAlt}" fill="none" stroke="#0F766E" stroke-width="2" stroke-dasharray="6,3.5" marker-end="url(#arr-alt)"/>
+      <g class="tree-node" filter="url(#ds)" onclick="document.getElementById('altBranchBox').scrollIntoView({behavior:'smooth',block:'center'})">
+        <rect x="736" y="${yAlt-20}" width="146" height="40" rx="10" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.6"/>
+        <text x="809" y="${yAlt+4}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0F766E">Alt. Leaves (${m.alt_branch.n_precursors})</text>
       </g>
     `;
   }
-  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${nodes}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${svg}</svg>`;
 }
 
 function renderP2Dock() {
@@ -971,6 +997,7 @@ async function renderMechCurrent() {
         </div>
       </div>
       <div class="arrow-code"><span class="zh-only">${st.arrows_zh}</span><span class="en-only">${st.arrows_en}</span></div>
+      ${st.desc_zh ? `<div style="font-size:12px;color:var(--ink-2);margin-bottom:6px;"><span class="zh-only">${st.desc_zh}</span><span class="en-only" style="color:var(--ink-3);font-size:11.2px;display:block;">${st.desc_en}</span></div>` : ""}
       <div class="rxn-row">
         <div class="rxn-reacts"><div class="mol-box" data-lb-title="${m.mid} · Retro Step ${st.step_num} (Curved-Arrow Flow)" onclick="openLightbox(this.innerHTML, this.dataset.lbTitle)">${st.from_svg}</div></div>
         <div class="rxn-arrow">${retroArrow}</div>
