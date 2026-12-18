@@ -3,354 +3,339 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Blinded Retrosynthesis Expert Evaluation | 有机合成路线双盲专家评审</title>
+<title>Blinded Retrosynthesis Evaluation | 有机合成双盲专家评审</title>
 <style>
   :root {
-    --bg: #FAF9F6; --surface: #FFFFFF; --surface-sub: #F4F3EF;
-    --ink-1: #141413; --ink-2: #52524E; --ink-3: #85847E;
-    --border: #E4E2DC; --border-strong: #C9C6BC;
+    --bg: #F6F5F1;
+    --surface: #FFFFFF;
+    --surface-sub: #F9F8F5;
+    --ink-1: #111110;
+    --ink-2: #4A4A46;
+    --ink-3: #83827C;
+    --border: #E6E4DD;
+    --border-strong: #CECCC3;
     --accent-a: #1D4ED8; --accent-a-tint: #EFF6FF; --accent-a-border: #BFDBFE;
     --accent-b: #0F766E; --accent-b-tint: #F0FDFA; --accent-b-border: #99F6E4;
-    --neutral: #334155; --neutral-tint: #F1F5F9;
+    --neutral: #27272A; --neutral-tint: #F4F4F5;
     --amber: #B45309; --amber-tint: #FFFBEB; --amber-border: #FDE68A;
-    --done: #15803D; --done-tint: #F0FDF4; --done-border: #BBF7D0;
+    --done: #15803D; --done-tint: #ECFDF5; --done-border: #A7F3D0;
     --flaw: #B91C1C; --flaw-tint: #FEF2F2;
     --serif: "Source Serif 4", Georgia, "Songti SC", "STSong", serif;
     --sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
     --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --shadow-sm: 0 1px 2px rgba(17,17,16,0.04), 0 1px 1px rgba(17,17,16,0.02);
+    --shadow-md: 0 4px 16px rgba(17,17,16,0.06);
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--ink-1); line-height: 1.55; -webkit-font-smoothing: antialiased; }
+  body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--ink-1); line-height: 1.5; -webkit-font-smoothing: antialiased; }
   body[data-lang="zh"] .en-only { display: none !important; }
   body[data-lang="en"] .zh-only { display: none !important; }
 
+  /* ==================== SLEEK SINGLE-ROW TOPBAR ==================== */
   .topbar {
-    position: sticky; top: 0; z-index: 60;
-    background: rgba(255,255,255,0.96); backdrop-filter: blur(8px);
-    border-bottom: 1px solid var(--border-strong);
-    padding: 10px 20px; display: flex; align-items: center; justify-content: space-between;
-    flex-wrap: wrap; gap: 10px;
+    position: sticky; top: 0; z-index: 60; height: 54px;
+    background: rgba(255,255,255,0.94); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
   }
-  .brand { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-  .brand h1 { margin: 0; font-family: var(--serif); font-size: 16.5px; font-weight: 700; color: var(--ink-1); }
-  .brand .sub { font-size: 11.5px; color: var(--ink-3); font-family: var(--mono); }
-  .bar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .tb-left { display: flex; align-items: center; gap: 16px; min-width: 0; }
+  .brand-title { font-family: var(--serif); font-size: 16px; font-weight: 700; color: var(--ink-1); white-space: nowrap; letter-spacing: -0.01em; }
+  .nav-tabs { display: inline-flex; background: var(--surface-sub); border: 1px solid var(--border); border-radius: 7px; padding: 2px; gap: 2px; }
+  .nav-tab {
+    border: none; background: transparent; border-radius: 5px; padding: 5px 11px;
+    font-size: 12.2px; font-weight: 600; color: var(--ink-2); cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; transition: all 0.14s;
+  }
+  .nav-tab.active { background: var(--ink-1); color: #FFF; box-shadow: var(--shadow-sm); }
+  .nav-tab .nt-cnt { font-family: var(--mono); font-size: 11px; opacity: 0.78; }
 
-  .prog-chip { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--ink-2); font-family: var(--mono); }
-  .pbar { width: 96px; height: 6px; background: var(--border); border-radius: 99px; overflow: hidden; }
-  .pfill { height: 100%; background: var(--done); width: 0%; transition: width 0.25s; }
-
+  .tb-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .blk-sel {
+    border: 1px solid var(--border-strong); border-radius: 6px; padding: 5px 8px;
+    font-size: 12px; font-weight: 600; font-family: var(--mono); background: #FFF; color: var(--ink-1); cursor: pointer;
+  }
   .seg { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 6px; overflow: hidden; background: var(--surface-sub); }
-  .seg button { border: none; background: transparent; padding: 5px 8px; font-size: 11.5px; font-weight: 600; color: var(--ink-2); cursor: pointer; }
+  .seg button { border: none; background: transparent; padding: 4px 8px; font-size: 11.5px; font-weight: 600; color: var(--ink-2); cursor: pointer; }
   .seg button.active { background: var(--ink-1); color: #FFF; }
 
   .btn {
-    border: 1px solid var(--border-strong); border-radius: 6px; padding: 6px 11px;
+    border: 1px solid var(--border-strong); border-radius: 6px; padding: 5px 11px;
     font-size: 12px; font-weight: 600; cursor: pointer; background: var(--surface); color: var(--ink-1);
-    transition: all 0.14s;
+    transition: all 0.14s; white-space: nowrap;
   }
-  .btn:hover { border-color: var(--ink-1); }
-  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
-  .btn-primary { background: var(--ink-1); color: #FFF; border-color: var(--ink-1); }
+  .btn:hover { border-color: var(--ink-1); background: var(--surface-sub); }
+  .btn:disabled { opacity: 0.38; cursor: not-allowed; }
+  .btn-dark { background: var(--ink-1); color: #FFF; border-color: var(--ink-1); }
+  .btn-dark:hover { opacity: 0.88; background: var(--ink-1); }
   .btn-submit { background: var(--done); color: #FFF; border-color: var(--done); }
+  .btn-submit:hover { opacity: 0.9; background: var(--done); }
 
-  .sticky-target {
-    position: sticky; top: 52px; z-index: 50;
-    background: rgba(255,255,255,0.96); backdrop-filter: blur(8px);
-    border-bottom: 1px solid var(--border-strong);
-    padding: 6px 20px; display: none; align-items: center; justify-content: space-between; gap: 12px;
-    box-shadow: 0 2px 8px rgba(20,20,19,0.06);
+  @media (max-width: 900px) {
+    .topbar { height: auto; padding: 8px 12px; flex-wrap: wrap; }
+    .brand-title { font-size: 14.5px; }
   }
-  .sticky-target.visible { display: flex; }
-  .st-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
-  .st-svg { width: 108px; height: 50px; background: #FFF; border: 1px solid var(--border); border-radius: 5px; padding: 2px; cursor: zoom-in; flex-shrink: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; }
-  .st-svg svg, .mol-box svg, .svg-target svg, .imp-svg svg { max-width: 100%; max-height: 100%; }
-  .st-meta { font-size: 12px; color: var(--ink-2); font-family: var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .st-meta strong { color: var(--ink-1); font-family: var(--sans); margin-right: 6px; }
-  .sticky-target.collapsed .st-svg { display: none; }
 
-  .wrap { max-width: 1200px; margin: 18px auto; padding: 0 16px 80px; }
-  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 16px 20px; margin-bottom: 18px; box-shadow: 0 1px 2px rgba(20,20,19,0.04); }
-
-  details.guide summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 14px; color: var(--ink-1); }
-  details.guide summary::-webkit-details-marker { display: none; }
-  .guide-body { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
-  .guide-text { font-size: 13px; color: var(--ink-2); margin: 0 0 6px; }
-  .guide-text.en-only { font-size: 12px; color: var(--ink-3); }
-  .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 10px; margin-top: 10px; }
-  label.fld { display: flex; flex-direction: column; font-size: 12px; font-weight: 600; color: var(--ink-2); gap: 4px; }
-  label.fld input, label.fld select { padding: 7px 9px; border: 1px solid var(--border-strong); border-radius: 5px; font-size: 13px; background: #FFF; color: var(--ink-1); }
-
-  .part-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
-  @media (max-width: 720px) { .part-tabs { grid-template-columns: 1fr; } }
-  .ptab {
-    border: 1.5px solid var(--border-strong); border-radius: 6px; padding: 10px 15px;
-    background: var(--surface); cursor: pointer; text-align: left; transition: all 0.14s;
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  /* ==================== COMPACT CASE RIBBON ==================== */
+  .ribbon {
+    max-width: 1480px; margin: 12px auto 0; padding: 0 18px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
   }
-  .ptab:hover { border-color: var(--ink-1); }
-  .ptab.active { border-color: var(--ink-1); background: var(--ink-1); color: #FFF; }
-  .ptab .pt-title { font-family: var(--serif); font-size: 14.5px; font-weight: 700; display: block; }
-  .ptab .pt-sub { font-size: 11.5px; opacity: 0.8; display: block; margin-top: 2px; }
-  .ptab .pt-cnt { font-family: var(--mono); font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 99px; background: var(--surface-sub); color: var(--ink-1); flex-shrink: 0; }
-  .ptab.active .pt-cnt { background: rgba(255,255,255,0.18); color: #FFF; }
-
-  .nav-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-  .pills { display: flex; flex-wrap: wrap; gap: 5px; }
-  .pill { width: 32px; height: 27px; border-radius: 5px; border: 1px solid var(--border-strong); background: var(--surface); font-size: 11.5px; font-weight: 600; font-family: var(--mono); cursor: pointer; color: var(--ink-2); }
-  .pill.active { border: 2px solid var(--ink-1); background: var(--surface-sub); color: var(--ink-1); font-weight: 700; }
+  .pills { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .pill {
+    min-width: 30px; height: 26px; padding: 0 7px; border-radius: 6px;
+    border: 1px solid var(--border-strong); background: var(--surface);
+    font-size: 11.5px; font-weight: 600; font-family: var(--mono); cursor: pointer; color: var(--ink-2);
+    transition: all 0.12s;
+  }
+  .pill:hover { border-color: var(--ink-1); color: var(--ink-1); }
+  .pill.active { border: 2px solid var(--ink-1); background: var(--ink-1); color: #FFF; }
   .pill.done { background: var(--done-tint); border-color: var(--done); color: var(--done); }
-  .pill.done.active { border: 2px solid var(--ink-1); }
+  .pill.done.active { background: var(--done); color: #FFF; border-color: var(--done); }
+  .ribbon-right { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-3); font-family: var(--mono); }
 
-  .case-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-  .case-head h2 { margin: 0; font-family: var(--serif); font-size: 21px; font-weight: 700; }
-  .case-kbd { font-size: 11.5px; color: var(--ink-3); font-family: var(--mono); }
+  /* ==================== 2-COLUMN SCIENTIFIC WORKSTATION ==================== */
+  .workstation {
+    max-width: 1480px; margin: 12px auto 60px; padding: 0 18px;
+    display: grid; grid-template-columns: minmax(0, 1fr) 385px; gap: 18px; align-items: start;
+  }
+  @media (max-width: 1140px) {
+    .workstation { grid-template-columns: 1fr; }
+  }
 
-  .tgt-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; align-items: center; background: var(--surface-sub); border: 1px solid var(--border); border-radius: 6px; padding: 14px 16px; margin-bottom: 18px; }
-  @media (max-width: 820px) { .tgt-grid { grid-template-columns: 1fr; } }
-  .svg-target { width: 100%; height: 260px; background: #FFF; border: 1px solid var(--border); border-radius: 5px; padding: 8px; cursor: zoom-in; overflow: hidden; display: flex; align-items: center; justify-content: center; }
-  .spec-table { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 14px; margin: 8px 0 10px; }
-  .spec-k { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-3); display: block; }
-  .spec-v { font-family: var(--mono); font-weight: 700; color: var(--ink-1); font-size: 13px; }
-  .fg-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
-  .fg-tag { background: #FFF; color: var(--ink-2); border: 1px solid var(--border-strong); border-radius: 4px; padding: 1px 7px; font-size: 11px; }
+  .main-pane { min-width: 0; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 16px 18px; margin-bottom: 14px; box-shadow: var(--shadow-sm);
+  }
 
-  .routes-wrap.side { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
-  .routes-wrap.stack { display: grid; grid-template-columns: 1fr; gap: 18px; }
-  @media (max-width: 1020px) { .routes-wrap.side { grid-template-columns: 1fr; } }
+  /* Target Compact Strip inside Main Pane */
+  .tgt-card {
+    display: grid; grid-template-columns: 280px 1fr; gap: 16px; align-items: center;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 16px; margin-bottom: 14px; box-shadow: var(--shadow-sm);
+  }
+  @media (max-width: 760px) { .tgt-card { grid-template-columns: 1fr; } }
+  .svg-target {
+    width: 100%; height: 190px; background: #FFF; border: 1px solid var(--border);
+    border-radius: 7px; padding: 6px; cursor: zoom-in; overflow: hidden;
+    display: flex; align-items: center; justify-content: center; transition: border-color 0.14s;
+  }
+  .svg-target:hover { border-color: var(--ink-1); }
+  .svg-target svg, .mol-box svg, .imp-svg svg { max-width: 100%; max-height: 100%; }
 
-  .route-panel { border: 1px solid var(--border-strong); border-radius: 6px; background: #FFF; overflow: hidden; }
-  .route-hdr { padding: 10px 15px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--border); }
+  .tgt-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .tgt-head h2 { margin: 0; font-family: var(--serif); font-size: 19px; font-weight: 700; }
+  .spec-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .spec-chip { background: var(--surface-sub); border: 1px solid var(--border); border-radius: 5px; padding: 2px 8px; font-family: var(--mono); font-size: 11.5px; color: var(--ink-1); font-weight: 600; }
+  .spec-chip span { color: var(--ink-3); font-weight: 400; margin-right: 4px; }
+  .fg-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+  .fg-tag { background: #FFF; color: var(--ink-2); border: 1px solid var(--border-strong); border-radius: 4px; padding: 1px 6px; font-size: 11px; }
+
+  /* Routes View */
+  .routes-wrap.side { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+  .routes-wrap.stack { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  @media (max-width: 920px) { .routes-wrap.side { grid-template-columns: 1fr; } }
+
+  .route-panel { border: 1px solid var(--border); border-radius: 10px; background: #FFF; overflow: hidden; box-shadow: var(--shadow-sm); }
+  .route-hdr { padding: 9px 14px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--border); }
   .route-hdr.A { background: var(--accent-a-tint); border-top: 3px solid var(--accent-a); }
   .route-hdr.B { background: var(--accent-b-tint); border-top: 3px solid var(--accent-b); }
   .route-hdr.N { background: var(--neutral-tint); border-top: 3px solid var(--neutral); }
-  .route-name { font-family: var(--serif); font-size: 16px; font-weight: 700; }
+  .route-name { font-family: var(--serif); font-size: 15.5px; font-weight: 700; }
   .route-hdr.A .route-name { color: var(--accent-a); }
   .route-hdr.B .route-name { color: var(--accent-b); }
   .route-hdr.N .route-name { color: var(--neutral); }
-  .route-meta { font-family: var(--mono); font-size: 11.5px; color: var(--ink-2); }
+  .route-meta { font-family: var(--mono); font-size: 11px; color: var(--ink-2); }
 
-  .strategy-box { padding: 10px 15px; background: var(--surface-sub); border-bottom: 1px solid var(--border); }
-  .strategy-zh { font-size: 13px; color: var(--ink-1); font-weight: 600; }
-  .strategy-en { font-size: 11.8px; color: var(--ink-3); margin-top: 2px; }
-
-  .timeline { padding: 12px 14px 12px 26px; }
-  .step-node { position: relative; padding: 0 0 16px 16px; border-left: 2px solid var(--border); transition: background 0.3s; }
+  .strategy-box { padding: 8px 14px; background: var(--surface-sub); border-bottom: 1px solid var(--border); font-size: 12px; color: var(--ink-2); }
+  .timeline { padding: 10px 12px 10px 24px; }
+  .step-node { position: relative; padding: 0 0 14px 14px; border-left: 2px solid var(--border); transition: background 0.3s; }
   .step-node:last-child { border-left-color: transparent; padding-bottom: 2px; }
   .step-node.pulse { background: #FEF9C3; border-radius: 6px; }
   .step-dot {
-    position: absolute; left: -12px; top: 0; width: 22px; height: 22px; border-radius: 50%;
+    position: absolute; left: -11px; top: 0; width: 20px; height: 20px; border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
-    font-family: var(--mono); font-size: 11px; font-weight: 700; background: #FFF; border: 2px solid var(--border-strong); color: var(--ink-1);
+    font-family: var(--mono); font-size: 10.5px; font-weight: 700; background: #FFF; border: 2px solid var(--border-strong); color: var(--ink-1);
   }
   .step-dot.A { border-color: var(--accent-a); color: var(--accent-a); }
   .step-dot.B { border-color: var(--accent-b); color: var(--accent-b); }
   .step-dot.N { border-color: var(--neutral); color: var(--neutral); }
   .step-dot.tgt { background: var(--done); border-color: var(--done); color: #FFF; }
 
-  .step-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 5px; }
-  .step-title-zh { font-size: 13px; font-weight: 700; color: var(--ink-1); }
-  .step-title-en { font-size: 11.8px; color: var(--ink-3); margin-left: 5px; }
-  .step-stoich { font-family: var(--mono); font-size: 10.8px; color: var(--ink-3); }
-  .spec-row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-bottom: 7px; font-size: 11px; color: var(--ink-3); }
-  .spec-pill { background: var(--surface-sub); border: 1px solid var(--border); border-radius: 3px; padding: 0 5px; font-size: 10.8px; color: var(--ink-2); }
+  .step-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
+  .step-title { font-size: 12.5px; font-weight: 700; color: var(--ink-1); }
+  .step-stoich { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); }
+  .spec-row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-bottom: 6px; font-size: 10.8px; color: var(--ink-3); }
+  .spec-pill { background: var(--surface-sub); border: 1px solid var(--border); border-radius: 3px; padding: 0 5px; font-size: 10.5px; color: var(--ink-2); }
 
   .rxn-row { display: flex; align-items: center; gap: 5px; width: 100%; }
   .rxn-reacts { flex: 1.35; display: flex; align-items: center; gap: 4px; min-width: 0; }
   .rxn-prod { flex: 1; display: flex; align-items: center; min-width: 0; }
-  .mol-box { flex: 1; height: 165px; background: #FFF; border: 1px solid var(--border); border-radius: 5px; padding: 4px; cursor: zoom-in; overflow: hidden; display: flex; align-items: center; justify-content: center; min-width: 0; }
-  .mol-box:hover { border-color: var(--ink-1); }
+  .mol-box {
+    flex: 1; height: 155px; background: #FFF; border: 1px solid var(--border);
+    border-radius: 6px; padding: 3px; cursor: zoom-in; overflow: hidden;
+    display: flex; align-items: center; justify-content: center; min-width: 0; transition: border-color 0.12s, box-shadow 0.12s;
+  }
+  .mol-box:hover { border-color: var(--ink-1); box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
   .mol-box.small { flex: 0.65; }
-  .rxn-plus { font-size: 17px; font-weight: 600; color: var(--ink-2); flex-shrink: 0; }
-  .rxn-arrow { flex-shrink: 0; width: 34px; display: flex; align-items: center; justify-content: center; }
-  @media (max-width: 720px) {
-    .rxn-row { flex-direction: column; }
-    .rxn-reacts, .rxn-prod { width: 100%; }
-    .rxn-arrow { transform: rotate(90deg); height: 26px; }
-    .mol-box { height: 145px; }
-  }
+  .rxn-plus { font-size: 16px; font-weight: 600; color: var(--ink-2); flex-shrink: 0; }
+  .rxn-arrow { flex-shrink: 0; width: 32px; display: flex; align-items: center; justify-content: center; }
 
-  /* Part II Interactive ReFIT Tree Diagram */
-  .refit-tree-box {
-    background: var(--surface-sub); border: 1px solid var(--border-strong); border-radius: 6px;
-    padding: 12px 14px; margin-bottom: 16px;
-  }
+  /* Part II Tree */
+  .refit-tree-box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; box-shadow: var(--shadow-sm); }
   .refit-tree-box svg { width: 100%; height: auto; display: block; }
   .tree-node { cursor: pointer; transition: opacity 0.14s; }
-  .tree-node:hover { opacity: 0.82; }
+  .tree-node:hover { opacity: 0.8; }
+  .import-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; background: var(--amber-tint); border: 1px solid var(--amber-border); border-radius: 8px; margin-bottom: 12px; }
+  .imp-card { background: #FFF; border: 1px solid #D97706; border-radius: 5px; padding: 3px 7px; display: flex; align-items: center; gap: 6px; cursor: zoom-in; }
+  .imp-svg { width: 72px; height: 42px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+  .imp-smi { font-family: var(--mono); font-size: 11px; color: var(--amber); font-weight: 700; }
+  .hl-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11.5px; color: var(--ink-2); margin-bottom: 10px; }
+  .hl-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+  .arrow-code { font-family: var(--mono); font-size: 11.2px; color: var(--neutral); background: var(--neutral-tint); border: 1px solid var(--border-strong); border-radius: 4px; padding: 3px 8px; margin-bottom: 7px; display: inline-block; }
 
-  .import-strip { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 9px 13px; background: var(--amber-tint); border: 1px solid var(--amber-border); border-radius: 6px; margin-bottom: 14px; }
-  .imp-card { background: #FFF; border: 1px solid #D97706; border-radius: 5px; padding: 4px 8px; display: flex; align-items: center; gap: 7px; cursor: zoom-in; }
-  .imp-svg { width: 78px; height: 46px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
-  .imp-smi { font-family: var(--mono); font-size: 11.5px; color: var(--amber); font-weight: 700; }
-  .hl-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 11.8px; color: var(--ink-2); margin-bottom: 10px; }
-  .hl-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
-  .arrow-code { font-family: var(--mono); font-size: 11.8px; color: var(--neutral); background: var(--neutral-tint); border: 1px solid var(--border-strong); border-radius: 4px; padding: 4px 9px; margin-bottom: 8px; display: inline-block; }
-
-  /* Evaluation Matrix Card */
-  .eval-card { margin-top: 20px; background: var(--surface); border: 1.5px solid var(--border-strong); border-radius: 6px; overflow: hidden; }
-  .eval-hdr { padding: 10px 16px; background: var(--surface-sub); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-  .eval-hdr h3 { margin: 0; font-family: var(--serif); font-size: 15.5px; }
-  .ready-pill { font-family: var(--mono); font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 99px; background: var(--border); color: var(--ink-2); }
+  /* ==================== STICKY RIGHT SCORING DOCK (ZERO SCROLLING!) ==================== */
+  .dock {
+    position: sticky; top: 66px; max-height: calc(100vh - 80px); overflow-y: auto;
+    background: var(--surface); border: 1px solid var(--border-strong); border-radius: 10px;
+    box-shadow: var(--shadow-md); display: flex; flex-direction: column;
+  }
+  @media (max-width: 1140px) {
+    .dock { position: static; max-height: none; }
+  }
+  .dock-hdr {
+    padding: 11px 14px; background: var(--surface-sub); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .dock-hdr h3 { margin: 0; font-family: var(--serif); font-size: 15px; font-weight: 700; }
+  .ready-pill { font-family: var(--mono); font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--border); color: var(--ink-2); }
   .ready-pill.ok { background: var(--done-tint); color: var(--done); border: 1px solid var(--done-border); }
 
-  .eval-row { padding: 13px 16px; border-bottom: 1px solid var(--border); }
-  .eval-row:last-child { border-bottom: none; }
-  .eval-q { font-size: 13.2px; font-weight: 700; color: var(--ink-1); margin-bottom: 2px; }
-  .eval-sub { font-size: 11.8px; color: var(--ink-3); margin-bottom: 8px; }
+  .dock-body { padding: 10px 14px; display: flex; flex-direction: column; gap: 11px; }
+  .dq { border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+  .dq:last-child { border-bottom: none; padding-bottom: 0; }
+  .dq-title { font-size: 12.4px; font-weight: 700; color: var(--ink-1); display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; }
+  .dq-hint { font-size: 10.5px; font-weight: 400; color: var(--ink-3); }
 
-  .track-line { display: grid; grid-template-columns: 74px 1fr; gap: 9px; align-items: center; margin-bottom: 6px; }
-  .track-line:last-child { margin-bottom: 0; }
-  @media (max-width: 640px) { .track-line { grid-template-columns: 1fr; gap: 3px; } }
-  .rlbl { font-size: 12px; font-weight: 700; font-family: var(--mono); }
-  .rlbl.A { color: var(--accent-a); }
-  .rlbl.B { color: var(--accent-b); }
+  /* Ultra-compact 1-5 Stepper Buttons */
+  .ab-row { display: grid; grid-template-columns: 26px 1fr; gap: 6px; align-items: center; margin-bottom: 5px; }
+  .ab-row:last-child { margin-bottom: 0; }
+  .ab-tag { font-family: var(--mono); font-size: 11.5px; font-weight: 800; text-align: center; border-radius: 4px; padding: 3px 0; }
+  .ab-tag.A { background: var(--accent-a-tint); color: var(--accent-a); border: 1px solid var(--accent-a-border); }
+  .ab-tag.B { background: var(--accent-b-tint); color: var(--accent-b); border: 1px solid var(--accent-b-border); }
 
-  .likert { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
-  .likert label { text-align: center; border: 1px solid var(--border-strong); border-radius: 5px; padding: 6px 3px; cursor: pointer; font-size: 11.8px; background: var(--bg); color: var(--ink-2); user-select: none; }
-  .likert input { display: none; }
-  .likert label.sel-A { background: var(--accent-a); color: #FFF; border-color: var(--accent-a); font-weight: 700; }
-  .likert label.sel-B { background: var(--accent-b); color: #FFF; border-color: var(--accent-b); font-weight: 700; }
-  .likert label.sel-N { background: var(--neutral); color: #FFF; border-color: var(--neutral); font-weight: 700; }
+  .num5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  .num5 button {
+    height: 30px; border: 1px solid var(--border-strong); border-radius: 5px;
+    background: var(--bg); color: var(--ink-1); font-family: var(--mono); font-size: 12.5px; font-weight: 700;
+    cursor: pointer; transition: all 0.1s;
+  }
+  .num5 button:hover { border-color: var(--ink-1); background: #FFF; }
+  .num5 button.sel-A { background: var(--accent-a); color: #FFF; border-color: var(--accent-a); }
+  .num5 button.sel-B { background: var(--accent-b); color: #FFF; border-color: var(--accent-b); }
+  .num5 button.sel-N { background: var(--neutral); color: #FFF; border-color: var(--neutral); }
 
-  .comp3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
-  .comp3 label { text-align: center; border: 1px solid var(--border-strong); border-radius: 5px; padding: 7px 5px; cursor: pointer; font-size: 12px; font-weight: 600; background: var(--bg); color: var(--ink-2); }
-  .comp3 input { display: none; }
-  .comp3 label.sel-A { background: var(--accent-a); color: #FFF; border-color: var(--accent-a); }
-  .comp3 label.sel-B { background: var(--accent-b); color: #FFF; border-color: var(--accent-b); }
-  .comp3 label.sel-T { background: var(--ink-1); color: #FFF; border-color: var(--ink-1); }
+  .seg3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .seg3 button {
+    height: 30px; border: 1px solid var(--border-strong); border-radius: 5px;
+    background: var(--bg); color: var(--ink-1); font-size: 11.5px; font-weight: 600; cursor: pointer;
+  }
+  .seg3 button.sel-A { background: var(--accent-a); color: #FFF; border-color: var(--accent-a); }
+  .seg3 button.sel-B { background: var(--accent-b); color: #FFF; border-color: var(--accent-b); }
+  .seg3 button.sel-T { background: var(--ink-1); color: #FFF; border-color: var(--ink-1); }
 
-  .flaws { display: flex; flex-wrap: wrap; gap: 5px; }
-  .flaws label { height: 27px; display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--border-strong); border-radius: 99px; padding: 0 9px; font-size: 11.5px; cursor: pointer; background: var(--bg); color: var(--ink-2); user-select: none; }
-  .flaws input { margin: 0; }
-  .flaws label.chk { background: var(--flaw-tint); border-color: var(--flaw); color: var(--flaw); font-weight: 600; }
-  .flaws label.chk.nonef { background: var(--done-tint); border-color: var(--done); color: var(--done); }
+  .flaw-grid { display: flex; flex-wrap: wrap; gap: 4px; }
+  .flaw-btn {
+    border: 1px solid var(--border-strong); border-radius: 99px; padding: 3px 8px;
+    font-size: 11px; background: var(--bg); color: var(--ink-2); cursor: pointer; transition: all 0.1s;
+  }
+  .flaw-btn.chk { background: var(--flaw-tint); border-color: var(--flaw); color: var(--flaw); font-weight: 700; }
+  .flaw-btn.chk.nonef { background: var(--done-tint); border-color: var(--done); color: var(--done); font-weight: 700; }
 
-  .pref5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-  @media (max-width: 720px) { .pref5 { grid-template-columns: 1fr; } }
-  .pref5 label { text-align: center; border: 1px solid var(--border-strong); border-radius: 5px; padding: 8px 5px; cursor: pointer; font-size: 12px; font-weight: 600; background: var(--bg); color: var(--ink-1); }
-  .pref5 input { display: none; }
-  .pref5 label.sel-A { background: var(--accent-a); color: #FFF; border-color: var(--accent-a); }
-  .pref5 label.sel-B { background: var(--accent-b); color: #FFF; border-color: var(--accent-b); }
-  .pref5 label.sel-T { background: var(--ink-1); color: #FFF; border-color: var(--ink-1); }
+  .pref5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  .pref5 button {
+    padding: 7px 2px; border: 1px solid var(--border-strong); border-radius: 5px;
+    background: var(--bg); color: var(--ink-1); font-size: 11px; font-weight: 700; cursor: pointer; line-height: 1.2;
+  }
+  .pref5 button.sel-A { background: var(--accent-a); color: #FFF; border-color: var(--accent-a); }
+  .pref5 button.sel-B { background: var(--accent-b); color: #FFF; border-color: var(--accent-b); }
+  .pref5 button.sel-T { background: var(--ink-1); color: #FFF; border-color: var(--ink-1); }
 
-  .extra-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
-  .conf-wrap { display: inline-flex; align-items: center; gap: 5px; font-size: 11.8px; color: var(--ink-2); flex-shrink: 0; }
-  .note-in { flex: 1; min-width: 220px; padding: 7px 9px; border: 1px solid var(--border-strong); border-radius: 5px; font-size: 12.2px; background: #FFF; color: var(--ink-1); }
-  .pager { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; flex-wrap: wrap; gap: 10px; }
+  .note-in { width: 100%; padding: 6px 8px; border: 1px solid var(--border-strong); border-radius: 5px; font-size: 12px; background: #FFF; color: var(--ink-1); }
 
-  .lightbox { display: none; position: fixed; inset: 0; z-index: 999; background: rgba(20,20,19,0.88); flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
+  .dock-foot {
+    padding: 10px 14px; background: var(--surface-sub); border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+
+  /* Modals & Lightbox */
+  .lightbox { display: none; position: fixed; inset: 0; z-index: 999; background: rgba(17,17,16,0.88); flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
   .lightbox.open { display: flex; }
-  .lb-bar { width: min(94vw, 1020px); background: var(--surface); border-bottom: 1px solid var(--border); border-radius: 8px 8px 0 0; padding: 9px 15px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-  .lb-title { font-size: 13px; font-weight: 700; font-family: var(--mono); }
+  .lb-bar { width: min(94vw, 1020px); background: var(--surface); border-bottom: 1px solid var(--border); border-radius: 8px 8px 0 0; padding: 9px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .lb-title { font-size: 12.5px; font-weight: 700; font-family: var(--mono); }
   .lb-stage { width: min(94vw, 1020px); height: min(78vh, 660px); background: #FFF; border-radius: 0 0 8px 8px; overflow: hidden; position: relative; cursor: grab; touch-action: none; display: flex; align-items: center; justify-content: center; }
   .lb-stage:active { cursor: grabbing; }
   .lb-canvas { width: 88%; height: 88%; transform-origin: center center; display: flex; align-items: center; justify-content: center; }
   .lb-canvas svg { width: 100% !important; height: 100% !important; pointer-events: none; }
 
-  .modal { display: none; position: fixed; inset: 0; z-index: 1000; background: rgba(20,20,19,0.65); align-items: center; justify-content: center; padding: 16px; }
+  .modal { display: none; position: fixed; inset: 0; z-index: 1000; background: rgba(17,17,16,0.62); align-items: center; justify-content: center; padding: 16px; }
   .modal.open { display: flex; }
-  .modal-box { background: #FFF; border: 1px solid var(--border-strong); border-radius: 8px; padding: 22px; max-width: 520px; width: 100%; box-shadow: 0 12px 32px rgba(0,0,0,0.22); }
+  .modal-box { background: #FFF; border: 1px solid var(--border-strong); border-radius: 10px; padding: 22px; max-width: 520px; width: 100%; box-shadow: 0 16px 40px rgba(0,0,0,0.22); }
+  label.fld { display: flex; flex-direction: column; font-size: 12px; font-weight: 600; color: var(--ink-2); gap: 4px; margin-bottom: 10px; }
+  label.fld input, label.fld select { padding: 7px 9px; border: 1px solid var(--border-strong); border-radius: 6px; font-size: 13px; background: #FFF; color: var(--ink-1); }
 </style>
 </head>
 <body data-lang="both">
 
+<!-- Sleek Single-Row Editorial Topbar -->
 <div class="topbar" id="topbar">
-  <div class="brand">
-    <h1><span class="zh-only">有机合成路线双盲专家评审</span><span class="en-only">Blinded Retrosynthesis Evaluation</span></h1>
-    <span class="sub" id="blockBadge">BLOCK 1 · ~15 MIN</span>
+  <div class="tb-left">
+    <span class="brand-title"><span class="zh-only">逆合成双盲专家评审</span><span class="en-only">Blinded Retrosynthesis</span></span>
+    <div class="nav-tabs">
+      <button class="nav-tab active" id="tab-part1" onclick="switchPart(1)">
+        <span class="zh-only">Part I · 路线对比</span><span class="en-only">Part I · Routes</span>
+        <span class="nt-cnt" id="cnt-part1">0/11</span>
+      </button>
+      <button class="nav-tab" id="tab-part2" onclick="switchPart(2)">
+        <span class="zh-only">Part II · ReFIT 电子流树</span><span class="en-only">Part II · ReFIT Trees</span>
+        <span class="nt-cnt" id="cnt-part2">0/3</span>
+      </button>
+    </div>
   </div>
-  <div class="bar-right">
-    <div class="prog-chip">
-      <span id="progText">0/14</span>
-      <div class="pbar"><div class="pfill" id="progFill"></div></div>
-    </div>
-    <div class="seg" title="Select Block">
-      <button id="blk-1" onclick="selectBlock('1')">B1</button>
-      <button id="blk-2" onclick="selectBlock('2')">B2</button>
-      <button id="blk-3" onclick="selectBlock('3')">B3</button>
-      <button id="blk-all" onclick="selectBlock('all')">All</button>
-    </div>
-    <div class="seg" title="Language">
+  <div class="tb-right">
+    <select class="blk-sel" id="blkSelect" onchange="selectBlock(this.value)" title="Select Block">
+      <option value="1">Block 1 (~15m)</option>
+      <option value="2">Block 2 (~15m)</option>
+      <option value="3">Block 3 (~15m)</option>
+      <option value="all">Full (All 30+9)</option>
+    </select>
+    <div class="seg">
       <button id="lang-both" class="active" onclick="setLang('both')">中/EN</button>
       <button id="lang-zh" onclick="setLang('zh')">中文</button>
       <button id="lang-en" onclick="setLang('en')">EN</button>
     </div>
-    <button class="btn" id="layoutBtn" onclick="toggleLayout()">上下满宽 (S)</button>
-    <button class="btn btn-submit" onclick="openSubmitModal()"><span class="zh-only">提交答卷</span><span class="en-only"> Submit</span></button>
+    <button class="btn" id="profileBtn" onclick="openProfileModal()">专家信息 / Profile</button>
+    <button class="btn btn-submit" onclick="openSubmitModal()"><span class="zh-only">提交</span><span class="en-only"> Submit</span> (<span id="progText">0/14</span>)</button>
   </div>
 </div>
 
-<div class="sticky-target" id="stickyTarget">
-  <div class="st-left">
-    <div class="st-svg" id="stSvg" onclick="zoomTarget()" title="Zoom Target (T)"></div>
-    <div class="st-meta" id="stMeta"></div>
-  </div>
-  <div style="display:flex;gap:6px;flex-shrink:0;">
-    <button class="btn" onclick="zoomTarget()">放大目标 (T)</button>
-    <button class="btn" id="stToggleBtn" onclick="toggleStickyCollapse()">收起</button>
+<!-- Compact Case Navigation Ribbon -->
+<div class="ribbon">
+  <div class="pills" id="navPills"></div>
+  <div class="ribbon-right">
+    <button class="btn" id="layoutBtn" onclick="toggleLayout()" style="padding:3px 9px;font-size:11.5px;">上下满宽 (S)</button>
+    <button class="btn" onclick="openProfileModal()" style="padding:3px 9px;font-size:11.5px;">评审说明 (?)</button>
+    <span>←/→ 切题 · 点击分子放大</span>
   </div>
 </div>
 
-<div class="wrap">
-  <div class="card">
-    <details class="guide" id="guideDrawer" open>
-      <summary>
-        <span><span class="zh-only">评审说明与专家信息</span> <span class="en-only" style="color:var(--ink-3);font-weight:500;">Evaluation Protocol &amp; Expert Profile</span></span>
-        <span style="font-size:12px;color:var(--ink-3);font-weight:500;">点击折叠 / Collapse</span>
-      </summary>
-      <div class="guide-body">
-        <p class="guide-text zh-only">
-          本评估分为两部分，采用平衡分组设计（每组仅需 <b>15–18 分钟</b>）：<b>Part I</b> 为严格双盲多步路线对比（Route A vs Route B，均按正向合成顺序呈现纯矢量化学结构，不含任何模型倾向性提示）；<b>Part II</b> 为逆合成电子流树与多分支对比审计（按原生逆合成方向展示目标分子、开放系统 IMPORT 导入试剂、供受体高亮的基元电子流步与备选分支）。进度自动保存在本地，随时可中断续答。
-        </p>
-        <p class="guide-text en-only">
-          Balanced two-part expert study (~15–18 min per block): <b>Part I</b> compares blinded forward multi-step routes (Route A vs. Route B, pure vector ACS depictions without heuristic hints); <b>Part II</b> audits retrosynthetic electron-flow trees (Target → open-system IMPORT → donor/acceptor-highlighted elementary steps vs. alternative search branch). Progress auto-saves locally.
-        </p>
-        <div class="meta-grid">
-          <label class="fld">专家姓名或代号 / Name or ID *<input id="m_name" placeholder="例如：张教授 / Prof. Zhang" oninput="saveMeta()" /></label>
-          <label class="fld">单位与职称 / Affiliation &amp; Title<input id="m_affil" placeholder="例如：XX大学 化学系 教授" oninput="saveMeta()" /></label>
-          <label class="fld">有机合成研究年限 / Experience
-            <select id="m_years" onchange="saveMeta()">
-              <option value="">请选择 / Select</option>
-              <option value="3-5">3–5 年 (PhD / Postdoc)</option>
-              <option value="5-10">5–10 年 (PI / Senior Chemist)</option>
-              <option value="10+">10 年以上 (Professor / Principal Scientist)</option>
-            </select>
-          </label>
-          <label class="fld">主要研究方向 / Specialty<input id="m_area" placeholder="例如：全合成 / 药物化学 / 方法学" oninput="saveMeta()" /></label>
-        </div>
-      </div>
-    </details>
-  </div>
-
-  <div class="part-tabs">
-    <button class="ptab active" id="tab-part1" onclick="switchPart(1)">
-      <div>
-        <span class="pt-title"><span class="zh-only">Part I · 双盲多步路线对比</span><span class="en-only"> Part I · Blinded Multi-Step Routes</span></span>
-        <span class="pt-sub"><span class="zh-only">纯矢量无偏反应式（Route A vs Route B · 4维指标 + 缺陷 + 首选）</span><span class="en-only">Pure Vector Schemes (Route A vs B · 4D Rubric + Flaws + Preference)</span></span>
-      </div>
-      <span class="pt-cnt" id="cnt-part1">0/11</span>
-    </button>
-    <button class="ptab" id="tab-part2" onclick="switchPart(2)">
-      <div>
-        <span class="pt-title"><span class="zh-only">Part II · ReFIT 逆向电子流树与分支对比</span><span class="en-only"> Part II · Retrosynthetic Electron-Flow Tree Audit</span></span>
-        <span class="pt-sub"><span class="zh-only">交互式逆合成树 + 活性 IMPORT 试剂 + 基元电子流 vs 备选分支</span><span class="en-only">Interactive Retro Tree + Active IMPORT + Elementary Flow vs Alternative</span></span>
-      </div>
-      <span class="pt-cnt" id="cnt-part2">0/3</span>
-    </button>
-  </div>
-
-  <div class="card" style="padding:11px 16px;">
-    <div class="nav-bar">
-      <div class="pills" id="navPills"></div>
-      <span class="case-kbd">←/→ 切题 · S 切换布局 · T 放大目标 · Esc 关闭弹窗</span>
-    </div>
-  </div>
-
-  <div class="card" id="caseCard">正在加载无损矢量分子数据... / Loading vector structures...</div>
+<!-- 2-Column Scientific Workstation: Left = Chemistry, Right = Sticky Compact Scoring Dock -->
+<div class="workstation">
+  <div class="main-pane" id="mainPane">正在加载矢量分子数据... / Loading...</div>
+  <aside class="dock" id="scoringDock"></aside>
 </div>
 
-<!-- Interactive Vector Zoom Lightbox (Pointer Pan + Wheel Zoom) -->
+<!-- Interactive Vector Zoom Lightbox -->
 <div class="lightbox" id="lightbox" onclick="if(event.target===this) closeLightbox()">
   <div class="lb-bar">
     <span class="lb-title" id="lbTitle">Vector Preview</span>
@@ -360,17 +345,41 @@
       <button class="btn" onclick="setZoom(2.4)">240%</button>
       <button class="btn" onclick="setZoom(3.2)">320%</button>
       <button class="btn" onclick="resetZoom()">重置</button>
-      <button class="btn btn-primary" onclick="closeLightbox()">关闭 (Esc)</button>
+      <button class="btn btn-dark" onclick="closeLightbox()">关闭 (Esc)</button>
     </div>
   </div>
   <div class="lb-stage" id="lbStage"><div class="lb-canvas" id="lbCanvas"></div></div>
+</div>
+
+<!-- Profile & Protocol Modal (keeps main workspace clean!) -->
+<div class="modal" id="profileModal" onclick="if(event.target===this) this.classList.remove('open')">
+  <div class="modal-box">
+    <h3 style="margin:0 0 8px;font-family:var(--serif);">评审专家信息与说明 / Expert Profile &amp; Guide</h3>
+    <p style="font-size:12.5px;color:var(--ink-2);margin:0 0 12px;">
+      <b>Part I</b> 为严格双盲多步路线对比（Route A vs Route B，纯矢量分子，无模型倾向提示）；<b>Part II</b> 为逆合成 ReFIT 电子流树审计（含活性 IMPORT 导入试剂、红色 $2\mathrm{e}^-$ 弯箭电子流与备选宏观分支对比）。每组约 15 分钟，进度自动保存在本地。
+    </p>
+    <label class="fld">专家姓名或匿名代号 / Name or ID *<input id="m_name" placeholder="例如：张教授 / Prof. Zhang" oninput="saveMeta()" /></label>
+    <label class="fld">单位与职称 / Affiliation &amp; Title<input id="m_affil" placeholder="例如：XX大学 化学系 教授" oninput="saveMeta()" /></label>
+    <label class="fld">有机合成研究年限 / Experience
+      <select id="m_years" onchange="saveMeta()">
+        <option value="">请选择 / Select</option>
+        <option value="3-5">3–5 年 (PhD / Postdoc)</option>
+        <option value="5-10">5–10 年 (PI / Senior Chemist)</option>
+        <option value="10+">10 年以上 (Professor / Principal Scientist)</option>
+      </select>
+    </label>
+    <label class="fld">主要研究方向 / Specialty<input id="m_area" placeholder="例如：全合成 / 药物化学 / 方法学" oninput="saveMeta()" /></label>
+    <div style="display:flex;justify-content:flex-end;margin-top:12px;">
+      <button class="btn btn-dark" onclick="document.getElementById('profileModal').classList.remove('open')">开始 / 继续评审</button>
+    </div>
+  </div>
 </div>
 
 <!-- Submit Modal -->
 <div class="modal" id="submitModal" onclick="if(event.target===this) this.classList.remove('open')">
   <div class="modal-box">
     <h3 style="margin:0 0 10px;font-family:var(--serif);">提交双盲评审结果 / Submit Evaluation</h3>
-    <div id="submitWarn" style="display:none;background:#FEF2F2;border:1px solid #FECACA;color:#991B1B;border-radius:6px;padding:8px 10px;font-size:12.5px;margin-bottom:10px;"></div>
+    <div id="submitWarn" style="display:none;background:#FEF2F2;border:1px solid #FECACA;color:#991B1B;border-radius:6px;padding:8px 10px;font-size:12.2px;margin-bottom:10px;"></div>
     <p id="submitStatus" style="font-size:13px;color:var(--ink-2);margin:0 0 12px;"></p>
     <div id="inlineNameWrap" style="display:none;margin-bottom:12px;">
       <label class="fld">请补充您的姓名或代号 / Name or ID:<input id="inlineName" placeholder="例如：张教授 / Prof. Zhang" oninput="document.getElementById('m_name').value=this.value;saveMeta();" /></label>
@@ -389,29 +398,27 @@ const CLOUD_ENDPOINT = "/api/submit";
 const STORAGE_KEY = "retrosynth_nmi_tier3_web_v6";
 
 const FLAWS = [
-  {id:"none",      zh:"无明显致命缺陷",       en:"None"},
-  {id:"distal_fg", zh:"竞争或远端官能团冲突", en:"Competing/Distal FG"},
-  {id:"regio",     zh:"区域选择性错误",       en:"Regioselectivity"},
-  {id:"mass",      zh:"质量或原子守恒错误",   en:"Mass/Stoich."},
-  {id:"stereo",    zh:"立体化学失控或消旋",   en:"Stereo Loss"},
-  {id:"mech",      zh:"机理不可行或能垒过高", en:"Invalid Mechanism"}
+  {id:"none",      zh:"无缺陷",     en:"None"},
+  {id:"distal_fg", zh:"远端FG冲突", en:"Distal FG"},
+  {id:"regio",     zh:"区域选择性", en:"Regio"},
+  {id:"mass",      zh:"质量/守恒",  en:"Mass"},
+  {id:"stereo",    zh:"立体失控",   en:"Stereo"},
+  {id:"mech",      zh:"机理不通",   en:"Mech."}
 ];
-
 const MECH_FLAWS = [
-  {id:"none",       zh:"无明显机理错误",       en:"Sound"},
-  {id:"bad_import", zh:"IMPORT 试剂不合理",    en:"Bad IMPORT"},
-  {id:"bad_arrow",  zh:"电子流方向/断键错误",  en:"Wrong Flow"},
-  {id:"bad_interm", zh:"中间体不合理/高能",    en:"Bad Interm."},
-  {id:"bad_charge", zh:"电荷或质子转移错误",   en:"Charge/H+ Error"},
-  {id:"bad_site",   zh:"竞争位点选择性错误",   en:"Wrong Site"}
+  {id:"none",       zh:"机理正确",     en:"Sound"},
+  {id:"bad_import", zh:"IMPORT不当",   en:"Bad IMPORT"},
+  {id:"bad_arrow",  zh:"电子流错误",   en:"Wrong Flow"},
+  {id:"bad_interm", zh:"中间体高能",   en:"Bad Interm."},
+  {id:"bad_charge", zh:"电荷/质子错",  en:"Charge/H+"},
+  {id:"bad_site",   zh:"位点选择错",   en:"Wrong Site"}
 ];
-
 const PREFS = [
-  {val:"strong_A", side:"A", zh:"强烈选 Route A", en:"Strong A"},
-  {val:"lean_A",   side:"A", zh:"倾向 Route A",   en:"Lean A"},
-  {val:"tie",      side:"T", zh:"两者相当",       en:"Tie"},
-  {val:"lean_B",   side:"B", zh:"倾向 Route B",   en:"Lean B"},
-  {val:"strong_B", side:"B", zh:"强烈选 Route B", en:"Strong B"}
+  {val:"strong_A", side:"A", zh:"强选A", en:"++A"},
+  {val:"lean_A",   side:"A", zh:"倾A",   en:"+A"},
+  {val:"tie",      side:"T", zh:"相当",  en:"Tie"},
+  {val:"lean_B",   side:"B", zh:"倾B",   en:"+B"},
+  {val:"strong_B", side:"B", zh:"强选B", en:"++B"}
 ];
 
 let ALL_CASES = {}, BLOCKS = {}, ALL_MECH = [];
@@ -420,11 +427,11 @@ const CASE_CACHE = {}, MECH_CACHE = {};
 let activeBlock = new URLSearchParams(location.search).get("block") || "1";
 if (!["1","2","3","all"].includes(activeBlock)) activeBlock = "1";
 let activePart = 1, curIdx = 0, curMechIdx = 0;
-let layoutMode = window.innerWidth >= 1020 ? "side" : "stack";
+let layoutMode = window.innerWidth >= 1320 ? "side" : "stack";
 let state = loadState();
-let targetObserver = null, renderSeq = 0;
+let renderSeq = 0;
 
-// Silent active dwell-time telemetry (pauses on tab blur!)
+// Silent active dwell telemetry
 let activeKey = null, activeStartTs = null;
 function flushDwell() {
   if (!activeKey || !activeStartTs) return;
@@ -434,17 +441,12 @@ function flushDwell() {
   activeStartTs = document.hidden ? null : Date.now();
   persist(false);
 }
-function startDwell(k) {
-  flushDwell();
-  activeKey = k;
-  activeStartTs = document.hidden ? null : Date.now();
-}
+function startDwell(k) { flushDwell(); activeKey = k; activeStartTs = document.hidden ? null : Date.now(); }
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) flushDwell();
   else if (activeKey) activeStartTs = Date.now();
 });
 
-// Lightbox zoom/pan
 let lbScale = 1, lbTx = 0, lbTy = 0, lbDrag = false, lbSx = 0, lbSy = 0;
 
 function loadState() {
@@ -474,8 +476,11 @@ function saveMeta() {
     years: document.getElementById("m_years").value,
     area: document.getElementById("m_area").value.trim()
   };
+  document.getElementById("profileBtn").textContent = state.meta.name ? `👤 ${state.meta.name}` : "专家信息 / Profile";
   persist(false);
 }
+function openProfileModal() { document.getElementById("profileModal").classList.add("open"); }
+
 function itemStorageKey(item) { return item.is_qc ? item.qc_id : item.qid; }
 function getAns(k) {
   if (!state.answers[k]) {
@@ -494,7 +499,7 @@ function countReady(k) {
   if (a.pref !== null) n++;
   return n;
 }
-function isDoneP1(item) { return countReady(itemStorageKey(item)) === 5; }
+function isDoneP1(it) { return countReady(itemStorageKey(it)) === 5; }
 
 function getMechAns(mid) {
   if (!state.mech_answers[mid]) {
@@ -512,37 +517,24 @@ function countMechReady(mid, hasAlt) {
 }
 function isDoneP2(m) { return countMechReady(m.mid, m.has_alt) === (m.has_alt ? 4 : 3); }
 
-function syncStickyTop() {
-  const tb = document.getElementById("topbar");
-  const st = document.getElementById("stickyTarget");
-  if (tb && st) st.style.top = tb.offsetHeight + "px";
-}
-window.addEventListener("resize", syncStickyTop);
-
 function selectBlock(b) {
   flushDwell();
   activeBlock = b;
   const u = new URL(location.href);
   u.searchParams.set("block", b);
   history.replaceState(null, "", u.toString());
-  ["1","2","3","all"].forEach(k => document.getElementById("blk-"+k).classList.toggle("active", k===b));
+  document.getElementById("blkSelect").value = b;
   ACTIVE_P1 = BLOCKS[b] || BLOCKS["1"] || [];
   ACTIVE_P2 = (b === "all") ? ALL_MECH : ALL_MECH.filter(m => String(m.block) === String(b));
-  document.getElementById("blockBadge").textContent = (b === "all") ? `ALL (${ACTIVE_P1.length}+${ACTIVE_P2.length})` : `BLOCK ${b} · ~15 MIN`;
   curIdx = 0; curMechIdx = 0;
   renderActive();
 }
-
 function switchPart(p) {
   flushDwell();
   activePart = p;
   document.getElementById("tab-part1").classList.toggle("active", p === 1);
   document.getElementById("tab-part2").classList.toggle("active", p === 2);
   document.getElementById("layoutBtn").style.display = (p === 1) ? "inline-block" : "none";
-  if (p === 2) {
-    if (targetObserver) { targetObserver.disconnect(); targetObserver = null; }
-    document.getElementById("stickyTarget").classList.remove("visible");
-  }
   renderActive();
 }
 function renderActive() { return activePart === 1 ? renderCurrent() : renderMechCurrent(); }
@@ -552,7 +544,6 @@ function updateProgress() {
   const d2 = ACTIVE_P2.filter(isDoneP2).length;
   const tot = ACTIVE_P1.length + ACTIVE_P2.length;
   document.getElementById("progText").textContent = `${d1+d2}/${tot}`;
-  document.getElementById("progFill").style.width = tot ? `${((d1+d2)/tot)*100}%` : "0%";
   document.getElementById("cnt-part1").textContent = `${d1}/${ACTIVE_P1.length}`;
   document.getElementById("cnt-part2").textContent = `${d2}/${ACTIVE_P2.length}`;
   if (activePart === 1) {
@@ -577,11 +568,6 @@ function toggleLayout() {
   document.getElementById("layoutBtn").textContent = (layoutMode === "stack") ? "左右对照 (S)" : "上下满宽 (S)";
   renderCurrent();
 }
-function toggleStickyCollapse() {
-  const el = document.getElementById("stickyTarget");
-  el.classList.toggle("collapsed");
-  document.getElementById("stToggleBtn").textContent = el.classList.contains("collapsed") ? "展开目标" : "收起";
-}
 
 function openLightbox(svgHtml, title) {
   if (activeKey) {
@@ -604,14 +590,24 @@ function zoomTarget() {
   if (c) openLightbox(c.target_svg, `Case ${curIdx+1} — Target Molecule (${c.formula}, MW ${c.mw})`);
 }
 
-function setScore(k, field, val) { getAns(k)[field] = val; persist(); renderCurrent(); }
+// Scoped Dock-only re-render (ZERO main-pane flicker or scroll jump when scoring!)
+function setScore(k, field, val) { getAns(k)[field] = val; persist(); renderP1Dock(); }
 function toggleFlaw(k, side, fid) {
   const fld = "flaws_"+side, arr = getAns(k)[fld];
   if (fid === "none") getAns(k)[fld] = arr.includes("none") ? [] : ["none"];
   else { const f = arr.filter(x => x !== "none"); getAns(k)[fld] = f.includes(fid) ? f.filter(x => x !== fid) : [...f, fid]; }
-  persist(); renderCurrent();
+  persist(); renderP1Dock();
 }
 function setNote(k, v) { getAns(k).note = v; persist(false); }
+
+function setMechScore(mid, k, v) { getMechAns(mid)[k] = v; persist(); renderP2Dock(); }
+function toggleMechFlaw(mid, fid) {
+  const arr = getMechAns(mid).flaws || [];
+  if (fid === "none") getMechAns(mid).flaws = arr.includes("none") ? [] : ["none"];
+  else { const f = arr.filter(x => x !== "none"); getMechAns(mid).flaws = f.includes(fid) ? f.filter(x => x !== fid) : [...f, fid]; }
+  persist(); renderP2Dock();
+}
+function setMechNote(mid, v) { getMechAns(mid).note = v; persist(false); }
 
 async function goTo(i) {
   curIdx = Math.max(0, Math.min(ACTIVE_P1.length - 1, i));
@@ -633,7 +629,7 @@ async function fetchMech(mid) {
 }
 
 function renderRouteHTML(side, routeObj, dispNum) {
-  const arrowSvg = `<svg width="32" height="16" viewBox="0 0 32 16"><line x1="2" y1="8" x2="23" y2="8" stroke="#141413" stroke-width="2.1"/><polygon points="30,8 21,3 21,13" fill="#141413"/></svg>`;
+  const arrowSvg = `<svg width="30" height="16" viewBox="0 0 30 16"><line x1="2" y1="8" x2="21" y2="8" stroke="#111110" stroke-width="2"/><polygon points="28,8 20,3.5 20,12.5" fill="#111110"/></svg>`;
   const stepsHtml = routeObj.steps.map((st, idx) => {
     const reactsHtml = st.reactant_svgs.map((svg, j) => {
       const smallCls = (st.reactant_svgs.length >= 2 && j > 0) ? "small" : "";
@@ -644,12 +640,12 @@ function renderRouteHTML(side, routeObj, dispNum) {
     const prodLbl = `Case ${dispNum} · Route ${side} · Step ${idx+1} ${st.is_target ? 'TARGET' : 'Product'}`;
     const dotCls = st.is_target ? "step-dot tgt" : `step-dot ${side}`;
     const specs = (st.info.spectators || []).length
-      ? `<div class="spec-row"><span class="zh-only">底物共存官能团:</span><span class="en-only">Substrate FGs:</span>${st.info.spectators.map(s=>`<span class="spec-pill">${s}</span>`).join("")}</div>` : "";
+      ? `<div class="spec-row"><span class="zh-only">共存FG:</span><span class="en-only">FGs:</span>${st.info.spectators.map(s=>`<span class="spec-pill">${s}</span>`).join("")}</div>` : "";
     return `
       <div class="step-node">
         <div class="${dotCls}">${st.is_target ? "T" : (idx + 1)}</div>
         <div class="step-head">
-          <div><span class="step-title-zh zh-only">${st.info.title_zh}</span><span class="step-title-en en-only">${st.info.title_en}</span></div>
+          <span class="step-title"><span class="zh-only">${st.info.title_zh}</span><span class="en-only"> ${st.info.title_en}</span></span>
           <span class="step-stoich">${st.info.stoich}</span>
         </div>
         ${specs}
@@ -668,25 +664,96 @@ function renderRouteHTML(side, routeObj, dispNum) {
         <span class="route-meta">${routeObj.summary.n_steps} steps · ${routeObj.summary.convergent ? "Convergent 汇聚" : "Linear 线性"} · ${routeObj.summary.n_leaves} leaves</span>
       </div>
       <div class="strategy-box">
-        <div class="strategy-zh zh-only">${routeObj.summary.zh}</div>
-        <div class="strategy-en en-only">${routeObj.summary.en}</div>
+        <span class="zh-only">${routeObj.summary.zh}</span>
+        <span class="en-only" style="color:var(--ink-3);">${routeObj.summary.en}</span>
       </div>
       <div class="timeline">${stepsHtml}</div>
     </div>`;
 }
 
-function setupStickyObserver(c, dispNum) {
-  if (targetObserver) targetObserver.disconnect();
-  const tgtEl = document.getElementById("mainTargetCard");
-  const stEl = document.getElementById("stickyTarget");
-  syncStickyTop();
-  document.getElementById("stSvg").innerHTML = c.target_svg;
-  document.getElementById("stMeta").innerHTML = `<strong>Case ${dispNum}</strong> ${c.formula} · MW ${c.mw} · ${c.chiral} chiral · ${c.rings} rings · BertzCT ${c.bertz}`;
-  if (!tgtEl) return;
-  targetObserver = new IntersectionObserver((entries) => {
-    if (activePart === 1) stEl.classList.toggle("visible", !entries[0].isIntersecting);
-  }, { threshold: 0.05 });
-  targetObserver.observe(tgtEl);
+function renderP1Dock() {
+  if (!ACTIVE_P1.length || activePart !== 1) return;
+  const item = ACTIVE_P1[curIdx];
+  const skey = itemStorageKey(item);
+  const ans = getAns(skey);
+  const ready = countReady(skey);
+  const dispNum = curIdx + 1;
+
+  const numRow = (keyBase, tip1, tip5) => ["A","B"].map(side => {
+    const cur = ans[`${keyBase}_${side}`];
+    const btns = [1,2,3,4,5].map(v => {
+      const tip = v===1 ? tip1 : (v===5 ? tip5 : `${v}/5`);
+      return `<button class="${cur===v?'sel-'+side:''}" title="${tip}" onclick="setScore('${skey}','${keyBase}_${side}',${v})">${v}</button>`;
+    }).join("");
+    return `<div class="ab-row"><span class="ab-tag ${side}">${side}</span><div class="num5">${btns}</div></div>`;
+  }).join("");
+
+  const flawRow = (side) => {
+    const arr = ans[`flaws_${side}`] || [];
+    const btns = FLAWS.map(f => {
+      const chk = arr.includes(f.id);
+      return `<button class="flaw-btn ${chk?'chk':''} ${f.id==='none'?'nonef':''}" onclick="toggleFlaw('${skey}','${side}','${f.id}')"><span class="zh-only">${f.zh}</span><span class="en-only">${f.en}</span></button>`;
+    }).join("");
+    return `<div class="ab-row"><span class="ab-tag ${side}">${side}</span><div class="flaw-grid">${btns}</div></div>`;
+  };
+
+  document.getElementById("scoringDock").innerHTML = `
+    <div class="dock-hdr">
+      <h3><span class="zh-only">Case ${dispNum} 评分卡</span><span class="en-only"> Score Card</span></h3>
+      <span class="ready-pill ${ready===5?'ok':''}">${ready}/5 ${ready===5?'✓':''}</span>
+    </div>
+    <div class="dock-body">
+      <div class="dq">
+        <div class="dq-title"><span>D1. <span class="zh-only">实验可执行性</span><span class="en-only">Executability</span> *</span><span class="dq-hint">1不可行 → 5可投料</span></div>
+        ${numRow("exec", "1=不可行/Unworkable", "5=可直接投料/Bench-ready")}
+      </div>
+      <div class="dq">
+        <div class="dq-title"><span>D2. <span class="zh-only">机理与立体化学</span><span class="en-only">Mech. &amp; Stereo</span> *</span><span class="dq-hint">1错误 → 5严谨可控</span></div>
+        ${numRow("mech", "1=机理或手性错", "5=严谨可控")}
+      </div>
+      <div class="dq">
+        <div class="dq-title"><span>D3. <span class="zh-only">远端化学选择性</span><span class="en-only">Distal Selectivity</span> *</span><span class="dq-hint">1冲突 → 5洁净兼容</span></div>
+        ${numRow("chemo", "1=严重官能团冲突", "5=洁净兼容")}
+      </div>
+      <div class="dq">
+        <div class="dq-title"><span>D4. <span class="zh-only">步骤与绿色经济性</span><span class="en-only">Step/PG Economy</span> *</span></div>
+        <div class="seg3">
+          ${[{v:"A",c:"sel-A",t:"A 更优"},{v:"tie",c:"sel-T",t:"相当 Tie"},{v:"B",c:"sel-B",t:"B 更优"}].map(o=>
+            `<button class="${ans.econ===o.v?o.c:''}" onclick="setScore('${skey}','econ','${o.v}')">${o.t}</button>`
+          ).join("")}
+        </div>
+      </div>
+      <div class="dq">
+        <div class="dq-title"><span><span class="zh-only">致命缺陷（多选）</span><span class="en-only">Fatal Flaws</span></span></div>
+        ${flawRow("A")}${flawRow("B")}
+      </div>
+      <div class="dq">
+        <div class="dq-title"><span><span class="zh-only">综合首选（明天投料）</span><span class="en-only">Overall Pref.</span> *</span></div>
+        <div class="pref5">
+          ${PREFS.map(p=>`<button class="${ans.pref===p.val?'sel-'+p.side:''}" onclick="setScore('${skey}','pref','${p.val}')"><span class="zh-only">${p.zh}</span><span class="en-only">${p.en}</span></button>`).join("")}
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px;flex-wrap:wrap;">
+          <div style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--ink-3);">
+            <span>把握度:</span>
+            ${[{v:"low",t:"低"},{v:"med",t:"中"},{v:"high",t:"高"}].map(o=>
+              `<button class="btn" style="padding:2px 7px;font-size:11px;${ans.conf===o.v?'background:var(--ink-1);color:#FFF;border-color:var(--ink-1);':''}" onclick="setScore('${skey}','conf','${o.v}')">${o.t}</button>`
+            ).join("")}
+          </div>
+          <label style="font-size:11px;color:var(--ink-3);cursor:pointer;display:inline-flex;align-items:center;gap:3px;">
+            <input type="checkbox" ${ans.cannot_judge?'checked':''} onchange="setScore('${skey}','cannot_judge',this.checked)" />
+            <span class="zh-only">无法判断</span><span class="en-only">N/A</span>
+          </label>
+        </div>
+        <input class="note-in" style="margin-top:7px;" placeholder="可选简评 / Optional note" value="${(ans.note||'').replace(/"/g,'&quot;')}" oninput="setNote('${skey}',this.value)" />
+      </div>
+    </div>
+    <div class="dock-foot">
+      <button class="btn" onclick="goTo(curIdx-1)" ${curIdx===0?'disabled':''}>← 上一题</button>
+      ${curIdx < ACTIVE_P1.length - 1
+        ? `<button class="btn ${ready===5?'btn-submit':'btn-dark'}" onclick="goTo(curIdx+1)">下一题 (${dispNum+1}/${ACTIVE_P1.length}) →</button>`
+        : `<button class="btn btn-submit" onclick="switchPart(2)">进入 Part II →</button>`}
+    </div>
+  `;
 }
 
 async function renderCurrent() {
@@ -696,62 +763,31 @@ async function renderCurrent() {
   const skey = itemStorageKey(item);
   startDwell("P1_" + skey);
 
-  const card = document.getElementById("caseCard");
-  if (!CASE_CACHE[item.qid]) card.innerHTML = `<div style="padding:30px;text-align:center;color:var(--ink-3);">Loading Case ${curIdx+1}...</div>`;
+  const pane = document.getElementById("mainPane");
+  if (!CASE_CACHE[item.qid]) pane.innerHTML = `<div class="card" style="text-align:center;color:var(--ink-3);padding:40px;">Loading Case ${curIdx+1}...</div>`;
   const c = await fetchCase(item.qid);
   if (seq !== renderSeq || activePart !== 1) return;
 
-  // Support hidden flipped A<->B intra-rater QC retest seamlessly!
   const rA = item.flip ? c.routeB : c.routeA;
   const rB = item.flip ? c.routeA : c.routeB;
-  const ans = getAns(skey);
-  const ready = countReady(skey);
   const dispNum = curIdx + 1;
   const fgHtml = (c.fgs||[]).map(x => `<span class="fg-tag">${x}</span>`).join("");
 
-  const likertTrack = (keyBase, lZh, lEn) => ["A","B"].map(side => {
-    const cur = ans[`${keyBase}_${side}`];
-    const btns = [1,2,3,4,5].map(v => `<label class="${cur===v?'sel-'+side:''}" onclick="setScore('${skey}','${keyBase}_${side}',${v})"><input type="radio" /><b>${v}</b> <span class="zh-only">${lZh[v]}</span><span class="en-only">${lEn[v]}</span></label>`).join("");
-    return `<div class="track-line"><span class="rlbl ${side}">Route ${side}</span><div class="likert">${btns}</div></div>`;
-  }).join("");
-
-  const flawTracks = ["A","B"].map(side => {
-    const arr = ans[`flaws_${side}`] || [];
-    const pills = FLAWS.map(f => {
-      const chk = arr.includes(f.id);
-      return `<label class="${chk?'chk':''} ${f.id==='none'?'nonef':''}"><input type="checkbox" ${chk?'checked':''} onchange="toggleFlaw('${skey}','${side}','${f.id}')" /><span class="zh-only">${f.zh}</span><span class="en-only">${f.en}</span></label>`;
-    }).join("");
-    return `<div class="track-line"><span class="rlbl ${side}">Route ${side}</span><div class="flaws">${pills}</div></div>`;
-  }).join("");
-
-  const econHtml = [
-    {v:"A", cls:"sel-A", zh:"Route A 更优", en:"Route A Better"},
-    {v:"tie", cls:"sel-T", zh:"两者相当", en:"Comparable"},
-    {v:"B", cls:"sel-B", zh:"Route B 更优", en:"Route B Better"}
-  ].map(o => `<label class="${ans.econ===o.v?o.cls:''}" onclick="setScore('${skey}','econ','${o.v}')"><input type="radio" /><span class="zh-only">${o.zh}</span> <span class="en-only" style="font-weight:400;opacity:0.85;">${o.en}</span></label>`).join("");
-
-  const prefHtml = PREFS.map(p => `<label class="${ans.pref===p.val?'sel-'+p.side:''}" onclick="setScore('${skey}','pref','${p.val}')"><input type="radio" /><span class="zh-only">${p.zh}</span><div class="en-only" style="font-size:11px;font-weight:400;opacity:0.85;">${p.en}</div></label>`).join("");
-
-  const confHtml = [{v:"low",t:"低 Low"},{v:"med",t:"中 Med"},{v:"high",t:"高 High"}].map(o =>
-    `<button class="btn" style="padding:3px 8px;font-size:11.5px;${ans.conf===o.v?'background:var(--ink-1);color:#FFF;border-color:var(--ink-1);':''}" onclick="setScore('${skey}','conf','${o.v}')">${o.t}</button>`
-  ).join("");
-
-  card.innerHTML = `
-    <div class="case-head">
-      <h2>Case ${dispNum} <span style="color:var(--ink-3);font-weight:400;">/ ${ACTIVE_P1.length}</span></h2>
-      <span class="case-kbd">Route A (${rA.summary.n_steps} steps) vs Route B (${rB.summary.n_steps} steps)</span>
-    </div>
-    <div class="tgt-grid" id="mainTargetCard">
-      <div class="svg-target" onclick="zoomTarget()" title="Click to zoom (T)">${c.target_svg}</div>
+  pane.innerHTML = `
+    <div class="tgt-card">
+      <div class="svg-target" onclick="zoomTarget()" title="点击放大目标分子 (T)">${c.target_svg}</div>
       <div>
-        <div style="font-family:var(--serif);font-size:15.5px;font-weight:700;"><span class="zh-only">目标分子结构与特征</span> <span class="en-only" style="font-size:13px;color:var(--ink-3);font-weight:400;">Target Molecular Profile</span></div>
-        <div class="spec-table">
-          <div><span class="spec-k">Formula</span><span class="spec-v">${c.formula}</span></div>
-          <div><span class="spec-k">Molecular Weight</span><span class="spec-v">${c.mw} Da</span></div>
-          <div><span class="spec-k">Stereocenters / Rings</span><span class="spec-v">${c.chiral} chiral · ${c.rings} rings</span></div>
-          <div><span class="spec-k">Complexity (BertzCT)</span><span class="spec-v">${c.bertz}</span></div>
+        <div class="tgt-head">
+          <h2>Case ${dispNum} <span style="color:var(--ink-3);font-weight:400;font-size:15px;">/ ${ACTIVE_P1.length}</span></h2>
+          <span style="font-family:var(--mono);font-size:11.5px;color:var(--ink-3);">Route A (${rA.summary.n_steps}步) vs B (${rB.summary.n_steps}步)</span>
         </div>
-        <span class="spec-k">Key Functional Groups / 关键官能团</span>
+        <div class="spec-chips">
+          <span class="spec-chip"><span>Formula</span>${c.formula}</span>
+          <span class="spec-chip"><span>MW</span>${c.mw}</span>
+          <span class="spec-chip"><span>Chiral</span>${c.chiral}</span>
+          <span class="spec-chip"><span>Rings</span>${c.rings}</span>
+          <span class="spec-chip"><span>BertzCT</span>${c.bertz}</span>
+        </div>
         <div class="fg-tags">${fgHtml}</div>
       </div>
     </div>
@@ -759,72 +795,13 @@ async function renderCurrent() {
       ${renderRouteHTML("A", rA, dispNum)}
       ${renderRouteHTML("B", rB, dispNum)}
     </div>
-    <div class="eval-card">
-      <div class="eval-hdr">
-        <h3><span class="zh-only">专家盲评打分卡</span> <span class="en-only" style="color:var(--ink-3);font-weight:400;font-size:13.5px;">Blinded Evaluation Rubric</span></h3>
-        <div style="display:flex;align-items:center;gap:10px;">
-          <label style="font-size:11.8px;color:var(--ink-2);cursor:pointer;display:flex;align-items:center;gap:4px;">
-            <input type="checkbox" ${ans.cannot_judge?'checked':''} onchange="setScore('${skey}','cannot_judge',this.checked)" />
-            <span class="zh-only">超出研究方向/无法判断</span><span class="en-only">Outside specialty</span>
-          </label>
-          <span class="ready-pill ${ready===5?'ok':''}">${ready}/5 ${ready===5?'Ready ✓':'Required'}</span>
-        </div>
-      </div>
-      <div class="eval-row">
-        <div class="eval-q"><span class="zh-only">D1. 实验可执行性 *</span> <span class="en-only">Lab Executability (1–5)</span></div>
-        <div class="eval-sub"><span class="zh-only">1=不可行 · 2=缺陷大 · 3=需大改 · 4=微调可用 · 5=可直接投料</span> <span class="en-only">1=Unworkable · 3=Needs rework · 5=Bench-ready</span></div>
-        ${likertTrack("exec", {1:"不可行",2:"缺陷大",3:"需大改",4:"微调可用",5:"可投料"}, {1:"Fail",2:"Poor",3:"Fair",4:"Good",5:"Ready"})}
-      </div>
-      <div class="eval-row">
-        <div class="eval-q"><span class="zh-only">D2. 机理与立体化学合理性 *</span> <span class="en-only">Mechanistic &amp; Stereochemical Soundness (1–5)</span></div>
-        <div class="eval-sub"><span class="zh-only">评估反应机理是否严谨、能垒是否合理、手性中心是否可控</span> <span class="en-only">Mechanistic rigor, kinetic plausibility &amp; stereocontrol</span></div>
-        ${likertTrack("mech", {1:"机理错",2:"隐患多",3:"一般",4:"较严谨",5:"严谨可控"}, {1:"Invalid",2:"Weak",3:"Fair",4:"Solid",5:"Rigorous"})}
-      </div>
-      <div class="eval-row">
-        <div class="eval-q"><span class="zh-only">D3. 化学选择性与远端官能团兼容性 *</span> <span class="en-only">Chemoselectivity &amp; Distal FG Compatibility (1–5)</span></div>
-        <div class="eval-sub"><span class="zh-only">评估是否存在竞争官能团副反应或远端位点干扰</span> <span class="en-only">Freedom from competing or distal functional-group clashes</span></div>
-        ${likertTrack("chemo", {1:"严重冲突",2:"风险高",3:"一般",4:"较兼容",5:"洁净兼容"}, {1:"Clashes",2:"Risky",3:"Fair",4:"Good",5:"Clean"})}
-      </div>
-      <div class="eval-row">
-        <div class="eval-q"><span class="zh-only">D4. 步骤、保护基与绿色经济性 *</span> <span class="en-only">Step, PG &amp; Green Economy</span></div>
-        <div class="eval-sub"><span class="zh-only">综合比较汇聚度、保护基冗余、氧化还原经济性与原子经济性</span> <span class="en-only">Convergence, PG-free ideality, redox &amp; atom economy</span></div>
-        <div class="comp3">${econHtml}</div>
-      </div>
-      <div class="eval-row">
-        <div class="eval-q"><span class="zh-only">致命缺陷归因（可多选）</span> <span class="en-only">Fatal Flaw Taxonomy</span></div>
-        ${flawTracks}
-      </div>
-      <div class="eval-row" style="background:var(--surface-sub);">
-        <div class="eval-q"><span class="zh-only">综合首选：若明天安排博士生投料，您首选哪条路线？ *</span> <span class="en-only">Overall Preference: Which route would you assign tomorrow?</span></div>
-        <div class="pref5" style="margin-top:8px;">${prefHtml}</div>
-        <div class="extra-row">
-          <div class="conf-wrap"><span>把握度 / Conf.:</span>${confHtml}</div>
-          <input class="note-in" placeholder="可选简评 / Optional note" value="${(ans.note||'').replace(/"/g,'&quot;')}" oninput="setNote('${skey}',this.value)" />
-        </div>
-      </div>
-    </div>
-    <div class="pager">
-      <button class="btn" onclick="goTo(curIdx-1)" ${curIdx===0?'disabled':''}>← 上一题 / Prev</button>
-      <span style="font-family:var(--mono);font-size:12px;color:var(--ink-3);">Part I · ${dispNum} / ${ACTIVE_P1.length}</span>
-      ${curIdx < ACTIVE_P1.length - 1
-        ? `<button class="btn ${ready===5?'btn-submit':'btn-primary'}" onclick="goTo(curIdx+1)">下一题 Case ${dispNum+1} →</button>`
-        : `<button class="btn btn-submit" onclick="switchPart(2)">进入 Part II 电子流树审计 →</button>`}
-    </div>
   `;
+  renderP1Dock();
   updateProgress();
-  setupStickyObserver(c, dispNum);
   if (curIdx + 1 < ACTIVE_P1.length) fetchCase(ACTIVE_P1[curIdx + 1].qid);
 }
 
-/* ==================== PART II: RETROSYNTHETIC ReFIT TREE + BRANCH COMPARISON ==================== */
-function setMechScore(mid, k, v) { getMechAns(mid)[k] = v; persist(); renderMechCurrent(); }
-function toggleMechFlaw(mid, fid) {
-  const arr = getMechAns(mid).flaws || [];
-  if (fid === "none") getMechAns(mid).flaws = arr.includes("none") ? [] : ["none"];
-  else { const f = arr.filter(x => x !== "none"); getMechAns(mid).flaws = f.includes(fid) ? f.filter(x => x !== fid) : [...f, fid]; }
-  persist(); renderMechCurrent();
-}
-function setMechNote(mid, v) { getMechAns(mid).note = v; persist(false); }
+/* ==================== PART II: ReFIT TREE + PINNED MECHANISM DOCK ==================== */
 function scrollToElem(idx) {
   const el = document.getElementById("elem-step-" + idx);
   if (!el) return;
@@ -834,8 +811,6 @@ function scrollToElem(idx) {
 }
 
 function buildRefitTreeSvg(m) {
-  // Interactive horizontal/top-down ReFIT Tree SVG showing:
-  // Target Root -> Branch 1 (IMPORT + e⁻ 1..N -> Stock Leaves) & Branch 2 (Alternative Search Branch)
   const n = m.n_elem_steps;
   const W = 860, H = m.alt_branch ? 176 : 122;
   const stepX0 = 250, stepSpan = 410;
@@ -843,13 +818,12 @@ function buildRefitTreeSvg(m) {
 
   let nodes = `
     <g class="tree-node" onclick="openLightbox(MECH_CACHE['${m.mid}'].product_svg, '${m.mid} · Target Root (${m.formula})')">
-      <rect x="14" y="38" width="136" height="44" rx="8" fill="#F0FDF4" stroke="#15803D" stroke-width="2"/>
+      <rect x="14" y="38" width="136" height="44" rx="8" fill="#ECFDF5" stroke="#15803D" stroke-width="2"/>
       <text x="82" y="57" text-anchor="middle" font-size="12" font-weight="700" fill="#15803D">TARGET ROOT</text>
-      <text x="82" y="73" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#141413">${m.formula}</text>
+      <text x="82" y="73" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#111110">${m.formula}</text>
     </g>
-    <path d="M150,60 L232,60" fill="none" stroke="#141413" stroke-width="2"/>
+    <path d="M150,60 L232,60" fill="none" stroke="#111110" stroke-width="2"/>
   `;
-
   for (let i = 0; i < n; i++) {
     const cx = Math.round(stepX0 + i * dx);
     const st = m.elem_steps[i];
@@ -869,29 +843,27 @@ function buildRefitTreeSvg(m) {
     }
     nodes += `
       <g class="tree-node" onclick="scrollToElem(${i+1})">
-        <circle cx="${cx}" cy="60" r="21" fill="#F1F5F9" stroke="#334155" stroke-width="2"/>
-        <text x="${cx}" y="57" text-anchor="middle" font-size="10.5" font-weight="700" fill="#141413">e⁻ ${i+1}</text>
-        <text x="${cx}" y="70" text-anchor="middle" font-size="9" fill="#52524E">retro</text>
+        <circle cx="${cx}" cy="60" r="21" fill="#F4F4F5" stroke="#27272A" stroke-width="2"/>
+        <text x="${cx}" y="57" text-anchor="middle" font-size="10.5" font-weight="700" fill="#111110">e⁻ ${i+1}</text>
+        <text x="${cx}" y="70" text-anchor="middle" font-size="9" fill="#4A4A46">retro</text>
       </g>`;
   }
-
   const lastX = Math.round(stepX0 + (n - 1) * dx);
   nodes += `
-    <path d="M${lastX+22},60 L712,60" fill="none" stroke="#141413" stroke-width="2"/>
+    <path d="M${lastX+22},60 L712,60" fill="none" stroke="#111110" stroke-width="2"/>
     <g class="tree-node" onclick="document.getElementById('precursorsBox').scrollIntoView({behavior:'smooth',block:'center'})">
       <rect x="712" y="40" width="134" height="40" rx="6" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.8"/>
       <text x="779" y="57" text-anchor="middle" font-size="11" font-weight="700" fill="#1D4ED8">STOCK LEAVES</text>
       <text x="779" y="71" text-anchor="middle" font-size="10" fill="#334155">${m.precursor_svgs.length} Precursors</text>
     </g>
   `;
-
   if (m.alt_branch) {
     nodes += `
-      <path d="M150,64 C185,64 190,136 250,136 L712,136" fill="none" stroke="#0F766E" stroke-width="1.8" stroke-dasharray="5,3"/>
+      <path d="M150,68 C185,68 190,136 250,136 L712,136" fill="none" stroke="#0F766E" stroke-width="1.8" stroke-dasharray="5,3"/>
       <g class="tree-node" onclick="document.getElementById('altBranchBox').scrollIntoView({behavior:'smooth',block:'center'})">
         <rect x="330" y="116" width="290" height="38" rx="6" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.8"/>
         <text x="475" y="133" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0F766E">Alternative Branch (Macro Disconnection)</text>
-        <text x="475" y="147" text-anchor="middle" font-size="10" fill="#52524E">${m.alt_branch.n_precursors} precursors · no elementary e⁻ trace</text>
+        <text x="475" y="147" text-anchor="middle" font-size="10" fill="#4A4A46">${m.alt_branch.n_precursors} precursors · no elementary e⁻ trace</text>
       </g>
       <g class="tree-node" onclick="document.getElementById('altBranchBox').scrollIntoView({behavior:'smooth',block:'center'})">
         <rect x="712" y="118" width="134" height="36" rx="6" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.5"/>
@@ -902,47 +874,106 @@ function buildRefitTreeSvg(m) {
   return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${nodes}</svg>`;
 }
 
+function renderP2Dock() {
+  if (!ACTIVE_P2.length || activePart !== 2) return;
+  const meta = ACTIVE_P2[curMechIdx];
+  const m = MECH_CACHE[meta.mid];
+  if (!m) return;
+  const ans = getMechAns(m.mid);
+  const hasAlt = !!m.alt_branch;
+  const reqN = hasAlt ? 4 : 3;
+  const ready = countMechReady(m.mid, hasAlt);
+
+  const mk5 = (key) => `<div class="num5">${[1,2,3,4,5].map(v =>
+    `<button class="${ans[key]===v?'sel-N':''}" onclick="setMechScore('${m.mid}','${key}',${v})">${v}</button>`
+  ).join("")}</div>`;
+
+  const flawBtns = MECH_FLAWS.map(f => {
+    const chk = (ans.flaws || []).includes(f.id);
+    return `<button class="flaw-btn ${chk?'chk':''} ${f.id==='none'?'nonef':''}" onclick="toggleMechFlaw('${m.mid}','${f.id}')"><span class="zh-only">${f.zh}</span><span class="en-only">${f.en}</span></button>`;
+  }).join("");
+
+  document.getElementById("scoringDock").innerHTML = `
+    <div class="dock-hdr">
+      <h3><span class="zh-only">Tree ${curMechIdx+1} 机理审计卡</span><span class="en-only"> Mech Audit</span></h3>
+      <span class="ready-pill ${ready===reqN?'ok':''}">${ready}/${reqN} ${ready===reqN?'✓':''}</span>
+    </div>
+    <div class="dock-body">
+      <div class="dq">
+        <div class="dq-title"><span>M1. <span class="zh-only">IMPORT 导入试剂合理性</span><span class="en-only">IMPORT Realism</span> *</span><span class="dq-hint">1不合理 → 5精准</span></div>
+        ${mk5("import_score")}
+      </div>
+      <div class="dq">
+        <div class="dq-title"><span>M2. <span class="zh-only">弯箭电子流与中间体正确性</span><span class="en-only">e⁻ Flow Validity</span> *</span><span class="dq-hint">1错误 → 5教科书级</span></div>
+        ${mk5("flow_score")}
+      </div>
+      <div class="dq">
+        <div class="dq-title"><span>M3. <span class="zh-only">可解释性与选择性审计价值</span><span class="en-only">Interpretability</span> *</span><span class="dq-hint">1无用 → 5极有价值</span></div>
+        ${mk5("interp_score")}
+      </div>
+      ${hasAlt ? `
+      <div class="dq">
+        <div class="dq-title"><span>M4. <span class="zh-only">主分支 vs 备选宏观分支</span><span class="en-only">Branch Preference</span> *</span></div>
+        <div class="seg3">
+          ${[{v:"flow",c:"sel-A",t:"电子流分支"},{v:"tie",c:"sel-T",t:"相当 Tie"},{v:"alt",c:"sel-B",t:"备选分支"}].map(o=>
+            `<button class="${ans.branch_pref===o.v?o.c:''}" onclick="setMechScore('${m.mid}','branch_pref','${o.v}')">${o.t}</button>`
+          ).join("")}
+        </div>
+      </div>` : ""}
+      <div class="dq">
+        <div class="dq-title"><span><span class="zh-only">机理缺陷（多选）</span><span class="en-only">Mechanistic Flaws</span></span></div>
+        <div class="flaw-grid">${flawBtns}</div>
+        <div style="display:flex;justify-content:flex-end;margin-top:6px;">
+          <label style="font-size:11px;color:var(--ink-3);cursor:pointer;display:inline-flex;align-items:center;gap:3px;">
+            <input type="checkbox" ${ans.cannot_judge?'checked':''} onchange="setMechScore('${m.mid}','cannot_judge',this.checked)" />
+            <span class="zh-only">超出研究方向</span><span class="en-only">Outside specialty</span>
+          </label>
+        </div>
+        <input class="note-in" style="margin-top:6px;" placeholder="可选机理点评 / Optional note" value="${(ans.note||'').replace(/"/g,'&quot;')}" oninput="setMechNote('${m.mid}',this.value)" />
+      </div>
+    </div>
+    <div class="dock-foot">
+      <button class="btn" onclick="goToMech(curMechIdx-1)" ${curMechIdx===0?'disabled':''}>← 上一条</button>
+      ${curMechIdx < ACTIVE_P2.length - 1
+        ? `<button class="btn ${ready===reqN?'btn-submit':'btn-dark'}" onclick="goToMech(curMechIdx+1)">下一条 (${curMechIdx+2}/${ACTIVE_P2.length}) →</button>`
+        : `<button class="btn btn-submit" onclick="openSubmitModal()">完成 · 提交答卷 ✓</button>`}
+    </div>
+  `;
+}
+
 async function renderMechCurrent() {
   if (!ACTIVE_P2.length) return;
   const seq = ++renderSeq;
   const meta = ACTIVE_P2[curMechIdx];
   startDwell("P2_" + meta.mid);
 
-  const card = document.getElementById("caseCard");
-  if (!MECH_CACHE[meta.mid]) card.innerHTML = `<div style="padding:30px;text-align:center;color:var(--ink-3);">Loading Tree ${curMechIdx+1}...</div>`;
+  const pane = document.getElementById("mainPane");
+  if (!MECH_CACHE[meta.mid]) pane.innerHTML = `<div class="card" style="text-align:center;color:var(--ink-3);padding:40px;">Loading Tree ${curMechIdx+1}...</div>`;
   const m = await fetchMech(meta.mid);
   if (seq !== renderSeq || activePart !== 2) return;
 
-  const ans = getMechAns(m.mid);
-  const hasAlt = !!m.alt_branch;
-  const reqN = hasAlt ? 4 : 3;
-  const ready = countMechReady(m.mid, hasAlt);
-  // Retrosynthetic double-line arrow (==>)
-  const retroArrow = `<svg width="36" height="18" viewBox="0 0 36 18"><line x1="2" y1="6.5" x2="25" y2="6.5" stroke="#141413" stroke-width="1.8"/><line x1="2" y1="11.5" x2="25" y2="11.5" stroke="#141413" stroke-width="1.8"/><polygon points="34,9 23,3 23,15" fill="#141413"/></svg>`;
-
+  const retroArrow = `<svg width="34" height="16" viewBox="0 0 34 16"><line x1="2" y1="5.5" x2="23" y2="5.5" stroke="#111110" stroke-width="1.7"/><line x1="2" y1="10.5" x2="23" y2="10.5" stroke="#111110" stroke-width="1.7"/><polygon points="32,8 22,2.5 22,13.5" fill="#111110"/></svg>`;
   const impHtml = (m.imports || []).map(imp => `
     <div class="imp-card" data-lb-title="IMPORT Species: ${imp.smiles}" onclick="openLightbox(this.querySelector('.imp-svg').innerHTML, this.dataset.lbTitle)">
-      <div class="imp-svg">${imp.svg}</div>
-      <span class="imp-smi">${imp.smiles}</span>
+      <div class="imp-svg">${imp.svg}</div><span class="imp-smi">${imp.smiles}</span>
     </div>`).join("");
 
   const stepsHtml = m.elem_steps.map((st, idx) => {
     const stImp = (st.step_imports && st.step_imports.length)
-      ? `<span style="background:#FFFBEB;border:1px solid #D97706;color:#B45309;font-family:var(--mono);font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;">+ IMPORT: ${st.step_imports.join(", ")}</span>` : "";
+      ? `<span style="background:#FFFBEB;border:1px solid #D97706;color:#B45309;font-family:var(--mono);font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:99px;">+ IMPORT: ${st.step_imports.join(", ")}</span>` : "";
     return `
     <div class="step-node" id="elem-step-${st.step_num}">
       <div class="step-dot ${idx===m.elem_steps.length-1?'tgt':'N'}">${idx===m.elem_steps.length-1?'L':st.step_num}</div>
       <div class="step-head">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span class="step-title-zh zh-only">逆向基元电子流步 ${st.step_num} / ${m.n_elem_steps}（产物侧 ⇒ 前体侧）</span>
-          <span class="step-title-en en-only">Retrosynthetic Elementary Step ${st.step_num} / ${m.n_elem_steps}</span>
+        <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+          <span class="step-title"><span class="zh-only">逆向基元步 ${st.step_num}/${m.n_elem_steps}</span><span class="en-only"> Retro Step ${st.step_num}/${m.n_elem_steps}</span></span>
           ${stImp}
         </div>
       </div>
       <div class="arrow-code"><span class="zh-only">${st.arrows_zh}</span><span class="en-only">${st.arrows_en}</span></div>
       <div class="rxn-row">
         <div class="rxn-reacts"><div class="mol-box" data-lb-title="${m.mid} · Retro Step ${st.step_num} (Curved-Arrow Flow)" onclick="openLightbox(this.innerHTML, this.dataset.lbTitle)">${st.from_svg}</div></div>
-        <div class="rxn-arrow" title="Retrosynthetic step">${retroArrow}</div>
+        <div class="rxn-arrow">${retroArrow}</div>
         <div class="rxn-prod"><div class="mol-box" data-lb-title="${m.mid} · Retro Step ${st.step_num} (Resulting State)" onclick="openLightbox(this.innerHTML, this.dataset.lbTitle)">${st.to_svg}</div></div>
       </div>
     </div>`;
@@ -951,12 +982,12 @@ async function renderMechCurrent() {
   const precsHtml = m.precursor_svgs.map((svg, j) => `<div class="mol-box" data-lb-title="${m.mid} · Stock Precursor ${j+1}" onclick="openLightbox(this.innerHTML, this.dataset.lbTitle)">${svg}</div>`).join(`<span class="rxn-plus">+</span>`);
 
   const altHtml = m.alt_branch ? `
-    <div class="route-panel" id="altBranchBox" style="margin-top:16px;">
+    <div class="route-panel" id="altBranchBox" style="margin-top:14px;">
       <div class="route-hdr B">
-        <span class="route-name"><span class="zh-only">对照分支 · 同树备选宏观切断（无基元电子流）</span><span class="en-only">Alternative Search Branch (Macro Disconnection Only)</span></span>
+        <span class="route-name"><span class="zh-only">对照分支 · 同树备选宏观切断</span><span class="en-only">Alternative Macro Disconnection Branch</span></span>
         <span class="route-meta">${m.alt_branch.n_precursors} precursors</span>
       </div>
-      <div style="padding:12px 16px;">
+      <div style="padding:10px 14px;">
         <div class="rxn-row">
           <div class="rxn-prod"><div class="mol-box" data-lb-title="${m.mid} · Target" onclick="openLightbox(this.innerHTML, this.dataset.lbTitle)">${m.product_svg}</div></div>
           <div class="rxn-arrow">${retroArrow}</div>
@@ -965,106 +996,38 @@ async function renderMechCurrent() {
       </div>
     </div>` : "";
 
-  const mkLikert = (key, lZh, lEn) => {
-    const cur = ans[key];
-    return `<div class="likert">${[1,2,3,4,5].map(v => `<label class="${cur===v?'sel-N':''}" onclick="setMechScore('${m.mid}','${key}',${v})"><input type="radio" /><b>${v}</b> <span class="zh-only">${lZh[v]}</span><span class="en-only">${lEn[v]}</span></label>`).join("")}</div>`;
-  };
-  const bPrefHtml = hasAlt ? `
-    <div class="eval-row">
-      <div class="eval-q"><span class="zh-only">M4. 分支对比偏好：含基元电子流主分支 vs 备选宏观分支，您更认可哪条切断？ *</span> <span class="en-only">Branch Comparison: Elementary-Flow Branch vs. Alternative Macro Branch</span></div>
-      <div class="comp3" style="margin-top:8px;">
-        ${[
-          {v:"flow", cls:"sel-A", zh:"更认可电子流主分支", en:"Prefer e⁻-Flow Branch"},
-          {v:"tie",  cls:"sel-T", zh:"两者相当", en:"Comparable"},
-          {v:"alt",  cls:"sel-B", zh:"更认可备选宏观分支", en:"Prefer Alt. Branch"}
-        ].map(o => `<label class="${ans.branch_pref===o.v?o.cls:''}" onclick="setMechScore('${m.mid}','branch_pref','${o.v}')"><input type="radio" /><span class="zh-only">${o.zh}</span> <span class="en-only" style="font-weight:400;opacity:0.85;">${o.en}</span></label>`).join("")}
-      </div>
-    </div>` : "";
-
-  const flawPills = MECH_FLAWS.map(f => {
-    const chk = (ans.flaws || []).includes(f.id);
-    return `<label class="${chk?'chk':''} ${f.id==='none'?'nonef':''}"><input type="checkbox" ${chk?'checked':''} onchange="toggleMechFlaw('${m.mid}','${f.id}')" /><span class="zh-only">${f.zh}</span><span class="en-only">${f.en}</span></label>`;
-  }).join("");
-
-  card.innerHTML = `
-    <div class="case-head">
-      <h2>ReFIT Tree ${curMechIdx+1} <span style="color:var(--ink-3);font-weight:400;">/ ${ACTIVE_P2.length}</span></h2>
-      <span class="case-kbd">${m.formula} · MW ${m.mw} · ${m.chiral} chiral · ${m.n_elem_steps} retro e⁻ steps</span>
-    </div>
-
+  pane.innerHTML = `
     <div class="refit-tree-box">
-      <div style="font-size:12px;font-weight:700;color:var(--ink-2);margin-bottom:6px;">
-        <span class="zh-only">交互式逆合成电子流树（点击任意节点放大或跳转对应步骤）：</span>
-        <span class="en-only">Interactive Retrosynthetic Tree (click any node to zoom or jump):</span>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;flex-wrap:wrap;gap:6px;">
+        <strong style="font-family:var(--serif);font-size:16px;">ReFIT Tree ${curMechIdx+1} / ${ACTIVE_P2.length}</strong>
+        <span style="font-family:var(--mono);font-size:11.5px;color:var(--ink-3);">${m.formula} · MW ${m.mw} · ${m.chiral} chiral · ${m.n_elem_steps} retro steps</span>
       </div>
       ${buildRefitTreeSvg(m)}
     </div>
-
     <div class="import-strip" id="impStrip">
-      <strong style="font-size:12.5px;color:var(--amber);"><span class="zh-only">开放系统活性 IMPORT 导入试剂：</span><span class="en-only">Active Open-System IMPORT Species:</span></strong>
+      <strong style="font-size:12px;color:var(--amber);"><span class="zh-only">活性 IMPORT 导入试剂：</span><span class="en-only">Active IMPORT:</span></strong>
       ${impHtml || '<span style="font-size:12px;color:var(--amber);">Stoichiometric partner</span>'}
     </div>
-
     <div class="hl-legend">
-      <span><span style="color:#DC2626;font-weight:900;margin-right:4px;">↷</span><span class="zh-only">红色弯箭：原生 2e⁻ 电子转移路径</span><span class="en-only">Red Curved Arrow: Native 2e⁻ Electron Flow</span></span>
-      <span><span class="hl-dot" style="background:rgba(220,38,38,0.65);"></span><span class="zh-only">红：电子供体 (Donor)</span><span class="en-only">Crimson: Donor</span></span>
-      <span><span class="hl-dot" style="background:rgba(29,78,216,0.65);"></span><span class="zh-only">蓝：电子受体 (Acceptor)</span><span class="en-only">Cobalt: Acceptor</span></span>
-      <span><span class="hl-dot" style="background:rgba(147,51,234,0.65);"></span><span class="zh-only">紫：中继原子 (Relay)</span><span class="en-only">Purple: Relay</span></span>
+      <span><span style="color:#DC2626;font-weight:900;margin-right:3px;">↷</span><span class="zh-only">红弯箭：2e⁻ 电子流</span><span class="en-only">Red Arrow: 2e⁻ Flow</span></span>
+      <span><span class="hl-dot" style="background:rgba(220,38,38,0.65);"></span>Donor 供体</span>
+      <span><span class="hl-dot" style="background:rgba(29,78,216,0.65);"></span>Acceptor 受体</span>
+      <span><span class="hl-dot" style="background:rgba(147,51,234,0.65);"></span>Relay 中继</span>
     </div>
-
     <div class="route-panel">
       <div class="route-hdr N">
-        <span class="route-name"><span class="zh-only">主分支 · 逆向基元电子转移链（Target ⇒ Precursors）</span><span class="en-only">Primary Branch · Retrosynthetic Elementary Electron-Flow Chain</span></span>
-        <span class="route-meta">${m.n_elem_steps} retro steps</span>
+        <span class="route-name"><span class="zh-only">主分支 · 逆向基元电子转移链（Target ⇒ Precursors）</span><span class="en-only">Primary Retrosynthetic Elementary Chain</span></span>
+        <span class="route-meta">${m.n_elem_steps} steps</span>
       </div>
       <div class="timeline">${stepsHtml}</div>
-      <div id="precursorsBox" style="padding:10px 16px;background:var(--surface-sub);border-top:1px solid var(--border);">
-        <div style="font-size:12px;font-weight:700;color:var(--ink-2);margin-bottom:6px;"><span class="zh-only">最终推导出的商业前体叶节点：</span><span class="en-only">Derived Stock Precursor Leaves:</span></div>
+      <div id="precursorsBox" style="padding:10px 14px;background:var(--surface-sub);border-top:1px solid var(--border);">
+        <div style="font-size:11.5px;font-weight:700;color:var(--ink-2);margin-bottom:5px;"><span class="zh-only">推导出的商业前体叶节点：</span><span class="en-only">Derived Stock Leaves:</span></div>
         <div class="rxn-reacts">${precsHtml}</div>
       </div>
     </div>
-
     ${altHtml}
-
-    <div class="eval-card">
-      <div class="eval-hdr">
-        <h3><span class="zh-only">机理树与 IMPORT 审计打分卡</span> <span class="en-only" style="color:var(--ink-3);font-weight:400;font-size:13.5px;">Mechanistic Verification Rubric</span></h3>
-        <div style="display:flex;align-items:center;gap:10px;">
-          <label style="font-size:11.8px;color:var(--ink-2);cursor:pointer;display:flex;align-items:center;gap:4px;">
-            <input type="checkbox" ${ans.cannot_judge?'checked':''} onchange="setMechScore('${m.mid}','cannot_judge',this.checked)" />
-            <span class="zh-only">超出研究方向</span><span class="en-only">Outside specialty</span>
-          </label>
-          <span class="ready-pill ${ready===reqN?'ok':''}">${ready}/${reqN} ${ready===reqN?'Ready ✓':'Required'}</span>
-        </div>
-      </div>
-      <div class="eval-row">
-        <div class="eval-q"><span class="zh-only">M1. 开放系统 IMPORT 导入试剂合理性 *</span> <span class="en-only">Open-System IMPORT Realism (1–5)</span></div>
-        ${mkLikert("import_score", {1:"不合理",2:"牵强",3:"一般",4:"较合理",5:"精准"}, {1:"Invalid",2:"Weak",3:"Fair",4:"Good",5:"Exact"})}
-      </div>
-      <div class="eval-row">
-        <div class="eval-q"><span class="zh-only">M2. 逆向基元电子流与中间体正确性 *</span> <span class="en-only">Retrosynthetic Electron-Flow &amp; Intermediate Validity (1–5)</span></div>
-        ${mkLikert("flow_score", {1:"错误",2:"瑕疵大",3:"基本通",4:"较严谨",5:"教科书级"}, {1:"Wrong",2:"Flawed",3:"Fair",4:"Solid",5:"Textbook"})}
-      </div>
-      <div class="eval-row">
-        <div class="eval-q"><span class="zh-only">M3. 机理树可解释性与选择性审计价值 *</span> <span class="en-only">Mechanistic Interpretability &amp; Selectivity Value (1–5)</span></div>
-        ${mkLikert("interp_score", {1:"无帮助",2:"有限",3:"一般",4:"很有用",5:"极有价值"}, {1:"None",2:"Low",3:"Fair",4:"High",5:"Essential"})}
-      </div>
-      ${bPrefHtml}
-      <div class="eval-row" style="background:var(--surface-sub);">
-        <div class="eval-q"><span class="zh-only">机理缺陷标注（可多选）</span> <span class="en-only">Mechanistic Flaw Flags</span></div>
-        <div class="flaws" style="margin-top:6px;">${flawPills}</div>
-        <input class="note-in" style="width:100%;margin-top:8px;" placeholder="可选机理点评 / Optional note" value="${(ans.note||'').replace(/"/g,'&quot;')}" oninput="setMechNote('${m.mid}',this.value)" />
-      </div>
-    </div>
-
-    <div class="pager">
-      <button class="btn" onclick="goToMech(curMechIdx-1)" ${curMechIdx===0?'disabled':''}>← 上一条 / Prev</button>
-      <span style="font-family:var(--mono);font-size:12px;color:var(--ink-3);">Part II · ${curMechIdx+1} / ${ACTIVE_P2.length}</span>
-      ${curMechIdx < ACTIVE_P2.length - 1
-        ? `<button class="btn ${ready===reqN?'btn-submit':'btn-primary'}" onclick="goToMech(curMechIdx+1)">下一条 Tree ${curMechIdx+2} →</button>`
-        : `<button class="btn btn-submit" onclick="openSubmitModal()">全部完成 · 提交答卷 / Submit</button>`}
-    </div>
   `;
+  renderP2Dock();
   updateProgress();
   if (curMechIdx + 1 < ACTIVE_P2.length) fetchMech(ACTIVE_P2[curMechIdx + 1].mid);
 }
@@ -1073,7 +1036,7 @@ async function renderMechCurrent() {
 function buildPayload() {
   flushDwell();
   return {
-    survey_version: "tier3_nmi_audit_hardened_v6",
+    survey_version: "tier3_nmi_workstation_v7",
     block: activeBlock,
     exported_at: new Date().toISOString(),
     rater: state.meta,
@@ -1090,23 +1053,17 @@ function openSubmitModal() {
   flushDwell();
   const d1 = ACTIVE_P1.filter(isDoneP1).length, d2 = ACTIVE_P2.filter(isDoneP2).length;
   const btn = document.getElementById("cloudSubmitBtn");
-  btn.disabled = false;
-  btn.textContent = "一键云端提交 / Submit Online";
-
-  const warn = document.getElementById("submitWarn");
-  const warns = [];
+  btn.disabled = false; btn.textContent = "一键云端提交 / Submit Online";
+  const warn = document.getElementById("submitWarn"), warns = [];
   if (d1 < ACTIVE_P1.length || d2 < ACTIVE_P2.length) {
-    warns.push(`当前还有未完成题目（Part I: ${d1}/${ACTIVE_P1.length}，Part II: ${d2}/${ACTIVE_P2.length}），建议全部填完后再提交（也可先提交当前进度）。`);
+    warns.push(`当前还有未完成题目（Part I: ${d1}/${ACTIVE_P1.length}，Part II: ${d2}/${ACTIVE_P2.length}），建议填完后再提交。`);
   }
   if (!state.meta.name) {
-    warns.push("请先填写您的姓名或匿名代号，以便统计去重。");
+    warns.push("请填写您的姓名或匿名代号以便去重统计。");
     document.getElementById("inlineNameWrap").style.display = "block";
-  } else {
-    document.getElementById("inlineNameWrap").style.display = "none";
-  }
+  } else document.getElementById("inlineNameWrap").style.display = "none";
   if (warns.length) { warn.style.display = "block"; warn.innerHTML = warns.join("<br/>"); }
   else warn.style.display = "none";
-
   document.getElementById("submitStatus").innerHTML =
     `分组 Block <b>${activeBlock.toUpperCase()}</b> · Part I: <b>${d1}/${ACTIVE_P1.length}</b> · Part II: <b>${d2}/${ACTIVE_P2.length}</b>。点击“一键云端提交”直接保存至云端数据库。`;
   document.getElementById("submitModal").classList.add("open");
@@ -1116,16 +1073,15 @@ async function submitToCloud() {
   btn.disabled = true; btn.textContent = "提交中...";
   try {
     const res = await fetch(CLOUD_ENDPOINT, {
-      method: "POST",
-      headers: {"Content-Type":"application/json", "Accept":"application/json"},
+      method: "POST", headers: {"Content-Type":"application/json", "Accept":"application/json"},
       body: JSON.stringify(buildPayload())
     });
     if (res.ok) {
-      document.getElementById("submitStatus").innerHTML = "<b style='color:var(--done);'>✅ 提交成功！衷心感谢您的专业评审！(Submitted successfully!)</b>";
+      document.getElementById("submitStatus").innerHTML = "<b style='color:var(--done);'>✅ 提交成功！衷心感谢您的专业评审！(Submitted!)</b>";
       btn.textContent = "已提交 ✓";
     } else throw new Error("HTTP " + res.status);
   } catch(e) {
-    document.getElementById("submitStatus").innerHTML = "<b style='color:var(--flaw);'>网络波动未能提交</b>，请点击“下载备份 (.json)”发回，进度已安全保留。";
+    document.getElementById("submitStatus").innerHTML = "<b style='color:var(--flaw);'>网络波动未能提交</b>，请点“下载备份 (.json)”发回即可，进度已完整保留。";
     btn.disabled = false; btn.textContent = "重试提交";
   }
 }
@@ -1133,35 +1089,29 @@ function exportJSON() {
   const blob = new Blob([JSON.stringify(buildPayload(), null, 2)], {type:"application/json"});
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
-  const nm = (state.meta.name || "expert").replace(/[^a-zA-Z0-9_\u4e00-\u9fa5]/g, "_");
-  a.href = url; a.download = `retrosynth_blind_eval_${nm}_B${activeBlock}.json`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  a.href = url; a.download = `retrosynth_eval_${(state.meta.name||"expert").replace(/[^a-zA-Z0-9_\u4e00-\u9fa5]/g,"_")}_B${activeBlock}.json`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 function copyJSON() {
   const txt = JSON.stringify(buildPayload());
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(txt).then(() => alert("已复制评审结果文本！")).catch(() => prompt("请手动复制以下结果：", txt));
-  } else {
-    prompt("请手动复制以下结果：", txt);
-  }
+    navigator.clipboard.writeText(txt).then(() => alert("已复制评审结果文本！")).catch(() => prompt("请手动复制：", txt));
+  } else prompt("请手动复制：", txt);
 }
 
-// Pointer Events pan + wheel zoom on lightbox (desktop + mobile touch)
+// Lightbox Pointer Events pan + wheel zoom
 const lbStage = document.getElementById("lbStage");
 lbStage.addEventListener("wheel", (e) => { e.preventDefault(); setZoom(lbScale * (e.deltaY < 0 ? 1.15 : 0.87)); }, { passive: false });
 lbStage.addEventListener("pointerdown", (e) => { lbDrag = true; lbSx = e.clientX - lbTx; lbSy = e.clientY - lbTy; lbStage.setPointerCapture(e.pointerId); });
 lbStage.addEventListener("pointermove", (e) => { if (!lbDrag) return; lbTx = e.clientX - lbSx; lbTy = e.clientY - lbSy; applyLbTransform(); });
 lbStage.addEventListener("pointerup", () => { lbDrag = false; });
 
-// Hardened Keyboard shortcuts (ignore modifiers & open modals!)
 window.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) return;
-  const lbOpen = document.getElementById("lightbox").classList.contains("open");
-  const smOpen = document.getElementById("submitModal").classList.contains("open");
-  if (e.key === "Escape") { closeLightbox(); document.getElementById("submitModal").classList.remove("open"); return; }
-  if (lbOpen || smOpen) return;
+  const anyModal = ["lightbox","submitModal","profileModal"].some(id => document.getElementById(id).classList.contains("open"));
+  if (e.key === "Escape") { closeLightbox(); document.getElementById("submitModal").classList.remove("open"); document.getElementById("profileModal").classList.remove("open"); return; }
+  if (anyModal) return;
   if (e.key === "ArrowLeft") (activePart === 1 ? goTo(curIdx - 1) : goToMech(curMechIdx - 1));
   else if (e.key === "ArrowRight") (activePart === 1 ? goTo(curIdx + 1) : goToMech(curMechIdx + 1));
   else if (e.key.toLowerCase() === "s" && activePart === 1) toggleLayout();
@@ -1173,9 +1123,8 @@ document.getElementById("m_name").value = state.meta.name || "";
 document.getElementById("m_affil").value = state.meta.affiliation || "";
 document.getElementById("m_years").value = state.meta.years || "";
 document.getElementById("m_area").value = state.meta.area || "";
-if (state.meta.name) document.getElementById("guideDrawer").removeAttribute("open");
+if (state.meta.name) document.getElementById("profileBtn").textContent = `👤 ${state.meta.name}`;
 document.getElementById("layoutBtn").textContent = (layoutMode === "stack") ? "左右对照 (S)" : "上下满宽 (S)";
-syncStickyTop();
 
 Promise.all([
   fetch("cases_public.json").then(r => r.json()),
