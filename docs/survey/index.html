@@ -3,208 +3,449 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>复杂药物多步逆合成路线双盲专家评审 | Blinded Retrosynthesis Evaluation</title>
+<title>Blinded Retrosynthesis Expert Evaluation | 有机合成路线双盲专家评审</title>
 <style>
   :root {
-    --bg:#F8FAFC; --card:#FFFFFF; --border:#CBD5E1; --text:#0F172A; --muted:#475569;
-    --blue:#1D4ED8; --blue-bg:#EFF6FF; --slate:#334155; --green:#15803D; --red:#B91C1C;
+    --bg: #FAF9F6;
+    --surface: #FFFFFF;
+    --surface-sub: #F4F3EF;
+    --ink-1: #141413;
+    --ink-2: #52524E;
+    --ink-3: #85847E;
+    --border: #E4E2DC;
+    --border-strong: #C9C6BC;
+    --accent-a: #1D4ED8;
+    --accent-a-tint: #EFF6FF;
+    --accent-a-border: #BFDBFE;
+    --accent-b: #0F766E;
+    --accent-b-tint: #F0FDFA;
+    --accent-b-border: #99F6E4;
+    --done: #15803D;
+    --done-tint: #F0FDF4;
+    --done-border: #BBF7D0;
+    --flaw: #B91C1C;
+    --flaw-tint: #FEF2F2;
+    --flaw-border: #FECACA;
+    --serif: "Source Serif 4", Georgia, "Songti SC", "STSong", serif;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--text); line-height:1.55; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: var(--sans); background: var(--bg); color: var(--ink-1);
+    line-height: 1.55; -webkit-font-smoothing: antialiased;
+  }
+
+  /* Language visibility */
+  body[data-lang="zh"] .en-only { display: none !important; }
+  body[data-lang="en"] .zh-only { display: none !important; }
+
+  /* Editorial Topbar */
   .topbar {
-    position:sticky; top:0; z-index:50; background:#0F172A; color:#FFF;
-    padding:12px 20px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;
-    box-shadow:0 2px 10px rgba(0,0,0,0.18);
+    position: sticky; top: 0; z-index: 60;
+    background: rgba(255,255,255,0.96); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border-strong);
+    padding: 10px 22px; display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 10px;
   }
-  .topbar h1 { margin:0; font-size:15.5px; font-weight:700; }
-  .bar-right { display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:13px; }
-  .pbar { width:140px; height:8px; background:#334155; border-radius:99px; overflow:hidden; }
-  .pfill { height:100%; background:#38BDF8; width:0%; transition:width 0.25s; }
-  .btn { border:none; border-radius:6px; padding:8px 13px; font-size:13px; font-weight:600; cursor:pointer; }
-  .btn:hover { opacity:0.9; }
-  .btn-blue { background:#2563EB; color:#FFF; }
-  .btn-green { background:#16A34A; color:#FFF; }
-  .btn-dark { background:#334155; color:#FFF; }
-  .btn-outline { background:#FFF; color:#1E293B; border:1px solid #CBD5E1; }
-  .wrap { max-width:1360px; margin:18px auto; padding:0 16px 80px; }
-  .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:18px 22px; margin-bottom:18px; box-shadow:0 1px 3px rgba(15,23,42,0.05); }
-  .meta-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; margin-top:12px; }
-  label.fld { display:flex; flex-direction:column; font-size:13px; font-weight:600; color:#334155; gap:4px; }
-  label.fld input, label.fld select { padding:8px 10px; border:1px solid #CBD5E1; border-radius:6px; font-size:14px; }
-  .pills { display:flex; flex-wrap:wrap; gap:6px; }
-  .pill { width:34px; height:30px; border-radius:6px; border:1px solid #CBD5E1; background:#FFF; font-size:12px; font-weight:600; cursor:pointer; color:#334155; }
-  .pill.active { border:2px solid var(--blue); background:#EFF6FF; color:var(--blue); }
-  .pill.done { background:#DCFCE7; border-color:#16A34A; color:#15803D; }
-  .pill.done.active { border:2px solid var(--blue); }
+  .brand { display: flex; align-items: baseline; gap: 10px; }
+  .brand h1 { margin: 0; font-family: var(--serif); font-size: 17px; font-weight: 700; color: var(--ink-1); letter-spacing: -0.01em; }
+  .brand .sub { font-size: 12px; color: var(--ink-3); font-family: var(--mono); }
+  .bar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
-  /* Target panel */
-  .tgt-row { display:grid; grid-template-columns:1.15fr 1fr; gap:18px; align-items:center; background:#F8FAFC; border:1px solid #CBD5E1; border-radius:10px; padding:14px 18px; margin-bottom:18px; }
-  @media (max-width:860px) { .tgt-row { grid-template-columns:1fr; } }
-  .svg-target { width:100%; height:290px; background:#FFF; border:1px solid #E2E8F0; border-radius:8px; padding:8px; cursor:zoom-in; display:flex; align-items:center; justify-content:center; }
-  .fg-tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
-  .fg-tag { background:#EFF6FF; color:#1E40AF; border:1px solid #BFDBFE; border-radius:99px; padding:2px 9px; font-size:12px; font-weight:600; }
+  .prog-chip { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-2); font-family: var(--mono); }
+  .pbar { width: 110px; height: 6px; background: var(--border); border-radius: 99px; overflow: hidden; }
+  .pfill { height: 100%; background: var(--done); width: 0%; transition: width 0.25s; }
 
-  /* Routes container */
-  .routes-wrap.stack { display:grid; grid-template-columns:1fr; gap:20px; }
-  .routes-wrap.side { display:grid; grid-template-columns:1fr 1fr; gap:18px; align-items:start; }
-  @media (max-width:1050px) { .routes-wrap.side { grid-template-columns:1fr; } }
+  .seg { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 6px; overflow: hidden; background: var(--surface-sub); }
+  .seg button {
+    border: none; background: transparent; padding: 5px 9px; font-size: 12px; font-weight: 600;
+    color: var(--ink-2); cursor: pointer;
+  }
+  .seg button.active { background: var(--ink-1); color: #FFF; }
 
-  .route-panel { border:1.5px solid #CBD5E1; border-radius:10px; overflow:hidden; background:#FFF; }
-  .route-hdr { padding:12px 16px; color:#FFF; font-weight:700; font-size:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; }
-  .route-hdr.A { background:#1D4ED8; }
-  .route-hdr.B { background:#334155; }
-  .strategy-box { padding:12px 16px; background:#F8FAFC; border-bottom:1px solid #CBD5E1; font-size:13.5px; }
-  .strategy-zh { color:#0F172A; font-weight:600; margin-bottom:3px; }
-  .strategy-en { color:#475569; font-size:12.5px; font-style:italic; }
+  .btn {
+    border: 1px solid var(--border-strong); border-radius: 6px; padding: 6px 12px;
+    font-size: 12.5px; font-weight: 600; cursor: pointer; background: var(--surface); color: var(--ink-1);
+    transition: all 0.15s;
+  }
+  .btn:hover { border-color: var(--ink-1); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-primary { background: var(--ink-1); color: #FFF; border-color: var(--ink-1); }
+  .btn-primary:hover { opacity: 0.88; }
+  .btn-submit { background: var(--done); color: #FFF; border-color: var(--done); }
+  .btn-submit:hover { opacity: 0.9; }
 
-  /* Individual Step Card */
-  .step-card { padding:12px 16px; border-bottom:1px solid #E2E8F0; }
-  .step-card:nth-child(even) { background:#FAFBFD; }
-  .step-card:last-child { border-bottom:none; }
-  .step-top { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:6px; }
-  .step-badge { display:inline-block; padding:2px 10px; border-radius:6px; font-size:12.5px; font-weight:700; }
-  .step-badge.A { background:#DBEAFE; color:#1E40AF; border:1px solid #93C5FD; }
-  .step-badge.B { background:#E2E8F0; color:#0F172A; border:1px solid #94A3B8; }
-  .step-title { font-size:14px; font-weight:700; color:#0F172A; }
-  .step-title span.en { font-weight:500; color:#475569; font-size:13px; margin-left:6px; }
-  .step-stoich { font-size:12px; color:#64748B; background:#F1F5F9; padding:2px 8px; border-radius:4px; }
-  .step-desc { font-size:12.8px; color:#334155; margin-bottom:8px; }
-  .step-desc .en { color:#64748B; font-size:12px; display:block; margin-top:2px; }
-  .tgt-badge { background:#DCFCE7; color:#15803D; border:1px solid #16A34A; border-radius:5px; padding:2px 8px; font-size:11.5px; font-weight:700; }
+  /* Sticky Collapsible Target Reference Strip */
+  .sticky-target {
+    position: sticky; top: 53px; z-index: 50;
+    background: rgba(255,255,255,0.95); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border-strong);
+    padding: 6px 22px; display: none; align-items: center; justify-content: space-between; gap: 14px;
+    box-shadow: 0 2px 8px rgba(20,20,19,0.06);
+  }
+  .sticky-target.visible { display: flex; }
+  .st-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .st-svg { width: 112px; height: 52px; background: #FFF; border: 1px solid var(--border); border-radius: 5px; padding: 2px; cursor: zoom-in; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+  .st-meta { font-size: 12.5px; color: var(--ink-2); font-family: var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .st-meta strong { color: var(--ink-1); font-family: var(--sans); margin-right: 8px; }
+  .sticky-target.collapsed .st-svg { display: none; }
 
-  /* Vector Reaction Row */
-  .rxn-row { display:flex; align-items:center; gap:8px; width:100%; }
-  .rxn-reacts { flex:1.45; display:flex; align-items:center; gap:6px; min-width:0; }
-  .rxn-prod { flex:1; display:flex; align-items:center; min-width:0; }
-  .mol-box { flex:1; height:190px; background:#FFF; border:1px solid #E2E8F0; border-radius:6px; padding:4px; cursor:zoom-in; display:flex; align-items:center; justify-content:center; min-width:0; transition:border-color 0.15s; }
-  .mol-box:hover { border-color:#2563EB; }
-  .mol-box.small { flex:0.65; }
-  .rxn-plus { font-size:22px; font-weight:700; color:#334155; padding:0 2px; flex-shrink:0; }
-  .rxn-arrow { flex-shrink:0; width:46px; display:flex; align-items:center; justify-content:center; }
-  @media (max-width:720px) {
-    .rxn-row { flex-direction:column; }
-    .rxn-reacts, .rxn-prod { width:100%; }
-    .rxn-arrow { transform:rotate(90deg); height:32px; }
-    .mol-box { height:160px; }
+  /* Main Layout */
+  .wrap { max-width: 1200px; margin: 20px auto; padding: 0 18px 80px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+    padding: 18px 22px; margin-bottom: 20px; box-shadow: 0 1px 2px rgba(20,20,19,0.04);
   }
 
-  /* Evaluation Form */
-  .qsec { margin-top:18px; padding:16px 18px; background:#F8FAFC; border:1.5px solid #CBD5E1; border-radius:10px; }
-  .qtitle { font-size:14px; font-weight:700; margin-bottom:8px; color:#0F172A; }
-  .qtitle small { font-weight:400; color:#475569; margin-left:6px; }
-  .matrix-row { display:grid; grid-template-columns:86px 1fr; gap:10px; align-items:center; margin-bottom:8px; }
-  @media (max-width:640px) { .matrix-row { grid-template-columns:1fr; } }
-  .rlabel { font-weight:700; font-size:13.5px; }
-  .likert { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
-  .likert label { text-align:center; border:1px solid #CBD5E1; border-radius:6px; padding:7px 4px; cursor:pointer; font-size:12.5px; background:#FFF; }
-  .likert input { display:none; }
-  .likert label.sel { background:var(--blue); color:#FFF; border-color:var(--blue); font-weight:700; }
-  .flaws { display:flex; flex-wrap:wrap; gap:6px; }
-  .flaws label { border:1px solid #CBD5E1; border-radius:99px; padding:5px 10px; font-size:12px; cursor:pointer; background:#FFF; user-select:none; }
-  .flaws input { margin-right:4px; }
-  .flaws label.chk { background:#FEE2E2; border-color:#DC2626; color:#991B1B; font-weight:600; }
-  .flaws label.chk.nonef { background:#DCFCE7; border-color:#16A34A; color:#166534; }
-  .pref { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; }
-  @media (max-width:720px) { .pref { grid-template-columns:1fr; } }
-  .pref label { text-align:center; border:1.5px solid #CBD5E1; border-radius:8px; padding:9px 6px; cursor:pointer; font-size:13px; font-weight:600; background:#FFF; }
-  .pref input { display:none; }
-  .pref label.sel { background:#0F172A; color:#FFF; border-color:#0F172A; }
-  .note { width:100%; padding:8px 10px; border:1px solid #CBD5E1; border-radius:6px; font-size:13px; margin-top:10px; }
-  .pager { display:flex; justify-content:space-between; align-items:center; margin-top:18px; flex-wrap:wrap; gap:10px; }
+  /* Collapsible Guide & Profile Drawer */
+  details.guide summary {
+    cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between;
+    font-weight: 700; font-size: 14.5px; color: var(--ink-1);
+  }
+  details.guide summary::-webkit-details-marker { display: none; }
+  .guide-body { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .guide-text { font-size: 13.5px; color: var(--ink-2); margin: 0 0 6px; }
+  .guide-text.en-only { font-size: 12.5px; color: var(--ink-3); }
+  .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 12px; }
+  label.fld { display: flex; flex-direction: column; font-size: 12px; font-weight: 600; color: var(--ink-2); gap: 4px; }
+  label.fld input, label.fld select {
+    padding: 7px 10px; border: 1px solid var(--border-strong); border-radius: 5px;
+    font-size: 13.5px; background: #FFF; color: var(--ink-1);
+  }
 
-  /* Vector Lightbox (infinite crisp zoom!) */
-  .lightbox { display:none; position:fixed; inset:0; z-index:999; background:rgba(15,23,42,0.9); align-items:center; justify-content:center; padding:24px; cursor:zoom-out; }
-  .lightbox.open { display:flex; }
-  .lightbox-inner { width:min(92vw, 1000px); height:min(86vh, 720px); background:#FFF; border-radius:12px; padding:24px; display:flex; flex-direction:column; align-items:center; justify-content:center; }
-  .lightbox-inner svg { width:100% !important; height:100% !important; }
-  .modal { display:none; position:fixed; inset:0; z-index:1000; background:rgba(15,23,42,0.7); align-items:center; justify-content:center; padding:16px; }
-  .modal.open { display:flex; }
-  .modal-box { background:#FFF; border-radius:12px; padding:24px; max-width:540px; width:100%; box-shadow:0 12px 32px rgba(0,0,0,0.25); }
-  .badge { display:inline-block; background:#EFF6FF; color:#1E40AF; padding:2px 8px; border-radius:4px; font-size:12px; font-weight:600; }
+  /* Navigator Pills */
+  .nav-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  .pills { display: flex; flex-wrap: wrap; gap: 5px; }
+  .pill {
+    width: 31px; height: 27px; border-radius: 5px; border: 1px solid var(--border-strong);
+    background: var(--surface); font-size: 11.5px; font-weight: 600; font-family: var(--mono);
+    cursor: pointer; color: var(--ink-2); transition: all 0.12s;
+  }
+  .pill:hover { border-color: var(--ink-1); color: var(--ink-1); }
+  .pill.active { border: 2px solid var(--ink-1); background: var(--surface-sub); color: var(--ink-1); font-weight: 700; }
+  .pill.done { background: var(--done-tint); border-color: var(--done); color: var(--done); }
+  .pill.done.active { border: 2px solid var(--ink-1); }
+
+  /* Case Header & Target Card */
+  .case-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+  .case-head h2 { margin: 0; font-family: var(--serif); font-size: 22px; font-weight: 700; color: var(--ink-1); }
+  .case-kbd { font-size: 11.5px; color: var(--ink-3); font-family: var(--mono); }
+
+  .tgt-grid {
+    display: grid; grid-template-columns: 1.15fr 1fr; gap: 20px; align-items: center;
+    background: var(--surface-sub); border: 1px solid var(--border); border-radius: 6px;
+    padding: 14px 18px; margin-bottom: 22px;
+  }
+  @media (max-width: 820px) { .tgt-grid { grid-template-columns: 1fr; } }
+  .svg-target {
+    width: 100%; height: 270px; background: #FFF; border: 1px solid var(--border);
+    border-radius: 5px; padding: 10px; cursor: zoom-in; display: flex; align-items: center; justify-content: center;
+  }
+  .svg-target:hover { border-color: var(--ink-1); }
+  .spec-table { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 14px; margin: 10px 0 12px; font-size: 13px; }
+  .spec-item { display: flex; flex-direction: column; }
+  .spec-k { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-3); }
+  .spec-v { font-family: var(--mono); font-weight: 700; color: var(--ink-1); font-size: 13.5px; }
+  .fg-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .fg-tag {
+    background: #FFF; color: var(--ink-2); border: 1px solid var(--border-strong);
+    border-radius: 4px; padding: 2px 8px; font-size: 11.5px; font-weight: 500;
+  }
+
+  /* Routes Layout */
+  .routes-wrap.stack { display: grid; grid-template-columns: 1fr; gap: 22px; }
+  .routes-wrap.side { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+  @media (max-width: 1020px) { .routes-wrap.side { grid-template-columns: 1fr; } }
+
+  .route-panel { border: 1px solid var(--border-strong); border-radius: 6px; background: #FFF; overflow: hidden; }
+  .route-hdr {
+    padding: 11px 16px; display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--border);
+  }
+  .route-hdr.A { background: var(--accent-a-tint); border-top: 3px solid var(--accent-a); }
+  .route-hdr.B { background: var(--accent-b-tint); border-top: 3px solid var(--accent-b); }
+  .route-name { font-family: var(--serif); font-size: 17px; font-weight: 700; }
+  .route-hdr.A .route-name { color: var(--accent-a); }
+  .route-hdr.B .route-name { color: var(--accent-b); }
+  .route-meta { font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
+
+  .strategy-box { padding: 11px 16px; background: var(--surface-sub); border-bottom: 1px solid var(--border); }
+  .strategy-zh { font-size: 13.5px; color: var(--ink-1); font-weight: 600; }
+  .strategy-en { font-size: 12px; color: var(--ink-3); margin-top: 3px; }
+
+  /* Compact Step Timeline Rail */
+  .timeline { padding: 12px 16px 14px 28px; }
+  .step-node {
+    position: relative; padding: 0 0 18px 18px;
+    border-left: 2px solid var(--border);
+  }
+  .step-node:last-child { border-left-color: transparent; padding-bottom: 4px; }
+  .step-dot {
+    position: absolute; left: -13px; top: 0;
+    width: 24px; height: 24px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 11.5px; font-weight: 700;
+    background: #FFF; border: 2px solid var(--border-strong); color: var(--ink-1);
+  }
+  .step-dot.A { border-color: var(--accent-a); color: var(--accent-a); }
+  .step-dot.B { border-color: var(--accent-b); color: var(--accent-b); }
+  .step-dot.tgt { background: var(--done); border-color: var(--done); color: #FFF; }
+
+  .step-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 3px; }
+  .step-title-zh { font-size: 13.5px; font-weight: 700; color: var(--ink-1); }
+  .step-title-en { font-size: 12px; color: var(--ink-3); margin-left: 6px; font-weight: 500; }
+  .step-stoich { font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
+  .step-desc-zh { font-size: 12.5px; color: var(--ink-2); margin-bottom: 2px; }
+  .step-desc-en { font-size: 11.8px; color: var(--ink-3); margin-bottom: 8px; }
+
+  .rxn-row { display: flex; align-items: center; gap: 6px; width: 100%; }
+  .rxn-reacts { flex: 1.4; display: flex; align-items: center; gap: 5px; min-width: 0; }
+  .rxn-prod { flex: 1; display: flex; align-items: center; min-width: 0; }
+  .mol-box {
+    flex: 1; height: 175px; background: #FFF; border: 1px solid var(--border);
+    border-radius: 5px; padding: 4px; cursor: zoom-in;
+    display: flex; align-items: center; justify-content: center; min-width: 0; transition: border-color 0.12s;
+  }
+  .mol-box:hover { border-color: var(--ink-1); }
+  .mol-box.small { flex: 0.62; }
+  .rxn-plus { font-size: 19px; font-weight: 600; color: var(--ink-2); flex-shrink: 0; }
+  .rxn-arrow { flex-shrink: 0; width: 38px; display: flex; align-items: center; justify-content: center; }
+  @media (max-width: 720px) {
+    .rxn-row { flex-direction: column; }
+    .rxn-reacts, .rxn-prod { width: 100%; }
+    .rxn-arrow { transform: rotate(90deg); height: 28px; }
+    .mol-box { height: 150px; }
+  }
+
+  /* Paper-Aligned Evaluation Matrix Card */
+  .eval-card {
+    margin-top: 24px; background: var(--surface); border: 1.5px solid var(--border-strong);
+    border-radius: 6px; overflow: hidden;
+  }
+  .eval-hdr {
+    padding: 11px 18px; background: var(--surface-sub); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  }
+  .eval-hdr h3 { margin: 0; font-family: var(--serif); font-size: 16px; color: var(--ink-1); }
+  .ready-pill { font-family: var(--mono); font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 99px; background: var(--border); color: var(--ink-2); }
+  .ready-pill.ok { background: var(--done-tint); color: var(--done); border: 1px solid var(--done-border); }
+
+  .eval-row { padding: 14px 18px; border-bottom: 1px solid var(--border); }
+  .eval-row:last-child { border-bottom: none; }
+  .eval-q { font-size: 13.5px; font-weight: 700; color: var(--ink-1); margin-bottom: 2px; }
+  .eval-sub { font-size: 12px; color: var(--ink-3); margin-bottom: 10px; }
+
+  .track-line { display: grid; grid-template-columns: 76px 1fr; gap: 10px; align-items: center; margin-bottom: 7px; }
+  .track-line:last-child { margin-bottom: 0; }
+  @media (max-width: 640px) { .track-line { grid-template-columns: 1fr; gap: 4px; } }
+  .rlbl { font-size: 12.5px; font-weight: 700; font-family: var(--mono); }
+  .rlbl.A { color: var(--accent-a); }
+  .rlbl.B { color: var(--accent-b); }
+
+  .likert { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .likert label {
+    text-align: center; border: 1px solid var(--border-strong); border-radius: 5px;
+    padding: 6px 4px; cursor: pointer; font-size: 12px; background: var(--bg); color: var(--ink-2);
+    transition: all 0.1s; user-select: none;
+  }
+  .likert input { display: none; }
+  .likert label:hover { border-color: var(--ink-1); }
+  .likert label.sel-A { background: var(--accent-a); color: #FFF; border-color: var(--accent-a); font-weight: 700; }
+  .likert label.sel-B { background: var(--accent-b); color: #FFF; border-color: var(--accent-b); font-weight: 700; }
+
+  .comp3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .comp3 label {
+    text-align: center; border: 1px solid var(--border-strong); border-radius: 5px;
+    padding: 8px 6px; cursor: pointer; font-size: 12.5px; font-weight: 600; background: var(--bg); color: var(--ink-2);
+  }
+  .comp3 input { display: none; }
+  .comp3 label.sel-A { background: var(--accent-a); color: #FFF; border-color: var(--accent-a); }
+  .comp3 label.sel-B { background: var(--accent-b); color: #FFF; border-color: var(--accent-b); }
+  .comp3 label.sel-T { background: var(--ink-1); color: #FFF; border-color: var(--ink-1); }
+
+  .flaws { display: flex; flex-wrap: wrap; gap: 6px; }
+  .flaws label {
+    height: 28px; display: inline-flex; align-items: center; gap: 4px;
+    border: 1px solid var(--border-strong); border-radius: 99px; padding: 0 10px;
+    font-size: 11.8px; cursor: pointer; background: var(--bg); color: var(--ink-2); user-select: none;
+  }
+  .flaws input { margin: 0; }
+  .flaws label.chk { background: var(--flaw-tint); border-color: var(--flaw); color: var(--flaw); font-weight: 600; }
+  .flaws label.chk.nonef { background: var(--done-tint); border-color: var(--done); color: var(--done); }
+
+  .pref5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
+  @media (max-width: 720px) { .pref5 { grid-template-columns: 1fr; } }
+  .pref5 label {
+    text-align: center; border: 1px solid var(--border-strong); border-radius: 5px;
+    padding: 9px 6px; cursor: pointer; font-size: 12.5px; font-weight: 600; background: var(--bg); color: var(--ink-1);
+  }
+  .pref5 input { display: none; }
+  .pref5 label.sel-A { background: var(--accent-a); color: #FFF; border-color: var(--accent-a); }
+  .pref5 label.sel-B { background: var(--accent-b); color: #FFF; border-color: var(--accent-b); }
+  .pref5 label.sel-T { background: var(--ink-1); color: #FFF; border-color: var(--ink-1); }
+
+  .extra-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+  .conf-wrap { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-2); flex-shrink: 0; }
+  .note-in {
+    flex: 1; min-width: 240px; padding: 7px 10px; border: 1px solid var(--border-strong);
+    border-radius: 5px; font-size: 12.5px; background: #FFF; color: var(--ink-1);
+  }
+
+  .pager { display: flex; justify-content: space-between; align-items: center; margin-top: 18px; flex-wrap: wrap; gap: 10px; }
+
+  /* Interactive Vector Zoom Lightbox (Wheel + Drag Pan) */
+  .lightbox {
+    display: none; position: fixed; inset: 0; z-index: 999;
+    background: rgba(20,20,19,0.88); flex-direction: column; align-items: center; justify-content: center; padding: 18px;
+  }
+  .lightbox.open { display: flex; }
+  .lb-bar {
+    width: min(94vw, 1040px); background: var(--surface); border-bottom: 1px solid var(--border);
+    border-radius: 8px 8px 0 0; padding: 10px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .lb-title { font-size: 13.5px; font-weight: 700; color: var(--ink-1); font-family: var(--mono); }
+  .lb-stage {
+    width: min(94vw, 1040px); height: min(80vh, 680px); background: #FFF;
+    border-radius: 0 0 8px 8px; overflow: hidden; position: relative; cursor: grab;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .lb-stage:active { cursor: grabbing; }
+  .lb-canvas { width: 88%; height: 88%; transform-origin: center center; transition: transform 0.06s linear; display: flex; align-items: center; justify-content: center; }
+  .lb-canvas svg { width: 100% !important; height: 100% !important; pointer-events: none; }
+
+  .modal { display: none; position: fixed; inset: 0; z-index: 1000; background: rgba(20,20,19,0.65); align-items: center; justify-content: center; padding: 16px; }
+  .modal.open { display: flex; }
+  .modal-box { background: #FFF; border: 1px solid var(--border-strong); border-radius: 8px; padding: 24px; max-width: 520px; width: 100%; box-shadow: 0 12px 32px rgba(0,0,0,0.22); }
 </style>
 </head>
-<body>
+<body data-lang="both">
 
 <div class="topbar">
-  <h1>复杂药物多步逆合成路线双盲专家评审 | Blinded Retrosynthesis Expert Evaluation</h1>
+  <div class="brand">
+    <h1><span class="zh-only">复杂药物逆合成双盲专家评审</span><span class="en-only">Blinded Retrosynthesis Evaluation</span></h1>
+    <span class="sub">N = 30 FDA DRUGS · VECTOR ACS</span>
+  </div>
   <div class="bar-right">
-    <span id="progText">已完成 0 / 30</span>
-    <div class="pbar"><div class="pfill" id="progFill"></div></div>
-    <button class="btn btn-dark" id="layoutBtn" onclick="toggleLayout()">切换：左右并排对照</button>
-    <button class="btn btn-green" onclick="openSubmitModal()">提交答卷 / Submit</button>
+    <div class="prog-chip">
+      <span id="progText">0/30</span>
+      <div class="pbar"><div class="pfill" id="progFill"></div></div>
+    </div>
+    <div class="seg" title="Language">
+      <button id="lang-both" class="active" onclick="setLang('both')">中/EN</button>
+      <button id="lang-zh" onclick="setLang('zh')">中文</button>
+      <button id="lang-en" onclick="setLang('en')">EN</button>
+    </div>
+    <button class="btn" id="layoutBtn" onclick="toggleLayout()">左右对照 (S)</button>
+    <button class="btn btn-submit" onclick="openSubmitModal()"><span class="zh-only">提交答卷</span><span class="en-only"> Submit</span></button>
+  </div>
+</div>
+
+<!-- Sticky Target Reference Strip (auto-appears on scroll) -->
+<div class="sticky-target" id="stickyTarget">
+  <div class="st-left">
+    <div class="st-svg" id="stSvg" onclick="zoomTarget()" title="Zoom Target (T)"></div>
+    <div class="st-meta" id="stMeta"></div>
+  </div>
+  <div style="display:flex;gap:6px;flex-shrink:0;">
+    <button class="btn" onclick="zoomTarget()">放大目标 (T)</button>
+    <button class="btn" id="stToggleBtn" onclick="toggleStickyCollapse()">收起</button>
   </div>
 </div>
 
 <div class="wrap">
   <div class="card">
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-      <strong style="font-size:15.5px;">评审说明 / Evaluation Guide</strong>
-      <span class="badge">纯矢量 SVG 无限高清 · 中英双语路线思路与分步注释 · 点击任意分子可全屏放大</span>
-    </div>
-    <p style="margin:8px 0 4px;font-size:13.5px;color:#334155;">
-      本双盲问卷精选 <b>30 个高复杂度 FDA 批准药物</b>（高 BertzCT、多环、多手性中心）。每题给出两条匿名多步路线（<b>Route A</b> 与 <b>Route B</b>，顺序已随机打乱，按正向合成顺序 <b>Step 1 → Target</b> 排列），并附<b>整体合成思路</b>与<b>每步转化中英双语说明</b>。
-      评分锚点：<b>1 分</b>=存在致命机理/选择性缺陷不可行；<b>3 分</b>=一般需较大改动；<b>5 分</b>=可直接进实验室尝试。全程约 15 分钟，进度自动保存。
-    </p>
-    <p style="margin:0 0 8px;font-size:12.5px;color:#64748B;">
-      <i>Each of the 30 anonymized FDA drugs is paired with two blinded forward-ordered multi-step routes (Route A vs. Route B, randomized). All structures are rendered as lossless vector SVGs (click any molecule to zoom). Rate lab executability (1–5), flag fatal mechanistic/selectivity flaws, and choose your overall preferred route.</i>
-    </p>
-    <div class="meta-grid">
-      <label class="fld">专家姓名或代号 / Name or ID（可匿名）<input id="m_name" placeholder="例如：张教授 / Prof. Zhang" oninput="saveMeta()" /></label>
-      <label class="fld">单位与职称 / Affiliation & Title<input id="m_affil" placeholder="例如：XX大学 化学系 教授" oninput="saveMeta()" /></label>
-      <label class="fld">有机合成研究年限 / Experience
-        <select id="m_years" onchange="saveMeta()">
-          <option value="">请选择 / Select</option>
-          <option value="3-5">3–5 年（PhD / Postdoc）</option>
-          <option value="5-10">5–10 年（PI / Senior Chemist）</option>
-          <option value="10+">10 年以上（Professor / Principal Scientist）</option>
-        </select>
-      </label>
-      <label class="fld">主要研究方向 / Specialty<input id="m_area" placeholder="例如：全合成 / 药物化学 / 方法学" oninput="saveMeta()" /></label>
-    </div>
+    <details class="guide" id="guideDrawer" open>
+      <summary>
+        <span><span class="zh-only">评审说明与专家信息</span> <span class="en-only" style="color:var(--ink-3);font-weight:500;">Evaluation Protocol &amp; Expert Profile</span></span>
+        <span style="font-size:12px;color:var(--ink-3);font-weight:500;" id="guideHint">点击折叠 / Collapse</span>
+      </summary>
+      <div class="guide-body">
+        <p class="guide-text zh-only">
+          本双盲评估包含 <b>30 个高复杂度 FDA 批准药物</b>（高 BertzCT、多环、多手性中心）。每题提供两条随机打乱的匿名正向合成路线（<b>Route A</b> 与 <b>Route B</b>），采用无损矢量 SVG 绘分子并附中英双语整体思路与分步反应注释。请从一线有机合成视角在 <b>4 个维度</b>（实验可执行性、机理与立体化学合理性、远端化学选择性/官能团兼容性、步骤与保护基经济性）及<b>致命缺陷</b>上打分，并给出首选路线。每题约 35–45 秒，进度自动保存在本地。
+        </p>
+        <p class="guide-text en-only">
+          This blinded study covers 30 high-complexity FDA-approved drugs paired with randomized forward-ordered routes (Route A vs. Route B, lossless vector SVGs). Score each route on Lab Executability, Mechanistic &amp; Stereochemical Soundness, Chemoselectivity &amp; Distal FG Compatibility, Step/PG/Green Economy, flag fatal flaws, and select your overall bench preference (~35–45 s/case; auto-saved locally).
+        </p>
+        <div class="meta-grid">
+          <label class="fld">专家姓名或代号 / Name or ID（可匿名）<input id="m_name" placeholder="例如：张教授 / Prof. Zhang" oninput="saveMeta()" /></label>
+          <label class="fld">单位与职称 / Affiliation &amp; Title<input id="m_affil" placeholder="例如：XX大学 化学系 教授" oninput="saveMeta()" /></label>
+          <label class="fld">有机合成研究年限 / Experience
+            <select id="m_years" onchange="saveMeta()">
+              <option value="">请选择 / Select</option>
+              <option value="3-5">3–5 年 (PhD / Postdoc)</option>
+              <option value="5-10">5–10 年 (PI / Senior Chemist)</option>
+              <option value="10+">10 年以上 (Professor / Principal Scientist)</option>
+            </select>
+          </label>
+          <label class="fld">主要研究方向 / Specialty<input id="m_area" placeholder="例如：全合成 / 药物化学 / 方法学" oninput="saveMeta()" /></label>
+        </div>
+      </div>
+    </details>
   </div>
 
-  <div class="card" style="padding:12px 16px;">
-    <div style="font-size:12.5px;color:#475569;margin-bottom:8px;">题目快速导航 / Question Navigator（绿色 = 已完成 / Done）：</div>
-    <div class="pills" id="navPills"></div>
+  <div class="card" style="padding:12px 18px;">
+    <div class="nav-bar">
+      <div class="pills" id="navPills"></div>
+      <span class="case-kbd">快捷键: ←/→ 切题 · S 切换布局 · T 放大目标 · Esc 关闭弹窗</span>
+    </div>
   </div>
 
   <div class="card" id="caseCard">正在加载矢量分子数据... / Loading vector structures...</div>
 </div>
 
-<div class="lightbox" id="lightbox" onclick="this.classList.remove('open')">
-  <div class="lightbox-inner" id="lightboxInner"></div>
+<!-- Interactive Vector Zoom Lightbox -->
+<div class="lightbox" id="lightbox" onclick="if(event.target===this) closeLightbox()">
+  <div class="lb-bar">
+    <span class="lb-title" id="lbTitle">Molecule Preview</span>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <button class="btn" onclick="setZoom(1)">100%</button>
+      <button class="btn" onclick="setZoom(1.6)">160%</button>
+      <button class="btn" onclick="setZoom(2.4)">240%</button>
+      <button class="btn" onclick="setZoom(3.2)">320%</button>
+      <button class="btn" onclick="resetZoom()">重置</button>
+      <button class="btn btn-primary" onclick="closeLightbox()">关闭 (Esc)</button>
+    </div>
+  </div>
+  <div class="lb-stage" id="lbStage">
+    <div class="lb-canvas" id="lbCanvas"></div>
+  </div>
 </div>
 
-<div class="modal" id="submitModal">
+<!-- Submit Modal -->
+<div class="modal" id="submitModal" onclick="if(event.target===this) this.classList.remove('open')">
   <div class="modal-box">
-    <h3 style="margin:0 0 10px;">提交双盲评审结果 / Submit Evaluation</h3>
-    <p id="submitStatus" style="font-size:14px;color:#334155;margin:0 0 16px;"></p>
-    <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;">
-      <button class="btn btn-blue" id="cloudSubmitBtn" onclick="submitToCloud()">一键云端提交 / Submit Online</button>
-      <button class="btn btn-green" onclick="exportJSON()">下载备份 (.json)</button>
-      <button class="btn btn-outline" onclick="copyJSON()">复制文本</button>
-      <button class="btn btn-outline" onclick="document.getElementById('submitModal').classList.remove('open')">关闭</button>
+    <h3 style="margin:0 0 10px;font-family:var(--serif);">提交双盲评审结果 / Submit Evaluation</h3>
+    <p id="submitStatus" style="font-size:13.5px;color:var(--ink-2);margin:0 0 18px;"></p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;">
+      <button class="btn btn-submit" id="cloudSubmitBtn" onclick="submitToCloud()">一键云端提交 / Submit Online</button>
+      <button class="btn" onclick="exportJSON()">下载备份 (.json)</button>
+      <button class="btn" onclick="copyJSON()">复制文本</button>
+      <button class="btn" onclick="document.getElementById('submitModal').classList.remove('open')">关闭</button>
     </div>
   </div>
 </div>
 
 <script>
 const CLOUD_ENDPOINT = "/api/submit";
-const STORAGE_KEY = "retrosynth_nmi_tier3_web_v2";
+const STORAGE_KEY = "retrosynth_nmi_tier3_web_v3";
+
 const FLAWS = [
-  {id:"none", label:"无明显缺陷 (None)"},
-  {id:"chemo", label:"化学选择性/官能团冲突 (Chemoselectivity)"},
-  {id:"regio", label:"区域选择性错误 (Regioselectivity)"},
-  {id:"stereo", label:"立体化学失控/消旋 (Stereochemistry)"},
-  {id:"mech", label:"电子流/机理不通 (Invalid Mechanism)"},
-  {id:"pg_redox", label:"保护基/氧化还原冗余 (PG/Redox)"}
+  {id:"none",     zh:"无明显致命缺陷",       en:"None"},
+  {id:"distal_fg",zh:"竞争或远端官能团冲突", en:"Competing/Distal FG Conflict"},
+  {id:"regio",    zh:"区域选择性错误",       en:"Regioselectivity Error"},
+  {id:"mass",     zh:"质量或原子守恒错误",   en:"Mass/Stoich. Imbalance"},
+  {id:"stereo",   zh:"立体化学失控或消旋",   en:"Stereo Loss/Inversion"},
+  {id:"mech",     zh:"机理不可行或能垒过高", en:"Invalid Mech./High Barrier"}
 ];
+
 const PREFS = [
-  {val:"strong_A", label:"强烈推荐 Route A (Strong A)"},
-  {val:"lean_A", label:"倾向 Route A (Lean A)"},
-  {val:"tie", label:"两者相当 (Tie)"},
-  {val:"lean_B", label:"倾向 Route B (Lean B)"},
-  {val:"strong_B", label:"强烈推荐 Route B (Strong B)"}
+  {val:"strong_A", side:"A", zh:"强烈选 Route A", en:"Strong A"},
+  {val:"lean_A",   side:"A", zh:"倾向 Route A",   en:"Lean A"},
+  {val:"tie",      side:"T", zh:"两者相当",       en:"Tie"},
+  {val:"lean_B",   side:"B", zh:"倾向 Route B",   en:"Lean B"},
+  {val:"strong_B", side:"B", zh:"强烈选 Route B", en:"Strong B"}
 ];
 
 let INDEX = [];
@@ -212,9 +453,16 @@ const CASE_CACHE = {};
 let curIdx = 0;
 let layoutMode = "stack";
 let state = loadState();
+let targetObserver = null;
+
+// Zoom/pan state
+let lbScale = 1, lbTx = 0, lbTy = 0, lbDrag = false, lbSx = 0, lbSy = 0;
 
 function loadState() {
-  try { const r = localStorage.getItem(STORAGE_KEY); if (r) return JSON.parse(r); } catch(e) {}
+  try {
+    const r = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("retrosynth_nmi_tier3_web_v2");
+    if (r) return JSON.parse(r);
+  } catch(e) {}
   return { meta:{}, answers:{} };
 }
 function persist() {
@@ -231,32 +479,73 @@ function saveMeta() {
   persist();
 }
 function getAns(qid) {
-  if (!state.answers[qid]) state.answers[qid] = {exec_A:null, exec_B:null, flaws_A:[], flaws_B:[], pref:null, note:""};
+  if (!state.answers[qid]) {
+    state.answers[qid] = {
+      exec_A:null, exec_B:null,
+      mech_A:null, mech_B:null,
+      chemo_A:null, chemo_B:null,
+      econ:null,
+      flaws_A:[], flaws_B:[],
+      pref:null, conf:"med", note:""
+    };
+  }
   return state.answers[qid];
 }
-function isDone(qid) {
-  const a = state.answers[qid];
-  return a && a.exec_A !== null && a.exec_B !== null && a.pref !== null;
+function countReady(qid) {
+  const a = getAns(qid);
+  let k = 0;
+  if (a.exec_A !== null && a.exec_B !== null) k++;
+  if (a.mech_A !== null && a.mech_B !== null) k++;
+  if (a.chemo_A !== null && a.chemo_B !== null) k++;
+  if (a.econ !== null) k++;
+  if (a.pref !== null) k++;
+  return k;
 }
+function isDone(qid) { return countReady(qid) === 5; }
+
 function updateProgress() {
   const done = INDEX.filter(c => isDone(c.qid)).length;
-  document.getElementById("progText").textContent = `已完成 ${done} / ${INDEX.length}`;
+  document.getElementById("progText").textContent = `${done}/${INDEX.length}`;
   document.getElementById("progFill").style.width = INDEX.length ? `${(done/INDEX.length)*100}%` : "0%";
   document.getElementById("navPills").innerHTML = INDEX.map((c,i) => {
     const cls = ["pill", i===curIdx?"active":"", isDone(c.qid)?"done":""].join(" ");
     return `<button class="${cls}" onclick="goTo(${i})">${c.case_num}</button>`;
   }).join("");
 }
+
+function setLang(mode) {
+  document.body.setAttribute("data-lang", mode);
+  ["both","zh","en"].forEach(m => document.getElementById("lang-"+m).classList.toggle("active", m===mode));
+}
 function toggleLayout() {
   layoutMode = (layoutMode === "stack") ? "side" : "stack";
-  document.getElementById("layoutBtn").textContent = (layoutMode === "stack") ? "切换：左右并排对照" : "切换：上下满宽大图";
+  document.getElementById("layoutBtn").textContent = (layoutMode === "stack") ? "左右对照 (S)" : "上下满宽 (S)";
   renderCurrent();
 }
-function zoomSvg(el) {
-  document.getElementById("lightboxInner").innerHTML = el.innerHTML;
+function toggleStickyCollapse() {
+  const el = document.getElementById("stickyTarget");
+  el.classList.toggle("collapsed");
+  document.getElementById("stToggleBtn").textContent = el.classList.contains("collapsed") ? "展开目标" : "收起";
+}
+
+function openLightbox(svgHtml, title) {
+  document.getElementById("lbTitle").textContent = title || "Vector Structure Preview";
+  document.getElementById("lbCanvas").innerHTML = svgHtml;
+  resetZoom();
   document.getElementById("lightbox").classList.add("open");
 }
-function setExec(qid, side, v) { getAns(qid)["exec_"+side] = v; persist(); renderCurrent(); }
+function closeLightbox() { document.getElementById("lightbox").classList.remove("open"); }
+function applyLbTransform() {
+  document.getElementById("lbCanvas").style.transform = `translate(${lbTx}px, ${lbTy}px) scale(${lbScale})`;
+}
+function setZoom(s) { lbScale = Math.max(0.8, Math.min(4.5, s)); applyLbTransform(); }
+function resetZoom() { lbScale = 1; lbTx = 0; lbTy = 0; applyLbTransform(); }
+function zoomTarget() {
+  const c = CASE_CACHE[INDEX[curIdx]?.qid];
+  if (c) openLightbox(c.target_svg, `Case ${c.case_num} (${c.qid}) — Target Molecule (${c.formula}, MW ${c.mw})`);
+}
+
+function setScore(qid, key, val) { getAns(qid)[key] = val; persist(); renderCurrent(); }
 function toggleFlaw(qid, side, fid) {
   const k = "flaws_"+side, arr = getAns(qid)[k];
   if (fid === "none") getAns(qid)[k] = arr.includes("none") ? [] : ["none"];
@@ -266,15 +555,13 @@ function toggleFlaw(qid, side, fid) {
   }
   persist(); renderCurrent();
 }
-function setPref(qid, v) { getAns(qid).pref = v; persist(); renderCurrent(); }
 function setNote(qid, v) { getAns(qid).note = v; persist(); }
 
 async function goTo(i) {
   curIdx = Math.max(0, Math.min(INDEX.length - 1, i));
   await renderCurrent();
-  window.scrollTo({top:150, behavior:"smooth"});
+  window.scrollTo({top: 0, behavior: "smooth"});
 }
-
 async function fetchCase(qid) {
   if (!CASE_CACHE[qid]) {
     const r = await fetch(`data/${qid}.json`);
@@ -283,33 +570,34 @@ async function fetchCase(qid) {
   return CASE_CACHE[qid];
 }
 
-function renderRouteHTML(side, routeObj) {
-  const arrowSvg = `<svg width="42" height="20" viewBox="0 0 42 20"><line x1="2" y1="10" x2="32" y2="10" stroke="#0F172A" stroke-width="2.6"/><polygon points="40,10 29,4 29,16" fill="#0F172A"/></svg>`;
+function renderRouteHTML(side, routeObj, caseNum) {
+  const arrowSvg = `<svg width="34" height="18" viewBox="0 0 34 18"><line x1="2" y1="9" x2="25" y2="9" stroke="#141413" stroke-width="2.2"/><polygon points="32,9 23,4 23,14" fill="#141413"/></svg>`;
   const stepsHtml = routeObj.steps.map((st, idx) => {
     const reactsHtml = st.reactant_svgs.map((svg, j) => {
       const smallCls = (st.reactant_svgs.length >= 2 && j > 0) ? "small" : "";
       const plus = (j < st.reactant_svgs.length - 1) ? `<span class="rxn-plus">+</span>` : "";
-      return `<div class="mol-box ${smallCls}" onclick="zoomSvg(this)" title="点击全屏高清放大 / Click to zoom">${svg}</div>${plus}`;
+      const lbl = `Case ${caseNum} · Route ${side} · Step ${idx+1} Reactant ${j+1}`;
+      return `<div class="mol-box ${smallCls}" data-lb-title="${lbl}" onclick="openLightbox(this.innerHTML, this.dataset.lbTitle)">${svg}</div>${plus}`;
     }).join("");
-    const tgtTag = st.is_target ? `<span class="tgt-badge">TARGET 目标产物</span>` : "";
+    const prodLbl = `Case ${caseNum} · Route ${side} · Step ${idx+1} ${st.is_target ? 'TARGET' : 'Product'}`;
+    const dotCls = st.is_target ? "step-dot tgt" : `step-dot ${side}`;
+    const dotTxt = st.is_target ? "T" : (idx + 1);
     return `
-      <div class="step-card">
-        <div class="step-top">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span class="step-badge ${side}">Step ${idx+1}</span>
-            <span class="step-title">${st.info.title_zh}<span class="en">${st.info.title_en}</span></span>
-            ${tgtTag}
+      <div class="step-node">
+        <div class="${dotCls}">${dotTxt}</div>
+        <div class="step-head">
+          <div>
+            <span class="step-title-zh zh-only">${st.info.title_zh}</span>
+            <span class="step-title-en en-only">${st.info.title_en}</span>
           </div>
           <span class="step-stoich">${st.info.stoich}</span>
         </div>
-        <div class="step-desc">
-          ${st.info.desc_zh}
-          <span class="en">${st.info.desc_en}</span>
-        </div>
+        <div class="step-desc-zh zh-only">${st.info.desc_zh}</div>
+        <div class="step-desc-en en-only">${st.info.desc_en}</div>
         <div class="rxn-row">
           <div class="rxn-reacts">${reactsHtml}</div>
           <div class="rxn-arrow">${arrowSvg}</div>
-          <div class="rxn-prod"><div class="mol-box" onclick="zoomSvg(this)" title="点击全屏高清放大 / Click to zoom">${st.product_svg}</div></div>
+          <div class="rxn-prod"><div class="mol-box" data-lb-title="${prodLbl}" onclick="openLightbox(this.innerHTML, this.dataset.lbTitle)">${st.product_svg}</div></div>
         </div>
       </div>`;
   }).join("");
@@ -317,89 +605,168 @@ function renderRouteHTML(side, routeObj) {
   return `
     <div class="route-panel">
       <div class="route-hdr ${side}">
-        <span>Route ${side}（共 ${routeObj.summary.n_steps} 步，正向合成顺序 / ${routeObj.summary.n_steps} steps, forward order）</span>
-        <span style="font-size:12.5px;opacity:0.92;">${routeObj.summary.convergent ? "汇聚式 Convergent" : "线性 Linear"} · ${routeObj.summary.n_leaves} 起始原料</span>
+        <span class="route-name">Route ${side}</span>
+        <span class="route-meta">${routeObj.summary.n_steps} steps · ${routeObj.summary.convergent ? "Convergent 汇聚式" : "Linear 线性"} · ${routeObj.summary.n_leaves} leaves</span>
       </div>
       <div class="strategy-box">
-        <div class="strategy-zh">整体合成思路：${routeObj.summary.zh}</div>
-        <div class="strategy-en">Route Strategy: ${routeObj.summary.en}</div>
+        <div class="strategy-zh zh-only">整体思路：${routeObj.summary.zh}</div>
+        <div class="strategy-en en-only">Strategy: ${routeObj.summary.en}</div>
       </div>
-      ${stepsHtml}
+      <div class="timeline">${stepsHtml}</div>
     </div>`;
+}
+
+function setupStickyObserver(c) {
+  if (targetObserver) targetObserver.disconnect();
+  const tgtEl = document.getElementById("mainTargetCard");
+  const stEl = document.getElementById("stickyTarget");
+  document.getElementById("stSvg").innerHTML = c.target_svg;
+  document.getElementById("stMeta").innerHTML =
+    `<strong>Case ${c.case_num} (${c.qid})</strong> ${c.formula} · MW ${c.mw} · ${c.chiral} chiral · ${c.rings} rings · BertzCT ${c.bertz}`;
+  if (!tgtEl) return;
+  targetObserver = new IntersectionObserver((entries) => {
+    stEl.classList.toggle("visible", !entries[0].isIntersecting);
+  }, { threshold: 0.05 });
+  targetObserver.observe(tgtEl);
 }
 
 async function renderCurrent() {
   if (!INDEX.length) return;
   const meta = INDEX[curIdx];
   const card = document.getElementById("caseCard");
-  if (!CASE_CACHE[meta.qid]) card.innerHTML = `<div style="padding:30px;text-align:center;color:#475569;">正在加载 Case ${meta.case_num} 无损矢量分子...</div>`;
+  if (!CASE_CACHE[meta.qid]) card.innerHTML = `<div style="padding:32px;text-align:center;color:var(--ink-3);">Loading Case ${meta.case_num}...</div>`;
   const c = await fetchCase(meta.qid);
   const ans = getAns(c.qid);
+  const ready = countReady(c.qid);
   const fgHtml = (c.fgs||[]).map(x => `<span class="fg-tag">${x}</span>`).join("");
 
-  const likertRow = (side) => [1,2,3,4,5].map(v => {
-    const t = {1:"1 不可行",2:"2 风险高",3:"3 一般",4:"4 较可行",5:"5 可直接做"}[v];
-    return `<label class="${ans['exec_'+side]===v?'sel':''}" onclick="setExec('${c.qid}','${side}',${v})"><input type="radio" />${t}</label>`;
+  const likertTrack = (keyBase, labelsZh, labelsEn) => ["A","B"].map(side => {
+    const cur = ans[`${keyBase}_${side}`];
+    const btns = [1,2,3,4,5].map(v => `
+      <label class="${cur===v ? 'sel-'+side : ''}" onclick="setScore('${c.qid}','${keyBase}_${side}',${v})">
+        <input type="radio" /><b>${v}</b> <span class="zh-only">${labelsZh[v]}</span><span class="en-only">${labelsEn[v]}</span>
+      </label>`).join("");
+    return `<div class="track-line"><span class="rlbl ${side}">Route ${side}</span><div class="likert">${btns}</div></div>`;
   }).join("");
-  const flawRow = (side) => FLAWS.map(f => {
-    const chk = (ans['flaws_'+side]||[]).includes(f.id);
-    return `<label class="${chk?'chk':''} ${f.id==='none'?'nonef':''}"><input type="checkbox" ${chk?'checked':''} onchange="toggleFlaw('${c.qid}','${side}','${f.id}')" />${f.label}</label>`;
+
+  const flawTracks = ["A","B"].map(side => {
+    const arr = ans[`flaws_${side}`] || [];
+    const pills = FLAWS.map(f => {
+      const chk = arr.includes(f.id);
+      return `<label class="${chk?'chk':''} ${f.id==='none'?'nonef':''}">
+        <input type="checkbox" ${chk?'checked':''} onchange="toggleFlaw('${c.qid}','${side}','${f.id}')" />
+        <span class="zh-only">${f.zh}</span><span class="en-only">${f.en}</span>
+      </label>`;
+    }).join("");
+    return `<div class="track-line"><span class="rlbl ${side}">Route ${side}</span><div class="flaws">${pills}</div></div>`;
   }).join("");
-  const prefHtml = PREFS.map(p => `<label class="${ans.pref===p.val?'sel':''}" onclick="setPref('${c.qid}','${p.val}')"><input type="radio" />${p.label}</label>`).join("");
+
+  const econHtml = [
+    {v:"A", cls:"sel-A", zh:"Route A 更优", en:"Route A Better"},
+    {v:"tie", cls:"sel-T", zh:"两者相当", en:"Comparable"},
+    {v:"B", cls:"sel-B", zh:"Route B 更优", en:"Route B Better"}
+  ].map(o => `<label class="${ans.econ===o.v?o.cls:''}" onclick="setScore('${c.qid}','econ','${o.v}')">
+    <input type="radio" /><span class="zh-only">${o.zh}</span> <span class="en-only" style="font-weight:400;opacity:0.85;">${o.en}</span>
+  </label>`).join("");
+
+  const prefHtml = PREFS.map(p => `<label class="${ans.pref===p.val ? 'sel-'+p.side : ''}" onclick="setScore('${c.qid}','pref','${p.val}')">
+    <input type="radio" /><span class="zh-only">${p.zh}</span><div class="en-only" style="font-size:11px;font-weight:400;opacity:0.85;">${p.en}</div>
+  </label>`).join("");
+
+  const confHtml = [{v:"low",t:"低 Low"},{v:"med",t:"中 Med"},{v:"high",t:"高 High"}].map(o =>
+    `<button class="btn" style="padding:3px 8px;font-size:11.5px;${ans.conf===o.v?'background:var(--ink-1);color:#FFF;border-color:var(--ink-1);':''}" onclick="setScore('${c.qid}','conf','${o.v}')">${o.t}</button>`
+  ).join("");
 
   card.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
-      <h2 style="margin:0;font-size:19px;">Case ${c.case_num} / ${INDEX.length} &nbsp;<span class="badge">${c.qid}</span></h2>
-      <span style="font-size:13px;color:#475569;">Route A: <b>${c.routeA.summary.n_steps} 步</b> &nbsp;|&nbsp; Route B: <b>${c.routeB.summary.n_steps} 步</b> &nbsp;|&nbsp; 点击任意分子矢量放大</span>
+    <div class="case-head">
+      <h2>Case ${c.case_num} <span style="color:var(--ink-3);font-weight:400;">/ ${INDEX.length}</span> <span style="font-family:var(--mono);font-size:13px;color:var(--ink-3);margin-left:6px;">${c.qid}</span></h2>
+      <span class="case-kbd">Route A (${c.routeA.summary.n_steps} steps) vs Route B (${c.routeB.summary.n_steps} steps)</span>
     </div>
-    <div class="tgt-row">
-      <div class="svg-target" onclick="zoomSvg(this)" title="点击全屏高清放大 / Click to zoom">${c.target_svg}</div>
+
+    <div class="tgt-grid" id="mainTargetCard">
+      <div class="svg-target" onclick="zoomTarget()" title="Click to zoom (T)">${c.target_svg}</div>
       <div>
-        <div style="font-size:15.5px;font-weight:700;margin-bottom:6px;">目标分子特征 / Target Molecular Profile</div>
-        <div style="font-size:13.5px;color:#334155;">
-          • 分子式 Formula：<b>${c.formula}</b> &nbsp;|&nbsp; 分子量 MW：<b>${c.mw} Da</b><br/>
-          • 复杂度 BertzCT：<b>${c.bertz}</b> &nbsp;|&nbsp; 手性中心 Stereocenters：<b>${c.chiral}</b> &nbsp;|&nbsp; 环数 Rings：<b>${c.rings}</b>
+        <div style="font-family:var(--serif);font-size:16px;font-weight:700;color:var(--ink-1);">
+          <span class="zh-only">目标分子结构与特征</span> <span class="en-only" style="font-size:13.5px;color:var(--ink-3);font-weight:400;">Target Molecular Profile</span>
         </div>
-        <div style="font-size:12.5px;color:#475569;margin-top:8px;">关键官能团 / Key Functional Groups：</div>
+        <div class="spec-table">
+          <div class="spec-item"><span class="spec-k">Formula</span><span class="spec-v">${c.formula}</span></div>
+          <div class="spec-item"><span class="spec-k">Molecular Weight</span><span class="spec-v">${c.mw} Da</span></div>
+          <div class="spec-item"><span class="spec-k">Stereocenters / Rings</span><span class="spec-v">${c.chiral} chiral · ${c.rings} rings</span></div>
+          <div class="spec-item"><span class="spec-k">Complexity (BertzCT)</span><span class="spec-v">${c.bertz}</span></div>
+        </div>
+        <div class="spec-k">Key Functional Groups / 关键官能团</div>
         <div class="fg-tags">${fgHtml}</div>
       </div>
     </div>
 
     <div class="routes-wrap ${layoutMode}">
-      ${renderRouteHTML("A", c.routeA)}
-      ${renderRouteHTML("B", c.routeB)}
+      ${renderRouteHTML("A", c.routeA, c.case_num)}
+      ${renderRouteHTML("B", c.routeB, c.case_num)}
     </div>
 
-    <div class="qsec">
-      <div class="qtitle">1. 实验可执行性评分 * <small>Lab Executability (1 = Fatal flaw / unfeasible, 5 = Bench-ready)</small></div>
-      <div class="matrix-row"><span class="rlabel" style="color:#1D4ED8;">Route A</span><div class="likert">${likertRow('A')}</div></div>
-      <div class="matrix-row"><span class="rlabel" style="color:#334155;">Route B</span><div class="likert">${likertRow('B')}</div></div>
+    <div class="eval-card">
+      <div class="eval-hdr">
+        <h3><span class="zh-only">专家盲评打分卡</span> <span class="en-only" style="color:var(--ink-3);font-weight:400;font-size:14px;">Blinded Evaluation Rubric</span></h3>
+        <span class="ready-pill ${ready===5?'ok':''}">${ready}/5 ${ready===5?'Ready ✓':'Required'}</span>
+      </div>
 
-      <div class="qtitle" style="margin-top:14px;">2. 主要机理或选择性缺陷标注（可多选）<small>Fatal Mechanistic / Selectivity Flaws</small></div>
-      <div class="matrix-row"><span class="rlabel" style="color:#1D4ED8;">Route A</span><div class="flaws">${flawRow('A')}</div></div>
-      <div class="matrix-row"><span class="rlabel" style="color:#334155;">Route B</span><div class="flaws">${flawRow('B')}</div></div>
+      <div class="eval-row">
+        <div class="eval-q"><span class="zh-only">D1. 实验可执行性 *</span> <span class="en-only">Lab Executability (1–5)</span></div>
+        <div class="eval-sub"><span class="zh-only">1=不可行 · 2=明显缺陷 · 3=需大改 · 4=微调可用 · 5=可直接投料</span> <span class="en-only">1=Unworkable · 3=Needs rework · 5=Bench-ready</span></div>
+        ${likertTrack("exec", {1:"不可行",2:"缺陷大",3:"需大改",4:"微调可用",5:"可投料"}, {1:"Fail",2:"Poor",3:"Fair",4:"Good",5:"Ready"})}
+      </div>
 
-      <div class="qtitle" style="margin-top:14px;">3. 综合优先推荐 * <small>Overall Synthetic Preference (Which route would you execute at the bench?)</small></div>
-      <div class="pref">${prefHtml}</div>
-      <input class="note" placeholder="可选简评 / Optional chemist note（例如：Route A 第2步化学选择性更优 / Route B 存在多余保护基或副反应）" value="${(ans.note||'').replace(/"/g,'&quot;')}" oninput="setNote('${c.qid}',this.value)" />
+      <div class="eval-row">
+        <div class="eval-q"><span class="zh-only">D2. 机理与立体化学合理性 *</span> <span class="en-only">Mechanistic &amp; Stereochemical Soundness (1–5)</span></div>
+        <div class="eval-sub"><span class="zh-only">评估电子流机理是否严谨、能垒是否合理、手性中心是否可控</span> <span class="en-only">Electron-flow rigor, kinetic plausibility &amp; stereocontrol</span></div>
+        ${likertTrack("mech", {1:"机理错误",2:"隐患多",3:"一般",4:"较严谨",5:"严谨可控"}, {1:"Invalid",2:"Weak",3:"Fair",4:"Solid",5:"Rigorous"})}
+      </div>
+
+      <div class="eval-row">
+        <div class="eval-q"><span class="zh-only">D3. 化学选择性与远端官能团兼容性 *</span> <span class="en-only">Chemoselectivity &amp; Distal FG Compatibility (1–5)</span></div>
+        <div class="eval-sub"><span class="zh-only">评估是否存在竞争官能团副反应或远端位点干扰</span> <span class="en-only">Freedom from competing or distal functional-group clashes</span></div>
+        ${likertTrack("chemo", {1:"严重冲突",2:"风险高",3:"一般",4:"较兼容",5:"洁净兼容"}, {1:"Clashes",2:"Risky",3:"Fair",4:"Good",5:"Clean"})}
+      </div>
+
+      <div class="eval-row">
+        <div class="eval-q"><span class="zh-only">D4. 步骤、保护基与绿色经济性 *</span> <span class="en-only">Step, Protecting-Group &amp; Green Economy</span></div>
+        <div class="eval-sub"><span class="zh-only">综合比较汇聚度、保护基冗余、氧化还原经济性与原子经济性</span> <span class="en-only">Convergence, PG-free ideality, redox &amp; atom economy</span></div>
+        <div class="comp3">${econHtml}</div>
+      </div>
+
+      <div class="eval-row">
+        <div class="eval-q"><span class="zh-only">致命缺陷归因（可多选）</span> <span class="en-only">Fatal Flaw Taxonomy (Multi-select)</span></div>
+        <div class="eval-sub"><span class="zh-only">勾选会导致实验失败的关键缺陷；若无则选“无明显致命缺陷”</span> <span class="en-only">Flag strictly fatal failures; select None if clean</span></div>
+        ${flawTracks}
+      </div>
+
+      <div class="eval-row" style="background:var(--surface-sub);">
+        <div class="eval-q"><span class="zh-only">综合首选：若明天安排博士生投料，您首选哪条路线？ *</span> <span class="en-only">Overall Bench Preference: Which route would you assign a PhD student tomorrow?</span></div>
+        <div class="pref5" style="margin-top:8px;">${prefHtml}</div>
+        <div class="extra-row">
+          <div class="conf-wrap"><span>把握度 / Confidence:</span>${confHtml}</div>
+          <input class="note-in" placeholder="可选简评 / Optional note（如：Route A 第2步避免了对游离羟基的副反应）" value="${(ans.note||'').replace(/"/g,'&quot;')}" oninput="setNote('${c.qid}',this.value)" />
+        </div>
+      </div>
     </div>
 
     <div class="pager">
-      <button class="btn btn-outline" onclick="goTo(curIdx-1)" ${curIdx===0?'disabled':''}>← 上一题 / Prev</button>
-      <span style="font-size:13px;color:#64748B;">第 ${curIdx+1} / ${INDEX.length} 题</span>
+      <button class="btn" onclick="goTo(curIdx-1)" ${curIdx===0?'disabled':''}>← 上一题 / Prev</button>
+      <span style="font-family:var(--mono);font-size:12.5px;color:var(--ink-3);">Case ${curIdx+1} / ${INDEX.length}</span>
       ${curIdx < INDEX.length - 1
-        ? `<button class="btn btn-blue" onclick="goTo(curIdx+1)">下一题 (Case ${curIdx+2}) →</button>`
-        : `<button class="btn btn-green" onclick="openSubmitModal()">全部完成 · 提交答卷 / Submit</button>`}
+        ? `<button class="btn ${ready===5?'btn-submit':'btn-primary'}" onclick="goTo(curIdx+1)">下一题 Case ${curIdx+2} →</button>`
+        : `<button class="btn btn-submit" onclick="openSubmitModal()">全部完成 · 提交答卷 / Submit</button>`}
     </div>
   `;
   updateProgress();
-  // Prefetch next case silently
+  setupStickyObserver(c);
   if (curIdx + 1 < INDEX.length) fetchCase(INDEX[curIdx + 1].qid);
 }
 
 function buildPayload() {
   return {
-    survey_version: "tier3_fda_ultrahard_30_svg_bilingual_v3",
+    survey_version: "tier3_fda_ultrahard_30_nmi_rubric_v4",
     exported_at: new Date().toISOString(),
     rater: state.meta,
     n_completed: INDEX.filter(c => isDone(c.qid)).length,
@@ -410,12 +777,12 @@ function buildPayload() {
 function openSubmitModal() {
   const done = INDEX.filter(c => isDone(c.qid)).length;
   document.getElementById("submitStatus").innerHTML =
-    `您已完成 <b>${done} / ${INDEX.length}</b> 道双盲评审题（Completed ${done}/${INDEX.length}）。点击“一键云端提交”即可直接保存至云端，无需发回任何文件！`;
+    `您已完成 <b>${done} / ${INDEX.length}</b> 题（Completed ${done}/${INDEX.length}）。点击下方“一键云端提交”即可直接保存至云端数据库，无需发回任何文件。`;
   document.getElementById("submitModal").classList.add("open");
 }
 async function submitToCloud() {
   const btn = document.getElementById("cloudSubmitBtn");
-  btn.disabled = true; btn.textContent = "提交中 / Submitting...";
+  btn.disabled = true; btn.textContent = "提交中...";
   try {
     const res = await fetch(CLOUD_ENDPOINT, {
       method: "POST",
@@ -423,11 +790,11 @@ async function submitToCloud() {
       body: JSON.stringify(buildPayload())
     });
     if (res.ok) {
-      document.getElementById("submitStatus").innerHTML = "<b style='color:#15803D;'>✅ 提交成功！非常感谢您的专业评审！(Submitted successfully!)</b>";
+      document.getElementById("submitStatus").innerHTML = "<b style='color:var(--done);'>✅ 提交成功！衷心感谢您的专业评审！(Submitted successfully!)</b>";
       btn.textContent = "已提交 ✓";
     } else { throw new Error("HTTP " + res.status); }
   } catch(e) {
-    document.getElementById("submitStatus").innerHTML = "<b style='color:#B91C1C;'>云端提交遇到网络波动</b>，请点“下载备份 (.json)”发回即可，进度已完整保留！";
+    document.getElementById("submitStatus").innerHTML = "<b style='color:var(--flaw);'>云端提交遇到网络波动</b>，请点击“下载备份 (.json)”发回即可，进度已完整保留。";
     btn.disabled = false; btn.textContent = "重试提交";
   }
 }
@@ -440,15 +807,35 @@ function exportJSON() {
   a.click();
 }
 function copyJSON() {
-  navigator.clipboard.writeText(JSON.stringify(buildPayload())).then(() => {
-    alert("已复制评审结果文本！(Copied to clipboard!)");
-  });
+  navigator.clipboard.writeText(JSON.stringify(buildPayload())).then(() => alert("已复制评审结果文本！"));
 }
 
+// Wheel zoom + drag pan on lightbox
+const lbStage = document.getElementById("lbStage");
+lbStage.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  setZoom(lbScale * (e.deltaY < 0 ? 1.15 : 0.87));
+}, { passive: false });
+lbStage.addEventListener("mousedown", (e) => { lbDrag = true; lbSx = e.clientX - lbTx; lbSy = e.clientY - lbTy; });
+window.addEventListener("mousemove", (e) => { if (!lbDrag) return; lbTx = e.clientX - lbSx; lbTy = e.clientY - lbSy; applyLbTransform(); });
+window.addEventListener("mouseup", () => { lbDrag = false; });
+
+// Keyboard shortcuts (inactive inside text inputs)
+window.addEventListener("keydown", (e) => {
+  if (["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)) return;
+  if (e.key === "Escape") { closeLightbox(); document.getElementById("submitModal").classList.remove("open"); }
+  else if (e.key === "ArrowLeft") goTo(curIdx - 1);
+  else if (e.key === "ArrowRight") goTo(curIdx + 1);
+  else if (e.key.toLowerCase() === "s") toggleLayout();
+  else if (e.key.toLowerCase() === "t") zoomTarget();
+});
+
+// Init
 document.getElementById("m_name").value = state.meta.name || "";
 document.getElementById("m_affil").value = state.meta.affiliation || "";
 document.getElementById("m_years").value = state.meta.years || "";
 document.getElementById("m_area").value = state.meta.area || "";
+if (state.meta.name) document.getElementById("guideDrawer").removeAttribute("open");
 
 fetch("cases_public.json").then(r => r.json()).then(data => {
   INDEX = data;
