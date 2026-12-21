@@ -1,32 +1,49 @@
-\documentclass[11pt,a4paper]{article}
+\documentclass[10.5pt,a4paper]{article}
 
-\usepackage[margin=2.2cm]{geometry}
+\usepackage[margin=2.0cm]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern}
 \usepackage{microtype}
 \usepackage{amsmath,amssymb,amsfonts}
 \usepackage{booktabs}
+\usepackage{longtable}
 \usepackage{multirow}
 \usepackage{array}
+\usepackage{tabularx}
 \usepackage{xcolor}
 \usepackage{caption}
 \usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{fancyvrb}
 \usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
 
 \captionsetup{font=small,labelfont=bf,labelsep=period}
 \renewcommand{\tablename}{Supplementary Table}
 \titleformat{\section}{\large\bfseries\sffamily}{\thesection}{0.8em}{}
 \titleformat{\subsection}{\normalsize\bfseries\sffamily}{\thesubsection}{0.6em}{}
-\setlength{\parskip}{4pt}
+\setlength{\parskip}{3.5pt}
 \setlength{\parindent}{0pt}
+\setlist[itemize]{nosep,leftmargin=1.5em}
+\setlist[enumerate]{nosep,leftmargin=1.8em}
 
 \newcommand{\replan}{\textsc{Retro-E-Plan}}
+\newcommand{\refit}{\textsc{Retro-E-Fit}}
 \newcommand{\twoe}{\ensuremath{2\mathrm{e}^-}}
 \newcommand{\onee}{\ensuremath{1\mathrm{e}^-}}
 \newcommand{\onetwoe}{\ensuremath{1\mathrm{e}^-/2\mathrm{e}^-}}
 
-\title{\Large\bfseries\sffamily Supplementary Information\\[0.3em]
+\newcounter{suppalg}
+\newenvironment{suppalgorithm}[1]{%
+  \refstepcounter{suppalg}%
+  \par\medskip\noindent\rule{\textwidth}{0.9pt}\\[-0.35em]
+  {\small\bfseries\sffamily Supplementary Algorithm~\thesuppalg: #1}\\[-0.55em]
+  \noindent\rule{\textwidth}{0.4pt}\par\small
+}{%
+  \par\vspace{-0.3em}\noindent\rule{\textwidth}{0.9pt}\par\medskip
+}
+
+\title{\Large\bfseries\sffamily Supplementary Information\\[0.35em]
 \large Retrosynthetic planning through open-system electron-flow reasoning and co-evolving mechanistic critics}
 \author{\normalsize\sffamily Yu Wang, Shenyao Peng, Liuzhenghao Lv, Hao Li, Jingjie Zhang, Yuyang Liu, Yutian Liu, Li Yuan \& Yonghong Tian}
 \date{}
@@ -34,56 +51,279 @@
 \begin{document}
 \maketitle
 
-\section*{Contents}
+\tableofcontents
+\clearpage
+
+%==============================================================================
+\section*{Supplementary Notes}
+\addcontentsline{toc}{section}{Supplementary Notes}
+%==============================================================================
+
+\subsection*{Supplementary Note S1: Open-System \refit{} Mathematical Formulation and Conservation Kernel}
+\addcontentsline{toc}{subsection}{Supplementary Note S1: Open-System Mathematical Formulation and Conservation Kernel}
+
+Let a molecular ensemble state $S = (V, E, \mathbf{z}, \mathbf{q}, \mathbf{u})$ be represented as a finite multigraph with atom set $V$, bond-order matrix $B \in \mathbb{Z}_{\ge 0}^{|V|\times|V|}$ (with $B_{ij} \in \{0,1,2,3\}$ for covalent bond order), atomic numbers $z_i$, formal charges $q_i \in \mathbb{Z}$, and explicit unpaired electron counts $u_i \in \mathbb{Z}_{\ge 0}$. Following the Dugundji--Ugi bond-electron (BE) formalism extended to open-shell radical species, the non-bonding valence electron count on atom $i$ is $l_i = v_i^0(z_i) - q_i - u_i - \sum_{j\neq i} B_{ij}$, where $v_i^0(z_i)$ is the neutral valence-electron capacity (e.g., $4$ for C, $5$ for N, $6$ for O/S, $7$ for halogens, with hypervalent expansion allowed for third-row main-group elements P, S, Cl, Br, I and vacant-orbital coordination allowed for B and transition metals such as Pd).
+
+For a closed elementary transformation $S \to S'$ without reagent import, the kernel enforces exact conservation of the four-tuple physical invariant:
+\begin{equation}
+\mathcal{I}(S) = \bigl(\mathbf{n}(S),\; Q(S),\; V_{\mathrm{e}}(S),\; U(S)\bmod 2\bigr),
+\end{equation}
+where $\mathbf{n}(S)$ is the elemental atom-count vector, $Q(S) = \sum_{i\in V} q_i$ is total formal charge, $V_{\mathrm{e}}(S) = \sum_{i\in V} (v_i^0(z_i) - q_i)$ is total valence electrons, and $U(S)\bmod 2 = (\sum_{i\in V} u_i)\bmod 2$ enforces spin-parity conservation (prohibiting unphysical single-electron creation or annihilation without a balanced redox partner).
+
+Because practical organic synthesis is an \emph{open chemical system} exchanging small stoichiometric reagents, leaving-group precursors, gases, and redox mediators with the flask, \refit{} defines a typed \texttt{IMPORT}$(R)$ operator that augments the current state $S$ with a chemically valid reagent $R$ drawn from five bounded categories: (1) Br\o nsted acids/bases and proton shuttles ($\mathrm{H}^+$, $\mathrm{OH}^-$, $\mathrm{Et}_3\mathrm{N}$, $\mathrm{TFA}$); (2) small nucleophiles/electrophiles and leaving-group donors ($\mathrm{H}_2\mathrm{O}$, $\mathrm{MeOH}$, $\mathrm{MeNHOMe}$, $\mathrm{MsCl}$, $\mathrm{SOCl}_2$); (3) organometallic and hydride reagents ($\mathrm{MeMgBr}$, $n\text{-}\mathrm{BuLi}$, $\mathrm{NaBH}_4$, $\mathrm{H}_2$); (4) one-electron redox mediators and hydrogen-atom transfer (HAT) shuttles; and (5) catalytic cofactors and protecting-group donors/acceptors ($\mathrm{Boc}_2\mathrm{O}$, $\mathrm{PPh}_3$). Once $R$ is explicitly imported, the augmented transition $S \cup R \to S'$ must satisfy exact conservation $\mathcal{I}(S \cup R) = \mathcal{I}(S')$ at every elementary move.
+
+Each elementary move belongs to one of five physical electron-transfer primitives:
+\begin{enumerate}
+  \item \texttt{polar\_2e}$(d \to a)$: heterolytic two-electron flow from lone pair or $\pi$/$\sigma$-bond donor $d$ to electrophilic acceptor $a$ ($\Delta B_{da} = +1$, $\Delta l_d = -2$, optional leaving-group cleavage $\Delta B_{al} = -1$, $\Delta l_l = +2$; $\Delta u_i = 0$).
+  \item \texttt{homolysis\_1e}$(i,j)$: symmetric homolytic cleavage of a covalent bond ($\Delta B_{ij} = -1$, $\Delta u_i = +1$, $\Delta u_j = +1$, preserving $U\bmod 2$).
+  \item \texttt{radical\_add\_1e}$(r \to a\text{--}b)$: open-shell radical addition onto a $\pi$-bond ($\Delta B_{ra} = +1$, $\Delta B_{ab} = -1$, $\Delta u_r = -1$, $\Delta u_b = +1$).
+  \item \texttt{hat\_1e}$(r \leftarrow \mathrm{H}\text{--}c)$: hydrogen-atom transfer ($\Delta B_{r\mathrm{H}} = +1$, $\Delta B_{\mathrm{H}c} = -1$, $\Delta u_r = -1$, $\Delta u_c = +1$).
+  \item \texttt{set\_1e}$(d \xrightarrow{1\mathrm{e}^-} a)$: single-electron transfer between a substrate and an explicit redox mediator or counter-partner ($\Delta q_d = +1$, $\Delta q_a = -1$, $\Delta u_d \in \{\pm 1\}$, $\Delta u_a \in \{\pm 1\}$, maintaining $\Delta Q = 0$ and $\Delta U \equiv 0 \pmod 2$).
+\end{enumerate}
+
+\subsection*{Supplementary Note S2: Neuro-Symbolic Triple Gate, Electronic Forward CRN-JEPA, and AND--OR Search}
+\addcontentsline{toc}{subsection}{Supplementary Note S2: Neuro-Symbolic Triple Gate, CRN-JEPA, and AND--OR Search}
+
+During multi-step retrosynthesis (\replan{}), each candidate retrosynthetic step $r: m \to \{p_1, \dots, p_k\}$ is scored by a deterministic \emph{Triple Gate} coupling three orthogonal verifiers:
+\begin{enumerate}
+  \item \textbf{Electronic Forward CRN-JEPA ($g_{\text{JEPA}}$)}: A 12-layer, 12-head, 768-dimensional Graph Transformer Joint-Embedding Predictive Architecture pretrained via exponential moving average ($\tau_{\text{EMA}} = 0.996$, contrastive temperature $\tau = 0.1$) on 1,996,169 unique atom-mapped elementary transitions (1,902,454 FlowER + 83,291 PMech combinatorial + 10,424 PMech manual; 8$\times$NVIDIA A100, 133.07 GPU-hours; Supplementary Table~S1). Given the candidate precursors $\{p_j\}$ and proposed electron flow, CRN-JEPA predicts the forward product embedding and yields a calibrated feasibility score linearly mapped from $[0.35, 0.85] \to [0, 1]$ (default $0.55$ when unavailable).
+  \item \textbf{Macro-Plausibility Gate ($g_{\text{macro}}$)}: A calibrated forward template/neural plausibility score linearly mapped from $[0.30, 0.80] \to [0, 1]$ (default $0.50$).
+  \item \textbf{Executable Chemoselectivity Gate ($g_{\text{chemo}}$)}: Evaluates our zero-leakage 59-rule SMARTS chemoselectivity engine (Supplementary Note~S3) and pruned E-Critic theory graph, yielding penalty $c_{\text{pen}} \in [0, 0.65]$ and gate $g_{\text{chemo}} = \max(0,\, 1 - \min(0.65,\, c_{\text{pen}} + c_{\text{naked}}))$.
+\end{enumerate}
+
+For LLM mechanistic electron-flow candidates, the fused Triple-Gate score and step cost $c(r)$ are:
+\begin{equation}
+g_{\text{triple}}(r) = g_{\text{chemo}}(r)\,\bigl(0.45\,g_{\text{JEPA}}(r) + 0.55\,g_{\text{macro}}(r)\bigr),
+\end{equation}
+\begin{equation}
+c(r) = \max\Bigl(0.02,\; -\ln\max\bigl(0.015,\, g_{\text{triple}}(r)\bigr) + 3.5\,\mathbb{I}_{\text{clash}}(r) + 2.0\,p_{\text{nibble}}(r) - 1.5\,b_{\text{core}}(r)\Bigr),
+\end{equation}
+where $\mathbb{I}_{\text{clash}}(r) = \mathbb{I}[c_{\text{pen}} \ge 0.22 \lor g_{\text{macro}} < 0.15 \lor g_{\text{JEPA}} < 0.20]$ applies a hard selectivity clash penalty, $p_{\text{nibble}}$ penalizes unproductive one-atom trimming, and $b_{\text{core}}$ rewards convergent core disconnections. For template/neural macro proposals, the evolved cost policy (\texttt{configs/search\_cost\_policy\_v1.json}) computes $c_{\text{macro}}(r) = \max(0.02,\, -\ln p_{\text{prior}} + 0.153\,c_{\text{total}} + 0.30\,p_{\text{nibble}} - 0.15\,b_{\text{core}}\mathbb{I}[p_{\text{prior}}\ge 0.03] - 0.10\,b_{\text{ideal}})$, followed by post-extraction route reranking $J(\mathcal{T}) = \sum_{r\in\mathcal{T}} c(r) + 1.70\sum_{r\in\mathcal{T}} c_{\text{pen}}(r) + 1.691\,c_{\text{TG}}(\mathcal{T})$.
+
+The AND--OR tree maintains both exact solved cost $V^*(m)$ and optimistic Retro* value $V_{\text{opt}}(m)$ via bottom-up Bellman--Ford dynamic programming (up to 12 sweeps, convergence $\epsilon = 10^{-9}$) with admissible complexity heuristic $h(m) = \max(0.05,\, 0.035\cdot N_{\text{heavy}}(m))$ for unexpanded non-stock nodes. Crucially, any expanded molecule yielding zero valid children or whose children all reduce to expanded dead-ends receives $V_{\text{opt}}(m) = \infty$, propagating $c=\infty$ up the AND-sum and immediately backjumping search to the best surviving OR-branch (Supplementary Algorithm~1).
+
+\subsection*{Supplementary Note S3: External \texttt{ChemCensor} Oracle (\texttt{Solv-0/1/2}) and In-House Chemoselectivity Library}
+\addcontentsline{toc}{subsection}{Supplementary Note S3: ChemCensor Oracle and In-House Chemoselectivity Library}
+
+All multi-step benchmark evaluations use the external, untouched \texttt{URSA} (\texttt{v1.3.1}) / \texttt{ChemCensor} (\texttt{v1.4.0}, backed by \texttt{ChemCensor-DB-U3.sqlite}) oracle strictly as a held-out evaluation judge. \texttt{ChemCensor} runs four sequential preprocessing validators (\texttt{Validator} for SMILES syntax/sanitization/carbon presence; \texttt{SkeletonConservationValidator} flagging truncated carbon chains; \texttt{StaticStereoValidator} verifying preservation of all static $R/S$, $r/s$, and $E/Z$ stereocentres outside the reaction centre; and \texttt{SisAnnotator}/\texttt{Tautomerization}) before querying \texttt{ChemCensor-DB-U3.sqlite} on a discrete precedent scale: $-1.0$ (invalid), $0.0$ (no known reaction centre), $1.0$ (\texttt{RC1}/SIS/tautomerization), $2.0$ (\texttt{RC2}), $3.0$ (\texttt{RC3}), $4.0$ (\texttt{RC4}), and $5.0$ (\texttt{exact\_match}). Its functional-group library comprises \textbf{516 SMARTS definitions across 128 distinct functional-group families} (465 \texttt{GENERAL}, 36 \texttt{SEAR}, 15 \texttt{SKIP}), including heteroarenes (36), thio-compounds (24), CH-anions (23), arenes (22), amines (19), CH-acids (16), carboxylates (16), silyls (13), (het)aryl halides/triflates (47), alcohols (10), Michael acceptors (10), sulfonates (9), carbonyls (7), alkynes (6), amides (6), carbamates (5), organometallics (5), and boronic acids (4). The three cumulative solvability tiers are:
 \begin{itemize}
-  \item \textbf{Supplementary Table 1}: Complete 14-model external frontier benchmark breakdown ($n=1,228$) including fair untruncated 3-shot re-evaluations and zero-Murcko OOD ($n=147$).
-  \item \textbf{Supplementary Table 2}: 12-source unified \onetwoe{} curriculum cleaning and InChIKey-14 zero-leakage audit ledger.
-  \item \textbf{Supplementary Table 3}: Comprehensive statistical rigor, confounder controls, strict stock ablations, and mega-scale quantum audit summary.
-  \item \textbf{Supplementary Table 4}: Complete 12-step $(-)$-monomorine~I GFN2-xTB/ALPB solvated reaction-coordinate and barrier table (\texttt{S1}--\texttt{S12}).
-  \item \textbf{Supplementary Table 5}: Multi-step neuro-symbolic AND--OR (\texttt{Exp~4}) and closed-loop 8B planning summary on \texttt{RetroBench-150} and \texttt{FDA-99}.
-  \item \textbf{Supplementary Note 1}: Exact evaluation prompt templates (zero-shot and fair 3-shot) and verifiable endpoint reward formulation.
-  \item \textbf{Supplementary Note 2}: Executable Red-Queen AST critic grammar, anti-reward-hacking validation gate, and ChemCensor \texttt{Solv-0/1/2} tier definitions.
+  \item \texttt{Solv-0} (Stock closure): Structurally valid synthesis tree with every leaf present in the commercial building-block catalog (targets already in stock are excluded as no-synthesis).
+  \item \texttt{Solv-1} (Local reaction-centre validity): \texttt{Solv-0} plus every reaction step scoring $>0$ in \texttt{ChemCensor} under functional-group-agnostic matching.
+  \item \texttt{Solv-2} (Global nonlocal chemoselectivity): \texttt{Solv-0} plus every reaction step scoring $>0$ in \texttt{ChemCensor} under full functional-group sub-signature matching across all spectator groups.
 \end{itemize}
 
-\section*{Supplementary Tables}
+To guarantee zero leakage between search-time guidance and evaluation, \replan{} never queries \texttt{ChemCensor-DB-U3.sqlite} during training or planning. Instead, search-time gating uses an independent, declarative 59-rule first-principles SMARTS library (\texttt{configs/chemoselectivity\_rules\_v1.json}: 23 hand-curated rules \texttt{CS01}--\texttt{CS23} + 36 AutoMech-Reward self-evolved rules \texttt{CS24\_AUTO}--\texttt{CS59\_AUTO}, capped at $0.55$ per step; taxonomy in Supplementary Table~S15) spanning six orthogonal categories: electrophile--nucleophile clashes (\texttt{CS01}--\texttt{CS10}), orthogonal protecting-group/harsh-condition mismatches (\texttt{CS11}, \texttt{CS21}), reagent incompatibilities (\texttt{CS12}, \texttt{CS23}), competing halide/nucleophile regioselectivity (\texttt{CS13}--\texttt{CS15}, \texttt{CS22}), implausible naked ions or unstabilized radicals in \twoe{} mode (\texttt{CS16}--\texttt{CS19}), and unprotected polyfunctional crowding ($\ge 3$ surviving polar FGs; \texttt{CS20}).
 
+\subsection*{Supplementary Note S4: Red-Queen Co-Evolution, AST DSL, and Exact Composite Reward}
+\addcontentsline{toc}{subsection}{Supplementary Note S4: Red-Queen Co-Evolution, AST DSL, and Composite Reward}
+
+Autonomous symbolic critic evolution operates in a sandboxed, pure-Python Abstract Syntax Tree (AST) domain-specific language permitting only bounded arithmetic, comparisons, \texttt{abs}/\texttt{max}/\texttt{min}, and 16 deterministic RDKit molecular descriptors computed from reactants and product: \texttt{heavy\_conserved}, \texttt{spin\_parity\_ok}, \texttt{atom\_economy}, \texttt{mass\_ratio}, \texttt{delta\_mw}, \texttt{delta\_rings}, \texttt{delta\_chiral}, \texttt{delta\_tpsa}, \texttt{delta\_hetero}, \texttt{delta\_hbd}, \texttt{delta\_fsp3}, \texttt{n\_reactants}, \texttt{is\_1e}, \texttt{is\_chiral\_dom}, \texttt{is\_bio\_dom}, \texttt{has\_rad\_react/prod}, \texttt{stereo\_preserved}, and \texttt{stereo\_inverted}. No neural weights, external APIs, or arbitrary Python imports are allowed inside AST predicates.
+
+In the 50-generation zero-leakage Red-Queen verifier sprint (1,191 evolution-train, 644 evolution-validation, and 1,072 untouched heldout reactions; 1,274 forbidden InChIKey-14 blocks; zero InChIKey-14 overlap), a dual-model Proposer--Challenger pair (\texttt{DeepSeek-V4.1-Flash} proposing \texttt{RQ\_*} rules and \texttt{Qwen3.5-397B} proposing adversarial \texttt{ADV\_*} rules) generated 326 candidate AST mutations across four MAP-Elites islands (\texttt{radical\_1e}, \texttt{chiral\_stereo}, \texttt{biocatalysis}, \texttt{multistep\_selectivity}). An anti-reward-hacking validation gate required strict syntax validity plus a leave-one-out validation gain $\Delta\mathrm{ROC\text{-}AUC} \ge +0.0004$ ($+0.04$ pp) for promotion, vetoing 297 proposals and promoting 29 executable rules (7 later pruned by Darwinian simplification, leaving 2 Gen-0 seeds + 22 active rules; complete catalog in Supplementary Table~S8). Validation ROC-AUC rose from $0.6983 \to 0.9697$, and untouched heldout ROC-AUC rose from $0.6845 \to 0.9477$ ($+26.3$ pp; F1 $0.6667 \to 0.8677$).
+
+In the 100-round closed-shell \twoe{} co-evolution campaign (\texttt{Stage-2h v8}, 12,800 episodes, 47.41~h on 4$\times$H20 = 189.62 GPU-h, 24 synchronized control cycles; Supplementary Table~S9), automated safety rollbacks restored the last verified policy--critic checkpoint whenever closure collapsed or gradient norms spiked (7 rollbacks at rounds 5, 21, 25, 45, 69, 77, and 89), recovering from 0/128 closure at round~20 to 14.84\% at round~72 while pruning active step critics from $84 \to 55 \to 38$.
+
+For unified \onetwoe{} GRPO post-training (\texttt{stage2i\_v5}), the verifiable open-system endpoint reward (\texttt{EndpointOutcomeReward.score\_precursor\_set}) reconciles Main-Text Eq.~(4) with dense shaping as:
+\begin{equation}
+R_{\text{end}}(\hat{P}, P^*) = \begin{cases}
+-0.10, & \text{if } \hat{P} = \emptyset, \\
+-0.25, & \text{if atom/valence/spin conservation fails}, \\
+1.00, & \text{if exact canonical topology and } R/S, E/Z \text{ match}, \\
+\min\bigl(0.95,\; 0.05\,\mathbb{I}_{\text{RDKit}} + 0.05\,\mathbb{I}_{\text{spin}} + 0.15\,\bar{T}_{\text{Morgan}} + 0.45\,F_1^{\text{topo}} + 0.30\,s_{\text{stereo}}\bigr), & \text{otherwise},
+\end{cases}
+\end{equation}
+augmented during online waves by annealed anchor regularization ($\lambda: 0.15 \to 0$), on-policy self-distillation (\texttt{opsd\_alpha} $= 0.25$), diversity bonus ($0.08$), conciseness bonus ($0.03$), and KL anchor ($\beta_{\text{KL}} = 0.03 \to 0.02$). For multi-step route episodes, closed routes receive $\max(0.35,\, [1.00 + 0.25\,r_{\text{conv}} + 0.15\,e^{-0.12\max(0,\text{LLS}-3)} + 0.15\,\mathrm{AE} + 0.08\,\mathrm{Baran} + 0.04\,\mathbb{I}_{\text{PG-free}} - 0.50\,c_{\text{pen}}]\cdot f_{\text{stereo}}\cdot g_{\text{triple}})$ with $f_{\text{stereo}} \in \{1.0, 0.72\}$.
+
+\subsection*{Supplementary Note S5: Unified \onetwoe{} Curriculum Curation and Compute Accounting}
+\addcontentsline{toc}{subsection}{Supplementary Note S5: Unified Curriculum Curation and Compute Accounting}
+
+The 18,811-reaction unified \onetwoe{} training curriculum and 1,228-reaction external heldout benchmark were assembled from 12 audited public and benchmark sources across four domains (Supplementary Table~S2). Every record underwent automated provenance checking, RDKit sanitization, deterministic spectator/solvent stripping, heavy-atom and spin-parity conservation checking, and explicit $R/S$ + $E/Z$ stereocentre verification, purging 31,919 small-radical fragments, 2,397 unmapped/racemic asymmetric hydrogenations, 13,329 duplicates, and 18,514 invalid/outlier Rhea records. Strict InChIKey-14 connectivity-block partitioning guaranteed \textbf{0/1,228} product overlap between the heldout test set and all 18,811 training reactions. Additionally, 147/1,228 heldout targets have zero Bemis--Murcko scaffold overlap with the entire training set (\texttt{Zero-Murcko OOD}).
+
+Total training and evaluation compute across the entire study is documented transparently in Supplementary Table~S1: 224.96 GPU-h (8$\times$H20) for base \twoe{} compact SFT, 133.07 GPU-h (8$\times$A100) for Electronic Forward CRN-JEPA, 189.62 GPU-h (4$\times$H20) for the 100-round \twoe{} Red-Queen campaign, 2.44 GPU-h (4$\times$H20) for unified \onetwoe{} SFT warmup, 23.20 GPU-h (4$\times$H20) to reach the published \texttt{r64} GRPO checkpoint (48.74 GPU-h full 128 rounds), and 109,411 vLLM calls for Exp~4 multi-step AND--OR search across \texttt{RetroBench-150} and \texttt{FDA-99}.
+
+\subsection*{Supplementary Note S6: Verbatim Evaluation Prompt Templates and Fair-Budget (`v1` vs.\ `v2`) Audit}
+\addcontentsline{toc}{subsection}{Supplementary Note S6: Verbatim Evaluation Prompt Templates and Fair-Budget Audit}
+
+To ensure reproducible, leakage-free benchmarking and eliminate thinking-token truncation bias, we report verbatim all five prompt templates extracted directly from our evaluation scripts. Under `v1` (zero-shot, API \texttt{max\_tokens=1024}, local 8B \texttt{max\_new\_tokens=192}), reasoning-chain APIs exhausted their token budgets inside hidden thinking tokens before emitting JSON (reducing valid SMILES rates to 3.99--30.54\% and \texttt{R1-Distill-8B} to 0.00\%). Under `v2` (fair untruncated 3-shot, API \texttt{max\_tokens=6144}, local 8B \texttt{max\_new\_tokens=1024}, with three domain-matched exemplars deterministically sampled from \texttt{rl\_train\_curriculum\_v4.jsonl} with zero test overlap), valid SMILES rates surged ($+16$ to $+58$ pp) without closing the exact-solve gap (Supplementary Table~S3). Note that greedy Top-1 evaluation of \refit{} uses \texttt{max\_new\_tokens=256} (allowing full \texttt{<mechanism>} rationale + \texttt{<precursors>}), whereas 8-sample stochastic Pass@$K$ uses \texttt{max\_new\_tokens=128} to bound 8$\times$ batch latency, explaining why stochastic Pass@1 (56.5\%) is slightly below greedy Top-1 (59.3%).
+
+\textbf{Protocol A: Native \refit{} Endpoint and \texttt{multistep\_tree} Prompt} (\texttt{src/retro\_e/search/endpoint\_rollout.py}):
+\begin{Verbatim}[fontsize=\footnotesize,frame=single,framesep=4pt]
+[System]
+You are Retro-E, a unified organic synthesis & mechanistic retrosynthesis engine covering both
+2e- polar and 1e- open-shell radical pathways, asymmetric chiral catalysis (explicit R/S and E/Z),
+and biocatalysis. Given a target product SMILES and reaction domain, propose the exact immediate
+reactant precursor SMILES (separated by '.') that form the target in one elementary or catalytic
+step. For 1e- radical reactions, explicitly write open-shell radical precursors (e.g.,
+C[C](C)C#N or [CH2]...). For asymmetric hydrogenation, include the prochiral alkene/ketone and
+[H][H]. Respond strictly in this format:
+<mechanism>concise mechanistic rationale (1-2 sentences)</mechanism>
+<precursors>PRECURSOR_1.PRECURSOR_2</precursors>
+
+[User]
+Domain: {domain_hint}
+Source class: {source_or_domain}
+Electron mode: {e_mode}
+Target product SMILES: {target}
+Predict the immediate reactant precursors in <precursors>...</precursors>.
+\end{Verbatim}
+
+\textbf{Protocol B: Frontier LLM API `v2` Fair Untruncated 3-Shot (\texttt{max\_tokens=6144})} (\texttt{scripts/eval\_frontier\_llms\_heldout1228\_v2\_fair.py}):
+\begin{Verbatim}[fontsize=\footnotesize,frame=single,framesep=4pt]
+[System]
+You are an expert mechanistic organic chemist performing single-step retrosynthesis across
+frontier domains: (1) Open-shell 1e- radical reactions (write open-shell radical precursors with
+valid RDKit radical notation when appropriate); (2) Asymmetric catalysis & explicit R/S
+stereochemical transformations (include [H][H] for asymmetric hydrogenation, preserve exact E/Z
+and R/S); (3) Polar elementary E2/SN2 reactions; (4) Enzymatic / biocatalytic reactions.
+Keep your internal reasoning concise and ALWAYS output final STRICT JSON ONLY:
+{"precursors": ["PRECURSOR_1_SMILES", "PRECURSOR_2_SMILES"]}
+
+[User]
+Reaction domain: {dom} ({src})
+Domain guidance: {hint}
+Example 1..3: Target product SMILES: {prod_i} -> Output: {"precursors": [...]}
+Now solve this target:
+Target product SMILES: {target}
+Return STRICT JSON ONLY: {"precursors": [...]}
+\end{Verbatim}
+
+\textbf{Protocol C: Multi-Step Frontier LLM Baseline Prompt (URSA / SAR-40)} (\texttt{scripts/eval\_frontier\_llm\_ursa\_baseline.py}):
+\begin{Verbatim}[fontsize=\footnotesize,frame=single,framesep=4pt]
+[System]
+You are an expert organic chemist performing multi-step retrosynthesis planning. Given a target
+molecule SMILES, design a concise, chemically feasible multi-step synthesis route starting from
+simple, commercially available building blocks. Return STRICT JSON ONLY:
+{"reactions": [{"product": "TARGET_OR_INTERMEDIATE_SMILES", "precursors": ["R1", "R2"]}]}
+Rules: Step 1 product MUST equal target; every non-commercial intermediate MUST be broken down
+further; use canonical RDKit SMILES; keep routes concise (1-6 steps) without chemoselectivity clashes.
+\end{Verbatim}
+
+\subsection*{Supplementary Note S7: Green-Process, Supply-Chain, Pass@$K$, and Failure-Mode Metric Definitions}
+\addcontentsline{toc}{subsection}{Supplementary Note S7: Green-Process, Supply-Chain, and Failure-Mode Metric Definitions}
+
+For any closed synthesis tree $\mathcal{T}$ with target molecule $M_{\text{tgt}}$, commercial leaf multiset $\mathcal{L}(\mathcal{T})$, and $K$ reaction steps:
+\begin{itemize}
+  \item \textbf{Route Atom Economy (AE)}: $\mathrm{AE}(\mathcal{T}) = \mathrm{MW}(M_{\text{tgt}}) / \sum_{\ell \in \mathcal{L}(\mathcal{T})} \mathrm{MW}(\ell) \in (0,1]$.
+  \item \textbf{Stoichiometric E-Factor (sEF)}: $\mathrm{sEF}(\mathcal{T}) = \bigl(\sum_{\ell \in \mathcal{L}(\mathcal{T})} \mathrm{MW}(\ell) - \mathrm{MW}(M_{\text{tgt}})\bigr) / \mathrm{MW}(M_{\text{tgt}}) = \mathrm{AE}^{-1} - 1$ (strictly stoichiometric, excluding solvents and workup).
+  \item \textbf{Baran Ideality}: Fraction of steps forming skeletal C--C or C--heteroatom bonds rather than concession steps (protecting-group installation/removal or non-strategic redox adjustments).
+  \item \textbf{Supply-Chain Gini Coefficient}: Computed across the frequency distribution of all 3,196 unique leaf building blocks used across FDA-2329 routes, $G = \frac{\sum_i\sum_j |f_i - f_j|}{2 N \sum_i f_i}$ (lower $G$ denotes less concentration on brittle hub feedstocks).
+  \item \textbf{Unbiased Hypergeometric Pass@$K$}: Given $N=8$ stochastic samples per target with $c$ exact solves, $\widehat{\mathrm{Pass}@K} = 1 - \binom{N-c}{K}/\binom{N}{K}$.
+  \item \textbf{Six-Mode Orthogonal Failure Decomposition} (Main Fig.~5g): Every prediction on \texttt{heldout\_1228} is assigned sequentially to: (1) invalid SMILES syntax, (2) non-conserved mass/atom count, (3) stereochemical loss ($R/S$ or $E/Z$ mismatch despite exact topology), (4) regiochemical/connectivity error, plus domain-specific misses on (5) \onee{} radicals and (6) asymmetric $R/S$.
+\end{itemize}
+
+\subsection*{Supplementary Note S8: Independent Quantum-Chemical Audit Protocols (Dual Fukui and GFN2-xTB)}
+\addcontentsline{toc}{subsection}{Supplementary Note S8: Independent Quantum-Chemical Audit Protocols}
+
+\textbf{Full-Universe Dual Fukui Audit ($n=2,204$).} Vertical $N$, $N-1$, and $N+1$ single-point GFN2-xTB electronic structures yielded condensed nucleophilic ($f^-_i = q_i(N-1)-q_i(N)$), electrophilic ($f^+_i = q_i(N)-q_i(N+1)$), and dual ($\Delta f_i = f^+_i - f^-_i$) indices across all six benchmarks ($n=2,204$ elementary events; 2,191 across the five major donor elements O, N, C, S, Pd plus 13 rare B/Cl/P/Sn events; Supplementary Table~S14). Predicted donor--acceptor complementarity $\Delta f(d\to a) = \Delta f_a - \Delta f_d$ was compared against randomized intramolecular null pairs via two-sided Mann--Whitney $U$ test ($p < 10^{-300}$; 89.70\% downhill aligned).
+
+\textbf{Mega-Scale 3D GFN2-xTB Barrier Audit ($n=1,047$ / $n=606$ Interior Saddles).} Eligible intermolecular bond-forming events (distinct heavy-atom fragments, non-H donor/acceptor, $\ge 2$ and $\ge 3$ heavy atoms, total heavy atoms $\le 60$) were embedded with RDKit \texttt{ETKDGv3} (\texttt{randomSeed=20261207}) + \texttt{MMFFOptimizeMolecule(maxIters=100)}, oriented with fragment centres of mass pointing away from the approach axis to expose the reactive face without artificial steric clash, and separated by $3.20\ \text{\AA}$. Each complex was scanned via \texttt{xtb complex.xyz --gfn 2 --chrg Q --opt crude --input scan.inp} across 12 relaxed points ($r = 3.20 \to 1.45\ \text{\AA}$, $\Delta r \approx 0.159\ \text{\AA}$, harmonic force constant $0.8\ \mathrm{Ha\,Bohr^{-2}}$), with final Wiberg Bond Orders parsed from \texttt{wbo}. Matched negative controls scanned the exact same donor atom against the farthest non-reacting heavy atom on the partner fragment. To eliminate non-physical monotonic 1D repulsive walls ($n=441$), verified interior transition-state saddles ($n=606$) required both $1.45 < r^\ddagger < 3.20\ \text{\AA}$ and a post-TS energy drop $>0.5\ \mathrm{kcal\,mol^{-1}}$ into a bound intermediate well (Supplementary Table~S13). For $(-)$-monomorine~I, all 12 steps (\texttt{S1}--\texttt{S12}) were scanned in the physical forward reactant-to-product direction with ALPB implicit solvation on 9/12 steps, gas-phase profiles on \texttt{S2}, \texttt{S5}, and \texttt{S6}, and an explicit uncatalyzed \texttt{ALPB MeOH (no Pd)} disclosure on \texttt{S9} (Supplementary Table~S14).
+
+\subsection*{Supplementary Note S9: Multi-Step Trade-Offs, Reproducibility Checklist, and Chemical Safety Governance}
+\addcontentsline{toc}{subsection}{Supplementary Note S9: Multi-Step Trade-Offs, Reproducibility, and Safety Governance}
+
+\textbf{Interpreting Closed-Loop 8B and Exp~4 \texttt{FDA-99} Trade-Offs.} In standalone policy-only closed-loop rollouts without AND--OR search (Supplementary Table~S15), \texttt{Co-Evolved 8B (r64)} achieves $+44\%$ more valid simplifying steps than \texttt{Pre-RL SFT} on \texttt{RetroBench-150} ($1.50 \to 2.16$) and $+50\%$ on \texttt{FDA-99} ($0.62 \to 0.93$), yet exhibits lower nominal stock closure than \texttt{Static Base 8B} ($3.33\%$ vs.\ $12.67\%$ on \texttt{RB-150}; $2.02\%$ vs.\ $7.07\%$ on \texttt{FDA-99}). This reflects specialization: the unified \onetwoe{} checkpoint prioritizes high-precision elementary/radical/chiral single-step mechanisms over greedy commercial-stock termination, whereas coupling the policy to neuro-symbolic AND--OR search (\texttt{Exp~4}) delivers a $7.9\times$ multiplier on \texttt{RB-150} (100.0\%) and $4.1\times$ on \texttt{FDA-99} (29.3\%). On \texttt{FDA-99}, \texttt{Pure RC + Retro*} closes 33/99 targets versus 29/99 for \replan{} because the Triple Gate actively prunes chemically dubious macrocyclic/polycyclic shortcuts; notably, \replan{} uniquely rescues three high-complexity drugs unsolved by \texttt{Pure RC + Retro*} (\textbf{Fluocortolone}, \textbf{Bimatoprost}, and \textbf{Gemeprost}) and shortens \textbf{Buprenorphine} from 8 to 5 steps (Supplementary Table~S12).
+
+\textbf{Reproducibility and Reporting Summary.} All random seeds (\texttt{42} for SFT/RL, \texttt{1808} for CRN-JEPA, \texttt{20261207} for 3D conformer/xTB audits), InChIKey-14 split manifests, exact evaluation scripts, and raw per-molecule prediction JSONLs are archived in the public repository (\url{https://github.com/wangyu-sd/MechET}). Core software stack: Python 3.13, PyTorch 2.x (BF16 SDPA FlashAttention-2), RDKit 2024+, \texttt{xtb 6.6+}, vLLM, \texttt{ursa 1.3.1}, \texttt{chemcensor 1.4.0}, and \texttt{Syntheseus}/\texttt{RetroChimera}.
+
+\textbf{Dual-Use and Chemical Safety Disclosure.} All training and evaluation datasets consist exclusively of public academic reaction corpora, published patent literature, and FDA-approved small-molecule pharmaceuticals. No chemical weapons, nerve agents, toxins, or controlled illicit synthesis pathways were included in training or evaluation. Any future deployment connecting automated retrosynthesis planners to robotic synthesis hardware must incorporate mandatory precursor screening against international export-control and CBRN watchlists prior to experimental execution.
+
+\clearpage
+
+%==============================================================================
+\section*{Supplementary Algorithms}
+\addcontentsline{toc}{section}{Supplementary Algorithms}
+%==============================================================================
+
+\begin{suppalgorithm}{Triple-Gate Neuro-Symbolic AND--OR Search (\replan{}) with $c=\infty$ Backjumping}
+\begin{enumerate}
+  \item \textbf{Input:} Target molecule $m_0$, commercial stock $\mathcal{S}$, budget $E_{\max}$ (140), LLM expansion budget $E_{\text{LLM}}$ (16), macro top-$k$ (25), parallel LLM samples $K=4$ (temperatures $[0.45, 0.65, 0.85, 1.05]$).
+  \item Initialize AND--OR graph $\mathcal{G}$ with root OR-node $m_0$; set $V^*(m_0)\leftarrow\infty$, $V_{\text{opt}}(m_0)\leftarrow h(m_0) = \max(0.05, 0.035\cdot N_{\text{heavy}}(m_0))$.
+  \item \textbf{for} $t = 1, \dots, E_{\max}$ \textbf{do}:
+  \item \quad Select frontier unexpanded non-stock OR-node $m^*$ on the minimum-$V_{\text{opt}}$ partial tree (tie-break: largest $N_{\text{heavy}}$, lowest $V_{\text{opt}}$). Stop if no finite-cost frontier exists.
+  \item \quad Generate macro proposals $\mathcal{R}_{\text{macro}} \leftarrow \mathrm{MacroProposer}(m^*, \text{top-}k)$ and, if $t \le E_{\text{LLM}}$, mechanistic electron-flow candidates $\mathcal{R}_{\text{LLM}} \leftarrow \mathrm{RetroEFit}(m^*, K)$.
+  \item \quad Score every candidate $r \in \mathcal{R}_{\text{macro}} \cup \mathcal{R}_{\text{LLM}}$ via Triple Gate $(g_{\text{JEPA}}, g_{\text{macro}}, g_{\text{chemo}})$ and conservation kernel $\mathcal{I}$; prune conservation-violating or cyclic moves; compute step cost $c(r)$.
+  \item \quad \textbf{if} no valid children survive for $m^*$ \textbf{then} set $V_{\text{opt}}(m^*) \leftarrow \infty$ \hfill \emph{// trigger $c=\infty$ dead-end backjumping}
+  \item \quad \textbf{else} attach AND-nodes $r$ and child OR-nodes $p \in \mathrm{prec}(r)$ (with $V^*(p)=V_{\text{opt}}(p)=0$ if $p \in \mathcal{S}$, else $h(p)$).
+  \item \quad Run bottom-up Bellman--Ford DP (up to 12 sweeps, $\epsilon=10^{-9}$) updating $V^*(m)$ and $V_{\text{opt}}(m) = \min_r \bigl(c(r) + 1.2\cdot\mathrm{uses}(r)\cdot\mathbb{I}[V^*(m_0)<\infty] + \sum_{p\in\mathrm{prec}(r)} V_{\text{opt}}(p)\bigr)$.
+  \item \textbf{Extract \& Rerank:} Extract up to 32 distinct acyclic stock-closed trees, rerank by $J(\mathcal{T}) = \sum c(r) + 1.70\sum c_{\text{pen}}(r) + 1.691\,c_{\text{TG}}(\mathcal{T})$, and return Top-16 routes.
+\end{enumerate}
+\end{suppalgorithm}
+
+\begin{suppalgorithm}{Red-Queen Symbolic--Neural Co-Evolution with Anti-Reward-Hacking Gate and Rollback}
+\begin{enumerate}
+  \item \textbf{Input:} Initial policy $\pi_\theta^{(0)}$, frozen KL reference $\pi_{\text{ref}}$, Gen-0 AST critic archive $\mathcal{A}^{(0)}$ (seeds \texttt{SEED\_01}, \texttt{SEED\_02}), zero-leakage split $(\mathcal{D}_{\text{train}}, \mathcal{D}_{\text{val}}, \mathcal{D}_{\text{heldout}})$, total rounds $T$.
+  \item \textbf{for} round $r = 1, \dots, T$ \textbf{do}:
+  \item \quad Sample $G=8$ trajectories per target across 16 targets/round (128 episodes); compute verifiable rewards $R_{\text{end}}$ / $R_{\text{route}}$ and active AST critic penalties; update $\pi_\theta$ via GRPO with KL penalty $\beta_{\text{KL}}$ and entropy weight $\alpha_{\text{ent}}$.
+  \item \quad \textbf{if} $r \bmod 4 = 0$ \textbf{then} \hfill \emph{// synchronized dual-model control cycle}
+  \item \quad\quad Inspect rollout telemetry (closure, reward, $\|\nabla\|$, $c_{\text{pen}}$, $g_{\text{macro}}$, blind-spot errors).
+  \item \quad\quad \textbf{if} closure collapses or $\|\nabla\|$ diverges \textbf{then} trigger automated safety rollback to last verified $(\theta^*, \mathcal{A}^*)$ and adapt $(\beta_{\text{KL}}, \alpha_{\text{ent}}, \mathrm{lr})$.
+  \item \quad\quad \textbf{else} invoke Proposer (\texttt{DeepSeek-V4.1}) and Challenger (\texttt{Qwen3.5-397B}) to mutate candidate AST predicates across 4 MAP-Elites islands; promote candidate iff sandbox syntax passes AND $\Delta\mathrm{ROC\text{-}AUC}_{\text{val}} \ge +0.0004$; apply Darwinian pruning to redundant/overconstraining critics.
+  \item \textbf{Output:} Final checkpoint (\texttt{r64}) and distilled executable AST verifier $\mathcal{A}^*$ audited on untouched $\mathcal{D}_{\text{heldout}}$.
+\end{enumerate}
+\end{suppalgorithm}
+
+\begin{suppalgorithm}{Open-System \onetwoe{} Conservation Check and Symmetry-Invariant Endpoint Reward ($R_{\text{end}}$)}
+\begin{enumerate}
+  \item \textbf{Input:} Target product SMILES $y$, predicted precursors $\hat{P}$, ground-truth precursors $P^*$, domain $d$.
+  \item Parse and sanitize every $p \in \hat{P}$ with RDKit; if $\hat{P}=\emptyset$ return $-0.10$; if any $p$ fails sanitization return $-0.25$.
+  \item Verify elemental atom balance, formal charge balance, and open-shell spin-parity conservation $\mathcal{I}(\hat{P}) \stackrel{?}{=} \mathcal{I}(y)$ (allowing explicit typed \texttt{IMPORT} balance); if violated return $-0.25$.
+  \item Compute canonical stereochemistry-stripped multiset $F_1^{\text{topo}}(\hat{P}, P^*)$ and canonical stereo-aware multiset match $\mathbb{I}_{\text{exact}}(\hat{P}, P^*)$.
+  \item If $\mathbb{I}_{\text{exact}} = 1$, return $1.00$. Otherwise compute symmetry-invariant tetrahedral $R/S$ and alkene $E/Z$ agreement $s_{\text{stereo}}$, mean best Morgan Tanimoto $\bar{T}_{\text{Morgan}}$, and radical-mode parity $\mathbb{I}_{\text{spin}}$, returning $\min(0.95,\, 0.05 + 0.05\mathbb{I}_{\text{spin}} + 0.15\bar{T}_{\text{Morgan}} + 0.45 F_1^{\text{topo}} + 0.30 s_{\text{stereo}})$.
+\end{enumerate}
+\end{suppalgorithm}
+
+\clearpage
+
+%==============================================================================
+\section*{Supplementary Tables}
+\addcontentsline{toc}{section}{Supplementary Tables}
+%==============================================================================
+
+% --- TABLE S1 ---
 \begin{table}[htbp]
 \centering
-\caption{\textbf{Complete 14-model evaluation on the zero-leakage external frontier benchmark ($n=1,228$).} Thinking APIs (\texttt{MiniMax-M4}, \texttt{DeepSeek-V4.1}, \texttt{Kimi-K3.1}, \texttt{GLM-5.4}) and same-scale open-8B baselines (\texttt{Qwen3-8B}, \texttt{R1-Distill-8B}) were re-evaluated under the fair untruncated 3-shot protocol (\texttt{max\_tokens=6144} for APIs; \texttt{1024} for local 8B); \texttt{GLM-5.4} reports its stronger zero-shot score (14.41\%; fair 3-shot exact 6.11\%, valid 46.58\%). Zero-Murcko OOD evaluates the $n=147$ targets with strictly unseen Bemis--Murcko scaffolds.}
-\label{tab:si_14models}
-\small
-\begin{tabular}{@{}lrrrrrr@{}}
+\caption{\textbf{Complete model architecture, training hyperparameter, and compute-budget ledger across all stages.}}
+\label{tab:si_compute}
+\scriptsize
+\begin{tabular}{@{}llllrr@{}}
 \toprule
-Model & Protocol & Valid (\%) & Exact (\%) & \onee{} Rad.\ (\%) & Asym.\ $R/S$ (\%) & Zero-Murcko (\%) \\
+Training / Search Stage & Backbone / Architecture & Key Hyperparameters & Dataset / Scale & Hardware & Compute \\
 \midrule
-\textbf{Co-Evolved 8B (\texttt{r64})} & Greedy Top-1 & \textbf{97.72} & \textbf{59.28} & \textbf{83.46} & \textbf{38.41} & \textbf{9.52} \\
-Pre-RL SFT 8B & Greedy Top-1 & 97.48 & 58.14 & 82.41 & 37.47 & 8.16 \\
-Doubao-Seed-2.0-Lite & Zero-shot API & 93.32 & 27.44 & 38.65 & 15.22 & 6.80 \\
-GLM-5.4 & Zero-shot API & 30.54 & 14.41 & 20.45 & 9.60 & 0.68 \\
-MiniMax-M4 & Fair 3-shot (6144) & 25.16 & 11.24 & 0.75 & 29.04 & 4.76 \\
-DeepSeek-V4.1-Flash & Fair 3-shot (6144) & 40.15 & 9.77 & 0.75 & 24.82 & 5.44 \\
-Kimi-K3.1-Pro & Fair 3-shot (6144) & 32.08 & 9.12 & 0.45 & 24.12 & 2.04 \\
-Qwen3.5-397B-A17B & Zero-shot API & 81.84 & 3.50 & 2.41 & 6.32 & 2.04 \\
-RetroChimera (Specialist) & Top-1 Ensemble & 100.00 & 3.50 & 0.00 & 9.37 & 0.68 \\
-Qwen3-235B-A22B & Zero-shot API & 86.24 & 2.36 & 1.20 & 4.92 & 0.00 \\
-Qwen4-35B-A3B & Zero-shot API & 72.15 & 1.47 & 0.30 & 3.75 & 0.00 \\
-Qwen3-8B (Open Base) & Fair 3-shot (1024) & 81.68 & 0.57 & 0.15 & 1.41 & 0.00 \\
-DeepSeek-R1-Distill-8B & Fair 3-shot (1024) & 7.49 & 0.00 & 0.00 & 0.00 & 0.00 \\
-Static \twoe{} Base 8B & Greedy Top-1 & 100.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Base \twoe{} Compact SFT & Qwen3-8B BF16 + LoRA & $r=32,\alpha=64$, $\mathrm{lr}=2\times 10^{-4}$, & 468,848 convs & 8$\times$H20 & 224.96 GPU-h \\
+(\texttt{compact\_sft\_v4}) & (7 linear projs, SDPA) & gbs $=128$, 3,662 steps, len 3072 & (243,753 FlowER) & (96 GB) & (28.12 h wall) \\
+\addlinespace[2pt]
+Electronic Forward & Graph Transformer JEPA & 12L/12H/768d, EMA $0.996$, $\tau=0.1$, & 1,996,169 elem.\ & 8$\times$A100 & 133.07 GPU-h \\
+CRN-JEPA Verifier & (\texttt{CRN-JEPA-pr18}) & $\mathrm{lr}=2\times 10^{-4}$, gbs $=512$, 8,480 steps & transitions & (80 GB) & (16.63 h wall) \\
+\addlinespace[2pt]
+\twoe{} Red-Queen RL & Qwen3-8B + LoRA & 100 rounds $\times$ 128 eps, 24 dual-LLM & Hard-FG / FDA & 4$\times$H20 & 189.62 GPU-h \\
+(\texttt{Stage-2h v8}) & (from \texttt{compact\_sft}) & cycles, 7 rollbacks, $\beta_{\text{KL}}\in[0.025,0.08]$ & routes & (96 GB) & (47.41 h wall) \\
+\addlinespace[2pt]
+Unified \onetwoe{} SFT & Qwen3-8B + LoRA & $r=32,\alpha=64$, $\mathrm{lr}=2.5\times 10^{-5}$, 2 ep, & 10,884 train & 4$\times$H20 & 2.44 GPU-h \\
+Warmup (\texttt{v4}) & (init Stage-2h \texttt{r72}) & gbs $=32$, $\beta_{\text{KL}}=0.02$, max len 896 & (0 IK14 overlap) & (96 GB) & (0.61 h wall) \\
+\addlinespace[2pt]
+Unified \onetwoe{} GRPO & Qwen3-8B + LoRA & $G=8$, 128 eps/rnd, $\mathrm{lr}=1.5\to 1.2\times 10^{-6}$, & 17,583 curriculum & 4$\times$H20 & 23.20 GPU-h (\texttt{r64}) \\
+(\texttt{stage2i\_v5}) & (init Unified SFT) & $\beta_{\text{KL}}=0.03\to 0.02$, $\alpha_{\text{ent}}=0.01$, len 384 & (0 IK14 overlap) & (96 GB) & 48.74 GPU-h (128r) \\
+\addlinespace[2pt]
+Exp~4 Neuro-Symbolic & Qwen3-8B (vLLM) + & $E_{\max}=140$, $E_{\text{LLM}}=16$, $K=4$, & 249 targets & 4$\times$H20 & 109,411 vLLM \\
+AND--OR Search & CRN-JEPA + RC top-25 & $T\in[0.45..1.05]$, max routes 16 & (\texttt{RB-150}+\texttt{FDA-99}) & (vLLM) & calls; 2,724 routes \\
+\addlinespace[2pt]
+Mega-Scale Quantum & GFN2-xTB 6.6+ / ALPB & 12-pt scan $3.20\to 1.45$ \AA, $k=0.8$, & 1,047 paired xTB & 96-core & 281.4 s wall \\
+PES Audit & (ETKDGv3 + MMFF) & heavy atoms $\le 60$, timeout 180 s & + 2,204 Fukui & CPU pool & (7.5 CPU-h) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
+% --- TABLE S2 ---
 \begin{table}[htbp]
 \centering
-\caption{\textbf{Audited 12-source unified \onetwoe{} curriculum cleaning and InChIKey-14 zero-leakage ledger.} Every heldout product molecule ($n=1,228$) is strictly disjoint from all 18,811 training targets by InChIKey-14 connectivity block.}
+\caption{\textbf{Audited 12-source unified \onetwoe{} curriculum cleaning and InChIKey-14 zero-leakage ledger.} Every heldout product molecule ($n=1,228$) is strictly disjoint from all 18,811 training targets by InChIKey-14 connectivity block; 147/1,228 heldout targets also have zero Bemis--Murcko scaffold overlap.}
 \label{tab:si_corpus}
-\small
+\scriptsize
 \begin{tabular}{@{}llrrl@{}}
 \toprule
 Domain & Source corpus & Train ($n$) & Heldout ($n$) & Audit filter applied \\
 \midrule
-Multi-step tree & Hard-FG / Milestones / Targets & 6,600 & --- & Stock-closed, conserved routes \\
+Multi-step tree & Hard-FG / Milestones / Targets (3 sources) & 6,600 & --- & Stock-closed, conserved routes \\
 Elementary \onetwoe{} & ChemSelML Radical C--H & 5,863 & 580 & Purged 31,919 small fragments \\
 Elementary \onetwoe{} & Radical \onee{} HAT/BDE & 504 & 50 & Balanced spin \& heavy atoms \\
 Elementary \onetwoe{} & Atom-mapped E2/S$_{\text{N}}$2 Polar & 374 & 35 & Exact leaving-group conservation \\
@@ -91,98 +331,426 @@ Asymmetric catalysis & AHO Asym.\ Hydrogenation & 2,285 & 241 & Purged 2,397 unm
 Asymmetric catalysis & Chiral Rhea Biocatalysis & 1,736 & 182 & Explicit $R/S$ stereocentre check \\
 Asymmetric catalysis & Asym.\ Electrochemical C--H & 35 & 4 & Verified enantioselectivity \\
 Biocatalysis \& hard & Rhea Biocatalysis & 1,310 & 136 & Purged 18,514 invalid/outliers \\
-Biocatalysis \& hard & FDA-99 / Buchwald--Hartwig & 104 & --- & Clinical physics boundary set \\
+Biocatalysis \& hard & FDA-99 / Buchwald--Hartwig (2 sources) & 104 & --- & Clinical physics boundary set \\
 \midrule
-\textbf{Total audited} & \textbf{12 sources across 4 domains} & \textbf{18,811} & \textbf{1,228} & \textbf{Zero InChIKey-14 overlap} \\
+\textbf{Total audited} & \textbf{12 sources across 4 domains} & \textbf{18,811} & \textbf{1,228} & \textbf{0 InChIKey-14 overlap; 147 Zero-Murcko} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
+% --- TABLE S3 ---
 \begin{table}[htbp]
 \centering
-\caption{\textbf{Summary of debiased clinical controls, confounder regressions, strict stock ablations, and mega-scale quantum-chemical audits.}}
-\label{tab:si_stats}
-\small
-\begin{tabular}{@{}llrrl@{}}
+\caption{\textbf{Complete 14-model external frontier evaluation ($n=1,228$) including Zero-Murcko OOD ($n=147$) and paired `v1` (truncated zero-shot) vs.\ `v2` (fair untruncated 3-shot) protocol audit.} Bottom panel directly contrasts `v1` (\texttt{max\_tokens=1024} API / \texttt{192} local 8B) against `v2` (\texttt{6144} API / \texttt{1024} local 8B + 3-shot) for all six re-evaluated thinking/open models.}
+\label{tab:si_14models}
+\scriptsize
+\begin{tabular}{@{}llrrrrrr@{}}
 \toprule
-Audit pillar & Cohort / Test & Sample ($n$) & Effect size & Exact $p$-value \\
+Model & Protocol & Valid (\%) & Exact (\%) & Topo Exact (\%) & \onee{} Rad.\ (\%) & Asym.\ $R/S$ (\%) & Zero-Murcko (\%) \\
 \midrule
-Drug Solv-2 failure logit & Bertz complexity (per SD) & 1,907 & $\mathrm{aOR}=1.51$ & $p = 0.0130$ \\
-Drug Solv-2 failure logit & 3D $\mathrm{Fsp}^3$ saturation (per SD) & 1,907 & $\mathrm{aOR}=1.47$ & $p = 6.9 \times 10^{-10}$ \\
-Drug Solv-2 failure logit & Approval year (per SD) & 1,907 & $\mathrm{aOR}=0.95$ & $p = 0.3387$ (ns) \\
-Rxn nonlocal conflict logit & Molecular weight (per SD) & 10,084 & $\mathrm{aOR}=1.30$ & $p < 10^{-15}$ \\
-Rxn nonlocal conflict logit & Topological bond distance (per SD) & 10,084 & $\mathrm{aOR}=1.003$ & $p = 0.9167$ (ns) \\
-3D ETKDGv3 distance & Fail vs.\ pass inter-FG span & 369 & $10.54$ vs.\ $8.96$~\AA & $p = 0.0018$ \\
-Strict multi-step economy & Routes with $\ge 2$ steps & 1,317 & $\Delta = -0.350$ steps & $p = 7.0 \times 10^{-20}$ \\
-Leaf-MW-controlled economy & \replan{} leaf MW $\le$ Pure RC & 2,081 & $\Delta = -0.118$ steps & $p = 8.8 \times 10^{-10}$ \\
-Strict commodity stock & All leaves $\mathrm{MW}\le 200$ Da & 545 & $\Delta = -0.108$ steps & $p = 2.0 \times 10^{-4}$ \\
-Green waste-to-drug economy & Paired waste-feedstock routes & 1,168 & $\Delta = -0.107$ steps & $p = 2.2 \times 10^{-5}$ \\
-Mega-scale GFN2-xTB (all) & Pred.\ vs.\ bystander barrier & 1,047 & $74.9$ vs.\ $86.6$ kcal/mol & $p = 2.0 \times 10^{-18}$ \\
-Mega-scale GFN2-xTB (saddles) & Verified interior saddles & 606 & $69.8$ vs.\ $83.2$ kcal/mol & $p = 2.2 \times 10^{-10}$ \\
-Full-universe Fukui alignment & Pred.\ vs.\ null $\Delta f$ & 2,204 & $89.7\%$ downhill & $p < 10^{-300}$ \\
-Frontier RL vs.\ SFT & Exact paired McNemar (\texttt{r64}) & 1,228 & $+1.14$ pp (24 vs.\ 10) & $p = 0.0243$ \\
-Frontier RL vs.\ SFT (OOD) & Novel $0.40$--$0.60$ Tanimoto & 162 & $+2.47$ pp (5 vs.\ 1) & $p = 0.2188$ \\
+\textbf{Co-Evolved 8B (\texttt{r64})} & Greedy Top-1 & \textbf{97.72} & \textbf{59.28} & \textbf{60.34} & \textbf{83.46} & \textbf{38.64} & \textbf{9.52} (14/147) \\
+Pre-RL SFT 8B & Greedy Top-1 & 97.48 & 58.14 & 59.36 & 82.41 & 37.70 & 8.16 (12/147) \\
+Doubao-Seed-2.0-Lite & Zero-shot API (`v1`) & 93.32 & 27.44 & --- & 38.65 & 15.22 & 6.80 (10/147) \\
+GLM-5.4 & Zero-shot API (`v1`) & 30.54 & 14.41 & 18.97 & 20.45 & 9.60 & 0.68 (1/147) \\
+MiniMax-M4 & Fair 3-shot (`v2`, 6144) & 25.16 & 11.24 & 12.13 & 0.75 & 29.04 & 4.76 (7/147) \\
+DeepSeek-V4.1-Flash & Fair 3-shot (`v2`, 6144) & 40.15 & 9.77 & 15.88 & 0.75 & 24.82 & 5.44 (8/147) \\
+Kimi-K3.1-Pro & Fair 3-shot (`v2`, 6144) & 32.08 & 9.12 & 12.87 & 0.45 & 24.12 & 2.04 (3/147) \\
+Qwen3.5-397B-A17B & Zero-shot API (`v1`) & 81.84 & 3.50 & --- & 2.41 & 6.32 & 2.04 (3/147) \\
+RetroChimera (Specialist) & Top-1 Ensemble & 100.00 & 3.50 & --- & 0.00 & 9.37 & 0.68 (1/147) \\
+Qwen3-235B-A22B & Zero-shot API (`v1`) & 86.24 & 2.36 & --- & 1.20 & 4.92 & 0.00 (0/147) \\
+Qwen4-35B-A3B & Zero-shot API (`v1`) & 72.15 & 1.47 & --- & 0.30 & 3.75 & 0.68 (1/147) \\
+Qwen3-8B (Open Base) & Fair 3-shot (`v2`, 1024) & 81.68 & 0.57 & 1.71 & 0.15 & 1.41 & 0.00 (0/147) \\
+DeepSeek-R1-Distill-8B & Fair 3-shot (`v2`, 1024) & 7.49 & 0.00 & 0.16 & 0.00 & 0.00 & 0.00 (0/147) \\
+Static \twoe{} Base 8B (\texttt{r72}) & Greedy Top-1 & 100.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 (0/147) \\
+\midrule
+\multicolumn{8}{l}{\textit{Paired `v1` (Truncated Zero-Shot) $\to$ `v2` (Fair Untruncated 3-Shot) Protocol Delta Audit:}} \\
+MiniMax-M4 & `v1` $\to$ `v2` (6144) & $5.62 \to \mathbf{25.16}$ & $4.32 \to \mathbf{11.24}$ & $4.64 \to \mathbf{12.13}$ & \multicolumn{3}{r}{Mean $F_1$: $0.0468 \to 0.1659$} \\
+DeepSeek-V4.1-Flash & `v1` $\to$ `v2` (6144) & $9.20 \to \mathbf{40.15}$ & $3.91 \to \mathbf{9.77}$ & $7.74 \to \mathbf{15.88}$ & \multicolumn{3}{r}{Mean $F_1$: $0.0778 \to 0.2513$} \\
+Kimi-K3.1-Pro & `v1` $\to$ `v2` (6144) & $3.99 \to \mathbf{32.08}$ & $3.34 \to \mathbf{9.12}$ & $3.50 \to \mathbf{12.87}$ & \multicolumn{3}{r}{Mean $F_1$: $0.0354 \to 0.1809$} \\
+GLM-5.4 & `v1` $\to$ `v2` (6144) & $30.54 \to \mathbf{46.58}$ & $\mathbf{14.41} \to 6.11$ & $\mathbf{18.97} \to 12.70$ & \multicolumn{3}{r}{Mean $F_1$: $0.2129 \to 0.2238$} \\
+Qwen3-8B (Open Base) & `v1` $\to$ `v2` (1024) & $23.62 \to \mathbf{81.68}$ & $0.00 \to \mathbf{0.57}$ & $0.00 \to \mathbf{1.71}$ & \multicolumn{3}{r}{Mean $F_1$: $0.0109 \to 0.0199$} \\
+DeepSeek-R1-Distill-8B & `v1` $\to$ `v2` (1024) & $0.00 \to \mathbf{7.49}$ & $0.00 \to 0.00$ & $0.00 \to \mathbf{0.16}$ & \multicolumn{3}{r}{Mean $F_1$: $0.0000 \to 0.0025$} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
+% --- TABLE S4 ---
 \begin{table}[htbp]
 \centering
-\caption{\textbf{Complete 12-step $(-)$-monomorine~I GFN2-xTB reaction-coordinate audit (\texttt{S1}--\texttt{S12}).} Implicit ALPB solvation was applied to 9/12 steps; \texttt{S2}, \texttt{S5}, and \texttt{S6} reflect gas-phase constrained scans, and \texttt{S9} models uncatalyzed $\mathrm{H}_2$ addition in ALPB methanol without explicit Pd surface.}
-\label{tab:si_mono12}
-\small
-\begin{tabular}{@{}lllrrr@{}}
+\caption{\textbf{Granular 14-model $\times$ 7-subsource exact stereochemical solve matrix on \texttt{heldout\_1228}.} RetroChimera stochastic/beam Pass@$K$ on \texttt{heldout\_1228}: Overall Pass@1/2/4/8 = $3.50\% / 5.70\% / 7.17\% / 10.26\%$ (Topo Pass@8 $= 12.54\%$); \onee{}/\twoe{} $= 0.00\%$ across all $K$; Asymmetric Pass@8 $= 28.34\%$; Biocatalysis Pass@8 $= 3.68\%$.}
+\label{tab:si_7subsource}
+\scriptsize
+\begin{tabular}{@{}lrrrrrrrr@{}}
 \toprule
-Step & Reaction description & Solvation model & $r^\ddagger$ (\AA) & $E_a$ (kcal/mol) & $\Delta E_{\text{rxn}}$ (kcal/mol) \\
+Model & Overall & Rad.\ C--H & Asym.\ H$_2$ & E2/S$_{\text{N}}$2 & Rhea Bio & Rhea $R/S$ & HAT/BDE & Elec.\ C--H \\
+ & ($1,228$) & ($580$) & ($241$) & ($35$) & ($136$) & ($182$) & ($50$) & ($4$) \\
 \midrule
-S1 & Iminium C--C addition & ALPB THF & 2.44 & 3.2 & $-41.2$ \\
-S2 & Intramolecular S$_{\text{N}}$2 cyclization & Gas-phase & 2.25 & 13.1 & $-0.6$ \\
-S3 & $N$-Boc cleavage & ALPB $\mathrm{CH}_2\mathrm{Cl}_2$ & 2.74 & 30.2 & $+30.1$ \\
-S4 & $O$-Mesylation & ALPB $\mathrm{CH}_2\mathrm{Cl}_2$ & 2.57 & 1.4 & $-45.4$ \\
-S5 & Ketone reduction & Gas-phase & 2.01 & 24.8 & $-12.1$ \\
-S6 & MeMgBr Grignard addition & Gas-phase & 1.68 & 30.4 & $-53.3$ \\
-S7 & Weinreb amide coupling & ALPB $\mathrm{CH}_2\mathrm{Cl}_2$ & 2.86 & 6.2 & $-8.4$ \\
-S8 & Ester hydrolysis & ALPB $\mathrm{H}_2\mathrm{O}$ & 2.94 & 3.4 & $+1.9$ \\
-S9 & Alkene hydrogenation & ALPB MeOH (no Pd) & 2.02 & 3.1 & $-1.9$ \\
-S10 & HWE olefination & ALPB THF & 2.70 & 3.6 & $-12.0$ \\
-S11 & Enol ether hydrolysis & ALPB $\mathrm{H}_2\mathrm{O}$ & 2.53 & 8.8 & $-3.6$ \\
-S12 & Wittig homologation & ALPB THF & 2.57 & 4.4 & $-48.8$ \\
+\textbf{Co-Evolved (8B, \texttt{r64})} & \textbf{59.28\%} (728) & \textbf{94.31\%} (547) & \textbf{64.32\%} (155) & 22.86\% (8) & 5.88\% (8) & \textbf{5.49\%} (10) & 0.00\% (0) & 0.00\% (0) \\
+Pre-RL SFT (8B) & 58.14\% (714) & 93.10\% (540) & 63.49\% (153) & 22.86\% (8) & 3.68\% (5) & 4.40\% (8) & 0.00\% (0) & 0.00\% (0) \\
+Doubao-Seed-2.0 (`v1`) & 27.44\% (337) & 40.69\% (236) & 25.31\% (61) & \textbf{42.86\%} (15) & \textbf{12.50\%} (17) & 0.55\% (1) & \textbf{10.00\%} (5) & 50.00\% (2) \\
+GLM-5.4 (`v1`) & 14.41\% (177) & 21.55\% (125) & 16.60\% (40) & 25.71\% (9) & 2.21\% (3) & 0.00\% (0) & 0.00\% (0) & 0.00\% (0) \\
+\textit{GLM-5.4 (`v2` fair)} & \textit{6.11\% (75)} & \textit{0.00\% (0)} & \textit{27.80\% (67)} & \textit{5.71\% (2)} & \textit{4.41\% (6)} & \textit{0.00\% (0)} & \textit{0.00\% (0)} & \textit{0.00\% (0)} \\
+MiniMax-M4 (`v2` fair) & 11.24\% (138) & 0.00\% (0) & 51.04\% (123) & 14.29\% (5) & 5.88\% (8) & 0.55\% (1) & 0.00\% (0) & 25.00\% (1) \\
+DeepSeek-V4.1 (`v2` fair) & 9.77\% (120) & 0.00\% (0) & 43.57\% (105) & 14.29\% (5) & 5.88\% (8) & 0.55\% (1) & 0.00\% (0) & 25.00\% (1) \\
+Kimi-K3.1 (`v2` fair) & 9.12\% (112) & 0.00\% (0) & 41.91\% (101) & 8.57\% (3) & 2.94\% (4) & 0.55\% (1) & 0.00\% (0) & \textbf{75.00\%} (3) \\
+Qwen3.5-397B (`v1`) & 3.50\% (43) & 2.59\% (15) & 10.79\% (26) & 2.86\% (1) & 0.00\% (0) & 0.55\% (1) & 0.00\% (0) & 0.00\% (0) \\
+RetroChimera (Top-1) & 3.50\% (43) & 0.00\% (0) & 14.94\% (36) & 0.00\% (0) & 2.21\% (3) & 2.20\% (4) & 0.00\% (0) & 0.00\% (0) \\
+Qwen3-235B (`v1`) & 2.36\% (29) & 1.21\% (7) & 8.71\% (21) & 2.86\% (1) & 0.00\% (0) & 0.00\% (0) & 0.00\% (0) & 0.00\% (0) \\
+Qwen4-35B (`v1`) & 1.47\% (18) & 0.00\% (0) & 6.64\% (16) & 5.71\% (2) & 0.00\% (0) & 0.00\% (0) & 0.00\% (0) & 0.00\% (0) \\
+Qwen3-8B (`v2` fair) & 0.57\% (7) & 0.00\% (0) & 2.49\% (6) & 2.86\% (1) & 0.00\% (0) & 0.00\% (0) & 0.00\% (0) & 0.00\% (0) \\
+R1-Distill-8B (`v2` fair) & 0.00\% (0) & 0.00\% (0) & 0.00\% (0) & 0.00\% (0) & 0.00\% (0) & 0.00\% (0) & 0.00\% (0) & 0.00\% (0) \\
+8B Base \twoe{} (\texttt{r72}) & 0.00\% (0) & 0.00\% (0) & 0.00\% (0) & 0.00\% (0) & 0.00\% (0) & 0.00\% (0) & 0.00\% (0) & 0.00\% (0) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
+% --- TABLE S5 ---
 \begin{table}[htbp]
 \centering
-\caption{\textbf{Multi-step neuro-symbolic AND--OR (\texttt{Exp~4}) and closed-loop 8B search results on \texttt{RetroBench-150} ($n=150$) and unsolved \texttt{FDA-99} ($n=99$).}}
-\label{tab:si_multistep}
-\small
+\caption{\textbf{Complete GRPO checkpoint trajectory (\texttt{Pre-RL SFT} $\to$ \texttt{r128}) on \texttt{heldout\_1228} with exact two-sided McNemar $p$-values versus \texttt{Pre-RL SFT}.} Discordant pairs shown as \texttt{+rescued/-regressed}.}
+\label{tab:si_ckpt}
+\scriptsize
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Checkpoint & Overall ($n=1,228$) & \onee{}/\twoe{} ($n=665$) & Asym.\ $R/S$ ($n=427$) & Biocatalysis ($n=136$) & OOD 0.40--0.60 ($n=162$) \\
+\midrule
+Pre-RL SFT & 58.14\% (714) & 82.41\% (548) & 37.70\% (161) & 3.68\% (5) & 44.44\% (72) \\
+\texttt{r32} & 58.47\% (+13/-9, $p=0.524$) & 83.16\% (+8/-3, $p=0.227$) & 37.00\% (+3/-6, $p=0.508$) & 5.15\% (+2/-0, $p=0.500$) & 45.68\% (+2/-0, $p=0.500$) \\
+\texttt{r48} & 58.79\% (+18/-10, $p=0.185$) & 83.16\% (+11/-6, $p=0.332$) & 37.94\% (+5/-4, $p=1.000$) & 5.15\% (+2/-0, $p=0.500$) & 46.30\% (+4/-1, $p=0.375$) \\
+\textbf{\texttt{r64} (Peak)} & \textbf{59.28\% (+24/-10, $p=0.0243$)} & \textbf{83.46\% (+11/-4, $p=0.119$)} & \textbf{38.64\% (+10/-6, $p=0.455$)} & \textbf{5.88\% (+3/-0, $p=0.250$)} & \textbf{46.91\% (+5/-1, $p=0.219$)} \\
+\texttt{r80} & 58.39\% (+8/-5, $p=0.581$) & 83.01\% (+6/-2, $p=0.289$) & 37.00\% (+0/-3, $p=0.250$) & 5.15\% (+2/-0, $p=0.500$) & 45.06\% (+1/-0, $p=1.000$) \\
+\texttt{r96} & 58.47\% (+14/-10, $p=0.541$) & 83.01\% (+8/-4, $p=0.388$) & 37.47\% (+5/-6, $p=1.000$) & 4.41\% (+1/-0, $p=1.000$) & 44.44\% (+2/-2, $p=1.000$) \\
+\texttt{r112} & 58.31\% (+7/-5, $p=0.774$) & 82.71\% (+4/-2, $p=0.688$) & 37.47\% (+2/-3, $p=1.000$) & 4.41\% (+1/-0, $p=1.000$) & 45.68\% (+2/-0, $p=0.500$) \\
+\texttt{r128} & 58.39\% (+12/-9, $p=0.664$) & 83.01\% (+7/-3, $p=0.344$) & 37.00\% (+3/-6, $p=0.508$) & 5.15\% (+2/-0, $p=0.500$) & 45.06\% (+3/-2, $p=1.000$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% --- TABLE S6 ---
+\begin{table}[htbp]
+\centering
+\caption{\textbf{Multi-benchmark planning ledger: RetroBench 2026 official verifier ($n=450$) and 6-benchmark \texttt{ChemCensor-DB-U3} \texttt{Solv-0/1/2} scaling ($n=740$).}}
+\label{tab:si_multibench}
+\scriptsize
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+\multicolumn{5}{l}{\textit{Part A: RetroBench 2026 Official Verifier (\replan{} Zero-Tool Policy)}} \\
+Split ($N$) & Stock Closed (P@1 / P@4) & Depth+Stock (P@1 / P@4) & Exact Patent (P@1 / P@4) & Official Pass@1 / @4 / @Any \\
+\midrule
+\texttt{heldout300} (300) & 100.0\% / 100.0\% & 97.67\% / 99.67\% & 36.67\% / 49.33\% & \textbf{79.33\% / 86.67\% / 90.00\%} \\
+\texttt{test150} (150) & 100.0\% / 100.0\% & 97.33\% / 100.0\% & 38.00\% / 48.00\% & \textbf{76.00\% / 83.33\% / 85.33\%} \\
+\midrule
+\multicolumn{5}{l}{\textit{Part B: Six-Benchmark \texttt{ChemCensor-DB-U3} Solvability Scaling (\texttt{S0 / S1 / S2} \%)}} \\
+Benchmark ($N$) & System & $B=1$ (\texttt{S0/S1/S2}) & $B=16$ (\texttt{S0/S1/S2}) & All Routes (\texttt{S0} / \texttt{S2}) \\
+\midrule
+URSA-drugs-100 (100) & \replan{} (Calibrated E-Critic) & 100.0 / 67.0 / 43.0 & 100.0 / 81.0 / 56.0 & 100 (100\%) / \textbf{57 (57.0\%)} \\
+ & \replan{} (w/o E-Critic \& Prob.) & 100.0 / 52.0 / 31.0 & 100.0 / 68.0 / 43.0 & 100 (100\%) / 44 (44.0\%) \\
+ & RetroChimera + Retro* & 100.0 / 68.0 / 46.0 & 100.0 / 81.0 / 57.0 & 100 (100\%) / 58 (58.0\%) \\
+ & Top 3 Frontier LLMs (MiniMax / Doubao / GLM) & --- & 15/14/11; 42/11/10; 17/7/5 & S2: 11\%, 10\%, 5\% \\
+ & Other 7 LLMs (Qwen3.5/V4-Pro/Kimi/Qwen3/4/V4.1/HY) & --- & S2 $\le 5.0\%$ & S2: 5\%, 3\%, 3\%, 2\%, 2\%, 1\%, 0\% \\
+URSA-expert-100 (100) & \replan{} (Calibrated E-Critic) & 100.0 / 54.0 / 19.0 & 100.0 / 76.0 / 35.0 & 100 (100\%) / \textbf{37 (37.0\%)} \\
+ & \replan{} (w/o E-Critic \& Prob.) & 100.0 / 33.0 / 7.0 & 100.0 / 52.0 / 20.0 & 100 (100\%) / 20 (20.0\%) \\
+ & RetroChimera + Retro* & 100.0 / 54.0 / 22.0 & 100.0 / 74.0 / 33.0 & 100 (100\%) / 33 (33.0\%) \\
+ & All 10 Frontier LLMs & --- & S2 $\le 2.0\%$ & S2: 2\% (GLM, MiniMax); 0\% (8 LLMs) \\
+RetroCast-CNV160 (160) & \replan{} vs.\ RetroChimera+Retro* & 99.4/91.3/85.6 vs 99.4/93.8/89.4 & 99.4/94.4/91.9 vs 99.4/95.0/93.8 & S2: 147 (91.9\%) vs 151 (94.4\%) \\
+PaRoutes-N5 (100) & \replan{} vs.\ RetroChimera+Retro* & 100/81/67 vs 100/86/75 & 100/99/85 vs 100/98/87 & S2: 86 (86.0\%) vs 89 (89.0\%) \\
+CbyD-240 (240) & \replan{} vs.\ RetroChimera+Retro* & 51.3/6.3/4.6 vs 50.0/7.9/5.0 & 51.3/10.8/7.1 vs 50.0/10.4/6.3 & S2: \textbf{17 (7.08\%)} vs 16 (6.67\%) \\
+SAR-40 (40) & \replan{} vs.\ GLM-5.4 / MiniMax-M4 & 85.0 / 85.0 / 85.0 & 85.0 vs 92.5 / 92.5 & S2: 34 (85.0\%) vs 37 (92.5\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% --- TABLE S7 ---
+\begin{table}[htbp]
+\centering
+\caption{\textbf{Multi-dimensional conditional green-synthesis metrics across planners and frontier LLMs.} Note the survivorship-bias contrast: LLMs report high conditional atom economy only because they close trivial 1--2-step routes ($n_{\text{closed}}=3$--$47$), whereas full-denominator effective yields collapse to $\le 11\%$ (Main Fig.~2e,h).}
+\label{tab:si_green}
+\scriptsize
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+System $\times$ Benchmark & $n_{\text{closed}}$ & AE (\%) & Baran (\%) & PG-Free (\%) & Conv.\ (\%) & Stereo (\%) & Mean LLS & Mean Rxns & $W_{\text{FG}} / WO_{\text{FG}}$ \\
+\midrule
+\replan{} (URSA-drugs-100) & 100 & 62.4 & 71.5 & 62.0 & 85.0 & 84.0 & 1.85 & 4.70 & 2.35 / 2.84 \\
+\replan{} (URSA-expert-100) & 100 & 50.3 & 61.9 & 49.0 & 100.0 & 69.0 & 2.00 & 6.57 & 1.83 / 2.20 \\
+\replan{} (SAR-40) & 34 & 90.7 & 100.0 & 100.0 & 0.0 & 100.0 & 1.00 & 1.00 & 2.86 / 3.39 \\
+w/o E-Critic (URSA-drugs) & 100 & 70.8 & 86.1 & 77.0 & 74.0 & 77.0 & 1.75 & 2.99 & 2.12 / 2.42 \\
+w/o E-Critic (URSA-expert) & 100 & 62.1 & 80.6 & 68.0 & 100.0 & 69.0 & 2.00 & 4.01 & 1.40 / 1.62 \\
+RetroChimera+Retro* (URSA-drugs) & 100 & 63.5 & 70.4 & 62.0 & 85.0 & 83.0 & 1.85 & 4.60 & 2.44 / 2.80 \\
+MiniMax-M4 (URSA-drugs) & 15 & 71.8 & 82.0 & 93.3 & 80.0 & 100.0 & 2.67 & 2.80 & 2.55 / 3.06 \\
+GLM-5.4 (URSA-drugs) & 17 & 77.2 & 88.8 & 88.2 & 70.6 & 94.1 & 2.71 & 2.82 & 2.35 / 2.80 \\
+Qwen3.5-397B (URSA-drugs) & 28 & 86.7 & 95.6 & 100.0 & 60.7 & 85.7 & 2.29 & 2.43 & 3.13 / 3.73 \\
+Doubao-Seed-2 (URSA-drugs) & 42 & 83.5 & 85.6 & 97.6 & 95.2 & 97.6 & --- & --- & --- \\
+DeepSeek-V4-Pro (URSA-drugs) & 4 & 92.8 & 100.0 & 100.0 & 25.0 & 100.0 & 1.25 & 1.50 & 2.67 / 3.33 \\
+Qwen3-235B / Qwen4-35B (URSA-drugs) & 47 / 35 & 88.3 / 91.8 & 61.5 / 45.5 & 100 / 97.1 & 83.0 / 74.3 & 87.2 / 85.7 & --- & --- & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+
+% --- TABLE S8 (LONGTABLE: ALL 29 PROMOTED RED-QUEEN AST RULES + 2 SEEDS) ---
+\scriptsize
+\begin{longtable}{@{}rlllrp{6.6cm}rr@{}}
+\caption{\textbf{Complete catalog of all 29 promoted executable Red-Queen AST rules (+ 2 Gen-0 seeds) from the 50-generation zero-leakage evolution sprint.} Validation ROC-AUC rose from $0.6983 \to 0.9697$; untouched heldout ($n=1,072$) ROC-AUC rose from $0.6845 \to 0.9477$ ($+26.3$ pp). Authors: DS = \texttt{DeepSeek-V4.1-Flash} (22 promoted), Qw = \texttt{Qwen3.5-397B} (7 promoted).}
+\label{tab:si_ast29}\\
+\toprule
+\# & Rule ID & Gen & Island & Auth/St & Physical Predicate Logic (Executable AST) & Val $\Delta$AUC & LOO $\Delta$AUC \\
+\midrule
+\endfirsthead
+\toprule
+\# & Rule ID & Gen & Island & Auth/St & Physical Predicate Logic (Executable AST) & Val $\Delta$AUC & LOO $\Delta$AUC \\
+\midrule
+\endhead
+\midrule
+\multicolumn{8}{r}{\textit{Continued on next page}} \\
+\endfoot
+\bottomrule
+\endlastfoot
+S1 & \texttt{SEED\_01\_HEAVY\_CONSERVED} & 0 & multistep & Seed/Act & Heavy-atom count near-conservation ($w=0.40$) & base & $+0.0588$ \\
+S2 & \texttt{SEED\_02\_SPIN\_PARITY} & 0 & radical\_1e & Seed/Act & Total unpaired electron spin-parity conservation ($w=0.40$) & base & $+0.0019$ \\
+\midrule
+1 & \texttt{RQ\_G1\_NOOP\_MASS\_SHUFFLE} & 1 & radical\_1e & DS/Act & Degenerate unimolecular no-op mass/TPSA shuffle ($|\Delta\mathrm{MW}|<2.5,\mathrm{AE}>0.995$) & $+0.0075$ & $+0.0095$ \\
+2 & \texttt{RQ\_G1\_STOICH\_FRAG\_LOSS} & 1 & radical\_1e & DS/Act & Unbalanced $>30$ Da silent leaving-group loss ($\mathrm{AE}<0.90,\mathrm{MR}>1.12$) & $+0.0205$ & $+0.0013$ \\
+3 & \texttt{RQ\_G1\_RADICAL\_REQUIRED} & 1 & radical\_1e & DS/Prn & Requires open-shell radical species in \onee{} steps & $+0.0540$ & pruned \\
+4 & \texttt{ADV\_G1\_MW\_STOICH\_COLLAPSE} & 1 & radical\_1e & Qw/Prn & Unimolecular $>50$ Da stoichiometric collapse & $+0.0378$ & pruned \\
+5 & \texttt{RQ\_G2\_ATOM\_ECON\_MASS\_CR} & 2 & chiral & DS/Act & Unphysical product mass creation ($\mathrm{AE}>1.02,\mathrm{MR}<0.98$) & $+0.0445$ & $\mathbf{+0.2317}$ \\
+6 & \texttt{RQ\_G2\_CHIRAL\_SILENT\_CR} & 2 & chiral & DS/Act & Silent stereocentre creation without explicit $R/S$ preservation/inversion & $+0.0604$ & $\mathbf{+0.0858}$ \\
+7 & \texttt{RQ\_G2\_1E\_RING\_CHIRAL\_OVR} & 2 & chiral & DS/Prn & Single \onee{} step simultaneously creating $>1$ ring and $>1$ stereocentre & $+0.0013$ & pruned \\
+8 & \texttt{ADV\_G2\_MW\_STOICH\_COLLAPSE} & 2 & chiral & Qw/Act & Heavy-atom loss in non-\onee{} steps ($-0.5(1-\text{heavy})(1-\text{is\_1e})$) & $+0.0007$ & $\mathbf{+0.0403}$ \\
+9 & \texttt{RQ\_G3\_POLAR\_STOICH\_LOSS} & 3 & biocatal & DS/Act & Multi-component condensation losing $>25$ Da, heteroatom, and $>10\ \text{\AA}^2$ TPSA & $+0.0102$ & $+0.0001$ \\
+10 & \texttt{RQ\_G3\_CHIRAL\_FSP3\_SHUFF} & 3 & biocatal & DS/Act & Mass/ring-neutral $F_{\mathrm{sp}^3}$ reshuffle ($|\Delta F_{\mathrm{sp}^3}|>0.08$) in asymmetric domain & $+0.0033$ & $-0.0020$ \\
+11 & \texttt{RQ\_G4\_MILD\_MASS\_CR\_RING} & 4 & multistep & DS/Act & Mild $>0.3\%$ mass gain while forming a ring with heavy atoms conserved & $+0.0006$ & $+0.0028$ \\
+12 & \texttt{RQ\_G6\_CHIRAL\_SILENT\_DEST} & 6 & chiral & DS/Act & Untagged stereocentre destruction with $sp^3\to sp^2$ collapse at constant mass & $+0.0008$ & $+0.0024$ \\
+13 & \texttt{ADV\_G6\_STEREO\_INV\_TRAP} & 6 & chiral & Qw/Prn & Claimed stereoinversion without matching chiral-centre delta & $+0.0012$ & pruned \\
+14 & \texttt{RQ\_G8\_BIO\_ECON\_POLAR\_GN} & 8 & multistep & DS/Prn & Mass loss $>20$ Da while simultaneously gaining $>10\ \text{\AA}^2$ TPSA and HBD & $+0.0015$ & pruned \\
+15 & \texttt{RQ\_G8\_HETERO\_MASS\_INCOH} & 8 & multistep & DS/Act & $\ge 3$ heteroatom count shift with $<30$ Da mass change at $\mathrm{AE}>0.95$ & $+0.0022$ & $+0.0006$ \\
+16 & \texttt{ADV\_G9\_BIO\_FSP3\_COLLAPSE} & 9 & radical\_1e & Qw/Prn & Biocatalytic $F_{\mathrm{sp}^3}$ collapse accompanied by heavy-atom loss & $+0.0005$ & pruned \\
+17 & \texttt{RQ\_G11\_ASYM\_CHIRAL\_TPSA} & 11 & biocatal & DS/Act & Asymmetric stereocentre loss + $>10\ \text{\AA}^2$ TPSA swing without stereo flags & $+0.0015$ & $-0.0031$ \\
+18 & \texttt{RQ\_G13\_CYCLIZ\_FRAG\_LOSS} & 13 & radical\_1e & DS/Act & Non-radical ring closure shedding $>30$ Da and heteroatom at $\mathrm{AE}<0.92$ & $+0.0015$ & $0.0000$ \\
+19 & \texttt{RQ\_G14\_CHIR\_BIO\_DEST\_TP} & 14 & chiral & DS/Act & Chiral/enzyme untagged stereocentre destruction + $>8\ \text{\AA}^2$ TPSA swing & $+0.0008$ & $-0.0014$ \\
+20 & \texttt{RQ\_G14\_STEREO\_INV\_ZERO} & 14 & chiral & DS/Act & Claimed stereoinversion at zero chiral, mass ($<2$ Da), and ring delta & $+0.0037$ & $\mathbf{+0.0135}$ \\
+21 & \texttt{ADV\_G15\_BIO\_MW\_COLLAPSE} & 15 & biocatal & Qw/Act & Biocatalytic $>50$ Da mass gain without heavy-atom conservation & $+0.0006$ & $-0.0014$ \\
+22 & \texttt{RQ\_G16\_RING\_CL\_MASS\_TP} & 16 & multistep & DS/Act & Intramolecular ring closure gaining mass ($\mathrm{AE}>1$) while losing $>3\ \text{\AA}^2$ TPSA & $+0.0018$ & $+0.0025$ \\
+23 & \texttt{ADV\_G21\_ASYM\_STEREO\_NUL} & 21 & radical\_1e & Qw/Act & Bimolecular asymmetric step with zero chiral delta and zero stereo flags & $+0.0012$ & $-0.0017$ \\
+24 & \texttt{RQ\_G23\_HEAVY\_MASS\_INCOH} & 23 & biocatal & DS/Act & $>30$ Da mass swing + heteroatom change despite \texttt{heavy\_conserved} $>0.85$ & $+0.0048$ & $+0.0003$ \\
+25 & \texttt{RQ\_G23\_CHIRAL\_NOOP\_PASS} & 23 & biocatal & DS/Act & Asymmetric no-op passthrough ($|\Delta\mathrm{MW}|<2$, zero ring/hetero/chiral delta) & $+0.0009$ & $+0.0002$ \\
+26 & \texttt{RQ\_G25\_HETERO\_ADD\_LOSS} & 25 & radical\_1e & DS/Act & Net heteroatom gain while product is lighter than reactant ($\Delta\mathrm{MW}<-2$) & $+0.0008$ & $+0.0001$ \\
+27 & \texttt{RQ\_G27\_MULTIHET\_INCOH} & 27 & biocatal & DS/Prn & Losing $\ge 3$ heteroatoms with $<14$ Da/atom mass loss & $+0.0010$ & pruned \\
+28 & \texttt{RQ\_G39\_HEAVY\_HET\_GAP} & 39 & biocatal & DS/Act & Sub-12 Da mass change per net heteroatom change when heavy conserved & $+0.0029$ & $+0.0067$ \\
+29 & \texttt{ADV\_G41\_BIO\_HET\_TPSA} & 41 & radical\_1e & Qw/Act & Biocatalytic heteroatom loss with $>10\ \text{\AA}^2$ TPSA gain at $\mathrm{AE}>0.90$ & $+0.0017$ & $+0.0007$ \\
+\end{longtable}
+\normalsize
+
+% --- TABLE S9 ---
+\begin{table}[htbp]
+\centering
+\caption{\textbf{100-round closed-loop Red-Queen co-evolution campaign (\texttt{Stage-2h v8}) key milestones.} 12,800 episodes (47.41~h on 4$\times$H20 = 189.62 GPU-h); 24 synchronized dual-model control cycles; 7 automated safety rollbacks at rounds 5, 21, 25, 45, 69, 77, and 89.}
+\label{tab:si_rq100}
+\scriptsize
+\begin{tabular}{@{}rrrrrrrl@{}}
+\toprule
+Round & Closure (\%) & Mean Reward & Step Critics & Route Leaves & AST Ver. & Rollbacks & Control Regime / Key Telemetry \\
+\midrule
+1 & 19.53 (25/128) & $+0.0689$ & 84 (R4) & 39 (R4) & v13 & 0 & \texttt{INIT}; $\beta_{\text{KL}}=0.04$, $\mathrm{lr}=10^{-6}$, $g_{\text{macro}}=0.768$, $c_{\text{pen}}=0.304$ \\
+5 & 21.88 (28/128) & $+0.0479$ & 84 & 39 & v13 & 1 & Overconstraint rollback \#1; $g_{\text{macro}}=0.910$, $c_{\text{pen}}=0.380$, $\mathrm{AE}=0.745$ \\
+20 & 0.00 (0/128) & $-0.1398$ & 81 & 37 & v13 & 1 & Collapse ($\|\nabla\|=5.127$, $\beta_{\text{KL}}=0.08$, $\mathrm{lr}=2\times 10^{-7}$); rollback \#2 at R21 \\
+72 & 14.84 (19/128) & $+0.0408$ & 55 & 38 & v15 & 5 & Coherent rebound; $g_{\text{macro}}=0.858$, $g_{\text{JEPA}}=0.580$, $c_{\text{pen}}=0.273$, $\mathrm{AE}=0.731$ \\
+96 & 5.47 (7/128) & $-0.1117$ & 38 & 37 & v15 & 7 & Final pruning cycle; $g_{\text{macro}}=0.896$, $g_{\text{JEPA}}=0.916$, $c_{\text{pen}}=0.434$ \\
+100 & 0.78 (1/128) & $-0.2239$ & 38 & 37 & v15 & 7 & Closed-shell \twoe{} headroom exhausted ($\beta_{\text{KL}}=0.025$, $\alpha_{\text{ent}}=0.013$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% --- TABLE S10 ---
+\begin{table}[htbp]
+\centering
+\caption{\textbf{Glorius-inspired \emph{in silico} competing-functional-group robustness matrix across all 14 reaction-class $\times$ spectator-FG pairs.} Pre-RL ($n=2,509$ rxns) vs.\ Post-RL co-evolution ($n=1,077$ rxns): 13/14 pairs improved; mean pass rate $60.31\% \to 72.90\%$ ($+12.59$ pp; median $+12.95$ pp; two-sided paired Wilcoxon $p=2.44\times 10^{-4}$, exact binomial $p=1.83\times 10^{-3}$).}
+\label{tab:si_glorius}
+\scriptsize
 \begin{tabular}{@{}llrrrrr@{}}
 \toprule
+Reaction Class & Spectator Functional Group & Pre Pass (\%) & Pre (pass/tot) & Post Pass (\%) & Post (pass/tot) & Gain (pp) \\
+\midrule
+Heterocycle & Free $-\mathrm{OH}$ & 16.3 & 7 / 43 & 40.0 & 2 / 5 & \textbf{$+23.7$} \\
+Amide / Acyl & Free $-\mathrm{OH}$ & 64.0 & 80 / 125 & 82.4 & 28 / 34 & \textbf{$+18.4$} \\
+Heterocycle & Heteroaromatic N & 21.1 & 27 / 128 & 37.9 & 11 / 29 & \textbf{$+16.8$} \\
+Alkene / Other & Free $-\mathrm{OH}$ & 69.8 & 245 / 351 & 86.5 & 134 / 155 & \textbf{$+16.7$} \\
+C--N / S$_{\text{N}}$Ar & Aryl Halide & 56.3 & 139 / 247 & 72.0 & 67 / 93 & \textbf{$+15.7$} \\
+Alkene / Other & Boron / Si / PG & 70.3 & 71 / 101 & 84.1 & 58 / 69 & \textbf{$+13.8$} \\
+Alkene / Other & Aryl Halide & 58.3 & 187 / 321 & 72.0 & 116 / 161 & \textbf{$+13.7$} \\
+Amide / Acyl & Aryl Halide & 73.7 & 137 / 186 & 85.9 & 67 / 78 & \textbf{$+12.2$} \\
+C--N / S$_{\text{N}}$Ar & Heteroaromatic N & 61.8 & 281 / 455 & 73.6 & 128 / 174 & \textbf{$+11.8$} \\
+Alkene / Other & Heteroaromatic N & 70.5 & 449 / 637 & 81.0 & 281 / 347 & \textbf{$+10.5$} \\
+C--N / S$_{\text{N}}$Ar & Free $-\mathrm{OH}$ & 60.4 & 81 / 134 & 69.4 & 25 / 36 & \textbf{$+9.0$} \\
+Amide / Acyl & Heteroaromatic N & 72.7 & 364 / 501 & 81.6 & 164 / 201 & \textbf{$+8.9$} \\
+C--N / S$_{\text{N}}$Ar & Boron / Si / PG & 70.0 & 14 / 20 & 77.8 & 14 / 18 & \textbf{$+7.8$} \\
+Amide / Acyl & Boron / Si / PG & 79.1 & 155 / 196 & 76.4 & 110 / 144 & $-2.7$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% --- TABLE S11 ---
+\begin{table}[htbp]
+\centering
+\caption{\textbf{FDA-2329 confounder-controlled multivariate logistic regressions, approval-era stratification, and strict stock / leaf-MW controlled step-economy cohorts.} Note: the $n=1,317$ strict multi-step ($\ge 2$ steps) cohort shares the identical Wilcoxon $p=7.03\times 10^{-20}$ as $n=2,221$ because all 904 single-step shared pairs are exact ties (zero difference). Max leaf MW across all 2,221 common drugs is matched ($284.55$ vs.\ $284.96$ Da, Wilcoxon $p=0.678$).}
+\label{tab:si_fda_controls}
+\scriptsize
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\multicolumn{6}{l}{\textit{Part A: Drug-Level Multivariate Logistic Regression for Solv-2 Failure ($n=1,907$ dated drugs, 1955--2024; fail rate 33.09\%)}} \\
+Predictor (per $+1$ SD) & Coef ($\beta$) & SE & Adjusted OR (aOR) & 95\% CI & Exact $p$-value \\
+\midrule
+Bertz Complexity (\texttt{bertz\_ct\_sd}) & $+0.4116$ & $0.1657$ & \textbf{1.5093} & $[1.0908,\, 2.0883]$ & $0.0130$ \\
+3D Saturation (\texttt{fsp3\_sd}) & $+0.3820$ & $0.0619$ & \textbf{1.4653} & $[1.2977,\, 1.6544]$ & $6.94\times 10^{-10}$ \\
+Molecular Weight (\texttt{mw\_sd}) & $+0.1484$ & $0.1210$ & $1.1600$ & $[0.9151,\, 1.4704]$ & $0.2200$ (ns) \\
+Ring Count (\texttt{rings\_sd}) & $+0.0892$ & $0.0877$ & $1.0933$ & $[0.9207,\, 1.2983]$ & $0.3088$ (ns) \\
+Approval Year (\texttt{approval\_year\_sd}) & $-0.0518$ & $0.0542$ & $0.9495$ & $[0.8539,\, 1.0558]$ & $0.3387$ (ns) \\
+\midrule
+\multicolumn{6}{l}{\textit{Part B: Reaction-Level Nonlocal Conflict Logistic Regression ($n=10,084$ S1-passing multi-FG rxns; fail rate 22.04\%)}} \\
+Molecular Weight (\texttt{mw\_sd}) & $+0.2609$ & $0.0290$ & \textbf{1.2981} & $[1.2263,\, 1.3741]$ & $< 10^{-16}$ \\
+Functional-Group Count (\texttt{fg\_count\_sd}) & $-0.1847$ & $0.0269$ & \textbf{0.8313} & $[0.7886,\, 0.8763]$ & $6.56\times 10^{-12}$ \\
+Max FG Bond Distance (\texttt{bond\_distance\_sd}) & $+0.0033$ & $0.0312$ & $1.0033$ & $[0.9438,\, 1.0665]$ & $0.9167$ (ns) \\
+\multicolumn{6}{l}{\textit{3D ETKDGv3 Conformer Audit ($n=369$ embedded: 100 fail vs.\ 269 pass): Median 3D inter-FG distance $10.54$ vs.\ $8.96$ \AA, $p=0.00183$.}} \\
+\midrule
+\multicolumn{6}{l}{\textit{Part C: Controlled Paired Step-Economy Sub-Cohorts (\replan{} vs.\ Pure RetroChimera+Retro*)}} \\
+Controlled Sub-Cohort & $n$ & RE Mean Steps & RC Mean Steps & $\Delta$ Steps (RE $-$ RC) & Paired Wilcoxon $p$ \\
+\midrule
+All Commonly Solved FDA & 2,221 & 2.454 & 2.661 & \textbf{$-0.208$} (242 vs.\ 106) & $7.03\times 10^{-20}$ \\
+Leaf-MW Controlled ($\mathrm{MW}_{\text{RE}}\le\mathrm{MW}_{\text{RC}}$) & 2,081 & 2.418 & 2.536 & \textbf{$-0.118$} (160 vs.\ 90) & $8.81\times 10^{-10}$ \\
+Strict Multi-Step ($\max\text{steps}\ge 2$) & 1,317 & 3.452 & 3.802 & \textbf{$-0.350$} (242 vs.\ 106) & $7.03\times 10^{-20}$ \\
+Strict Commodity Stock (all leaves $\le 200$ Da) & 545 & 2.097 & 2.206 & \textbf{$-0.108$} (37 vs.\ 12) & $2.00\times 10^{-4}$ \\
+Green-Waste / Commodity Stock (Solv-0 Paired) & 1,168 & 5.367 & 5.474 & \textbf{$-0.107$} (198 vs.\ 114) & $2.22\times 10^{-5}$ \\
+WHO ATC-J (Anti-infectives) & 182 & 2.550 & 2.962 & \textbf{$-0.412$} $[-0.616,-0.231]$ & $4.01\times 10^{-5}$ \\
+WHO ATC-L (Antineoplastics) & 211 & 2.536 & 2.834 & \textbf{$-0.299$} $[-0.488,-0.128]$ & $1.47\times 10^{-3}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% --- TABLE S12 ---
+\begin{table}[htbp]
+\centering
+\caption{\textbf{FDA-99 physical boundary taxonomy reconciliation and 16 named clinical drug case studies across all four regimes (Exp~4 neuro-symbolic AND--OR, \texttt{max\_expansions=140}).} Under the mutually exclusive hierarchical priority classifier (Macrocycle $\to$ Poly-Chiral $\ge 5$ $\to$ Polycyclic $\ge 4$R $\to$ Bridged/Exotic; Extended Data Fig.~5f), regime sizes are $24 / 47 / 21 / 7$ (vs.\ non-hierarchical structural classes $24 / 23 / 36 / 16$ in Main Text). \textdagger{} denotes drugs uniquely rescued by \replan{} AND--OR where Pure RC+Retro* failed.}
+\label{tab:si_fda99_cases}
+\scriptsize
+\begin{tabular}{@{}lllrrrrrrl@{}}
+\toprule
+Regime (RE / RC Solved) & FDA Drug Name & ChEMBL ID & Year & MW & BertzCT & Rings (Max) & Chiral & RE Steps & RC Steps \\
+\midrule
+Polycyclic $\ge 4$R & Cabergoline & CHEMBL1201087 & 1996 & 451.6 & 1013.3 & 4 (6) & 3 & 4 & 4 \\
+(14/21 vs.\ 16/21) & Benzhydrocodone & CHEMBL3137310 & 2018 & 403.5 & 1062.3 & 6 (6) & 4 & 4 & 4 \\
+ & Oxycodone & CHEMBL656 & 1950 & 315.4 & 732.0 & 5 (6) & 4 & 3 & 3 \\
+ & Ceftobiprole medocaril & CHEMBL1652606 & 2024 & 690.7 & 1827.3 & 6 (6) & 3 & --- & --- \\
+\midrule
+Macrocycles ($\ge 12$R) & Daptomycin & CHEMBL387675 & 2003 & 1620.7 & 4040.3 & 4 (31) & 13 & --- & 2 \\
+(0/24 vs.\ 1/24) & Oritavancin & CHEMBL1688530 & 2014 & 1793.1 & 5252.1 & 15 (16) & 22 & --- & --- \\
+ & Vancomycin & CHEMBL262777 & 1964 & 1449.3 & 4074.5 & 12 (16) & 18 & --- & --- \\
+ & Rezafungin & CHEMBL3989928 & 2023 & 1226.4 & 3035.5 & 7 (21) & 15 & --- & --- \\
+\midrule
+Poly-Chiral ($\ge 5$) & \textbf{Fluocortolone}\textdagger{} & CHEMBL251634 & --- & 376.5 & 742.6 & 4 (6) & 9 & \textbf{6} & --- \\
+(12/47 vs.\ 13/47) & \textbf{Bimatoprost}\textdagger{} & CHEMBL1200963 & 2001 & 415.6 & 673.0 & 2 (6) & 5 & \textbf{9} & --- \\
+ & Buprenorphine & CHEMBL511142 & 1981 & 467.7 & 1056.9 & 8 (6) & 7 & \textbf{5} & 8 \\
+ & Lurbinectedin & CHEMBL4297516 & 2020 & 784.9 & 2364.5 & 11 (10) & 7 & --- & --- \\
+\midrule
+Bridged / Exotic & \textbf{Gemeprost}\textdagger{} & CHEMBL1908315 & --- & 394.6 & 549.2 & 1 (5) & 4 & \textbf{8} & --- \\
+(3/7 vs.\ 3/7) & Dinoprostone & CHEMBL548 & 1977 & 352.5 & 468.7 & 1 (5) & 4 & \textbf{2} & 8 \\
+ & Alprostadil & CHEMBL495 & 1981 & 354.5 & 431.8 & 1 (5) & 4 & 8 & 3 \\
+ & Lubiprostone & CHEMBL1201134 & 2006 & 390.5 & 524.5 & 2 (6) & 4 & --- & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% --- TABLE S13 ---
+\begin{table}[htbp]
+\centering
+\caption{\textbf{Mega-scale GFN2-xTB 3D reaction-coordinate barrier audit stratified by all 6 benchmarks and 6 directed bond classes.} Contrasts all converged paired scans ($n=1,047$) against strictly verified interior transition-state saddles ($n=606$, $1.45<r^\ddagger<3.20$ \AA, post-TS drop $>0.5$ kcal/mol). One-sided paired Wilcoxon signed-rank $p$-values ($\Delta E^\ddagger_{\text{pred}} < \Delta E^\ddagger_{\text{ctrl}}$).}
+\label{tab:si_xtb_mega}
+\scriptsize
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+Stratum & All $n$ & All Win & All Pred & All Ctrl & All $p$ & Int.\ $n$ & Int.\ Win & Int.\ Pred & Int.\ Ctrl & Int.\ $p$ \\
+\midrule
+\multicolumn{11}{l}{\textit{Part A: Per-Benchmark Breakdown (All 6 Benchmarks)}} \\
+FDA-2329 & 527 & 63.00\% & 77.76 & 90.27 & $3.27\times 10^{-14}$ & 308 & 61.69\% & 73.69 & 84.65 & $7.63\times 10^{-8}$ \\
+URSA-drugs-100 & 122 & 59.02\% & 75.33 & 86.97 & $8.87\times 10^{-3}$ & 64 & 62.50\% & 72.38 & 92.65 & $8.80\times 10^{-3}$ \\
+URSA-expert-100 & 133 & 54.89\% & 82.15 & 88.53 & $1.91\times 10^{-1}$ & 72 & 55.56\% & 78.02 & 84.03 & $2.85\times 10^{-1}$ \\
+PaRoutes-N5 & 86 & 46.51\% & 68.11 & 62.52 & $2.84\times 10^{-1}$ & 53 & 41.51\% & 67.01 & 61.63 & $5.30\times 10^{-1}$ \\
+RetroCast-160 & 106 & 71.70\% & 69.08 & 98.53 & $2.08\times 10^{-6}$ & 51 & 76.47\% & 69.76 & 101.39 & $1.71\times 10^{-5}$ \\
+CbyD-240 & 73 & 58.90\% & 36.01 & 53.76 & $4.55\times 10^{-2}$ & 58 & 56.90\% & 38.19 & 48.59 & $1.88\times 10^{-1}$ \\
+\textbf{Total (All 6)} & \textbf{1,047} & \textbf{60.74\%} & \textbf{74.91} & \textbf{86.56} & $\mathbf{2.03\times 10^{-18}}$ & \textbf{606} & \textbf{60.07\%} & \textbf{69.81} & \textbf{83.20} & $\mathbf{1.10\times 10^{-10}}$ \\
+\midrule
+\multicolumn{11}{l}{\textit{Part B: Per-Directed-Bond-Class Breakdown (Median $r^\ddagger = 1.768$ \AA, Median WBO $= 1.006$ across 606 saddles)}} \\
+$\mathrm{N}\to\mathrm{C}$ & 478 & 64.02\% & 88.46 & 100.97 & $5.66\times 10^{-14}$ & 275 & 64.00\% & 88.15 & 99.19 & $1.35\times 10^{-9}$ \\
+$\mathrm{O}\to\mathrm{C}$ & 188 & 65.96\% & 79.07 & 90.22 & $1.41\times 10^{-8}$ & 114 & 65.79\% & 80.60 & 89.03 & $7.32\times 10^{-5}$ \\
+$\mathrm{C}\to\mathrm{C}$ & 143 & 49.65\% & 38.59 & 41.06 & $4.71\times 10^{-1}$ & 98 & 48.98\% & 36.16 & 37.00 & $5.76\times 10^{-1}$ \\
+$\mathrm{C}\to\mathrm{O}$ & 50 & 58.00\% & 21.68 & 34.88 & $1.66\times 10^{-1}$ & 34 & 52.94\% & 21.51 & 28.80 & $5.07\times 10^{-1}$ \\
+$\mathrm{C}\to\mathrm{N}$ & 29 & 34.48\% & 43.08 & 28.83 & $8.81\times 10^{-1}$ & 20 & 45.00\% & 46.91 & 33.70 & $7.85\times 10^{-1}$ \\
+S/B/X (Other) & 159 & 60.38\% & 63.11 & 75.45 & $3.04\times 10^{-3}$ & 65 & 58.46\% & 61.18 & 71.64 & $2.26\times 10^{-2}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% --- TABLE S14 ---
+\begin{table}[htbp]
+\centering
+\caption{\textbf{Full-universe dual Fukui electronic alignment audit ($n=2,204$) and complete 12-step $(-)$-monomorine~I GFN2-xTB/ALPB reaction-coordinate table (\texttt{S1}--\texttt{S12}).}}
+\label{tab:si_fukui_mono}
+\scriptsize
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+\multicolumn{8}{l}{\textit{Part A: Full-Universe Dual Fukui Audit by Benchmark ($n=2,204$) and Major Donor Element ($n=2,191$; +13 rare B/Cl/P/Sn)}} \\
+Benchmark / Element & $n$ & Downhill (\%) & Donor $f^-$ Top-3 & Acc.\ $f^+$ Top-3 & Med.\ Donor Pct & Med.\ $\Delta f$ / $f^-$ & Mann--Whitney $p$ \\
+\midrule
+FDA-2329 & 1,133 & 91.62\% & 78.64\% & 30.45\% & 100.0\% & $\Delta f = 0.119$ & $2.09\times 10^{-184}$ \\
+URSA-drugs-100 & 244 & 87.30\% & 70.49\% & 31.15\% & 92.3\% & $\Delta f = 0.085$ & $5.20\times 10^{-29}$ \\
+URSA-expert-100 & 243 & 87.65\% & 72.84\% & 16.46\% & 95.7\% & $\Delta f = 0.075$ & $4.25\times 10^{-31}$ \\
+PaRoutes-N5 & 165 & 90.91\% & 60.61\% & 39.39\% & 90.5\% & $\Delta f = 0.083$ & $7.40\times 10^{-27}$ \\
+RetroCast-160 & 231 & 85.71\% & 67.10\% & 32.03\% & 95.2\% & $\Delta f = 0.087$ & $5.43\times 10^{-28}$ \\
+CbyD-240 & 188 & 87.77\% & 71.81\% & 42.55\% & 100.0\% & $\Delta f = 0.126$ & $2.38\times 10^{-30}$ \\
+\textbf{All 6 Benchmarks} & \textbf{2,204} & \textbf{89.70\%} & \textbf{73.96\%} & \textbf{30.85\%} & \textbf{100.0\%} & --- & $\mathbf{< 10^{-300}}$ \\
+\addlinespace[2pt]
+Donor O / N / C / S / Pd & 946/668/489/70/18 & 93/94/78/91/94\% & 87/73/47/100/100\% & --- & 100/92/80/100/100\% & $f^- = 0.21/0.09/0.05/0.34/0.51$ & --- \\
+\midrule
+\multicolumn{8}{l}{\textit{Part B: Complete 12-Step $(-)$-Monomorine~I GFN2-xTB/ALPB Reaction-Coordinate Audit (\texttt{S1}--\texttt{S12})}} \\
+Step & \multicolumn{2}{l}{Reaction description} & \multicolumn{2}{l}{Solvation model} & $r^\ddagger$ (\AA) & $E_a$ (kcal/mol) & $\Delta E_{\text{rxn}}$ (kcal/mol) \\
+\midrule
+S1 / S2 / S3 & \multicolumn{2}{l}{Iminium add.\ / Intramol.\ S$_{\text{N}}$2 / $N$-Boc cleavage} & \multicolumn{2}{l}{ALPB THF / Gas / ALPB CH$_2$Cl$_2$} & 2.44 / 2.25 / 2.74 & 3.2 / 13.1 / 30.2 & $-41.2$ / $-0.6$ / $+30.1$ \\
+S4 / S5 / S6 & \multicolumn{2}{l}{$O$-Mesylation / Ketone red.\ / MeMgBr add.} & \multicolumn{2}{l}{ALPB CH$_2$Cl$_2$ / Gas / Gas} & 2.57 / 2.01 / 1.68 & 1.4 / 24.8 / 30.4 & $-45.4$ / $-12.1$ / $-53.3$ \\
+S7 / S8 / S9 & \multicolumn{2}{l}{Weinreb coupling / Ester hydr.\ / Alkene H$_2$} & \multicolumn{2}{l}{ALPB CH$_2$Cl$_2$ / H$_2$O / MeOH (no Pd)} & 2.86 / 2.94 / 2.02 & 6.2 / 3.4 / 3.1 & $-8.4$ / $+1.9$ / $-1.9$ \\
+S10 / S11 / S12 & \multicolumn{2}{l}{HWE olefination / Enol ether hydr.\ / Wittig} & \multicolumn{2}{l}{ALPB THF / H$_2$O / ALPB THF} & 2.70 / 2.53 / 2.57 & 3.6 / 8.8 / 4.4 & $-12.0$ / $-3.6$ / $-48.8$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% --- TABLE S15 ---
+\begin{table}[htbp]
+\centering
+\caption{\textbf{Multi-step neuro-symbolic AND--OR (\texttt{Exp~4}) summary and in-house zero-leakage 59-rule chemoselectivity taxonomy.}}
+\label{tab:si_multistep_rules}
+\scriptsize
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+\multicolumn{7}{l}{\textit{Part A: Multi-Step Neuro-Symbolic AND--OR (\texttt{Exp~4}) and Closed-Loop 8B Search on \texttt{RetroBench-150} and \texttt{FDA-99}}} \\
 Suite & Planner / Policy & Solved ($n$) & Closure (\%) & Closed routes & Mean steps / Valid & vLLM calls \\
 \midrule
 RetroBench-150 & \replan{} AND--OR & 150/150 & 100.00 & 2,280 & 2.69 min steps & 69,080 \\
 RetroBench-150 & Pure RC + Retro* & 150/150 & 100.00 & 2,327 & 2.68 min steps & 0 \\
-RetroBench-150 & Static Base 8B (Closed-Loop) & 19/150 & 12.67 & 19 & 2.02 valid steps & --- \\
-RetroBench-150 & Pre-RL SFT 8B (Closed-Loop) & 6/150 & 4.00 & 6 & 1.50 valid steps & --- \\
-RetroBench-150 & Co-Evolved 8B (Closed-Loop) & 5/150 & 3.33 & 5 & 2.16 valid steps & --- \\
-\midrule
+RetroBench-150 & Static Base / SFT / Co-Ev 8B & 19 / 6 / 5 & 12.7 / 4.0 / 3.3 & 19 / 6 / 5 & 2.02 / 1.50 / 2.16 valid & --- \\
 FDA-99 Clinical & \replan{} AND--OR & 29/99 & 29.29 & 444 & 4.86 min steps & 40,331 \\
 FDA-99 Clinical & Pure RC + Retro* & 33/99 & 33.33 & 468 & 5.03 min steps & 0 \\
-FDA-99 Clinical & Static Base 8B (Closed-Loop) & 7/99 & 7.07 & 7 & 1.22 valid steps & --- \\
-FDA-99 Clinical & Pre-RL SFT 8B (Closed-Loop) & 2/99 & 2.02 & 2 & 0.62 valid steps & --- \\
-FDA-99 Clinical & Co-Evolved 8B (Closed-Loop) & 2/99 & 2.02 & 2 & 0.93 valid steps & --- \\
+FDA-99 Clinical & Static Base / SFT / Co-Ev 8B & 7 / 2 / 2 & 7.1 / 2.0 / 2.0 & 7 / 2 / 2 & 1.22 / 0.62 / 0.93 valid & --- \\
+\midrule
+\multicolumn{7}{l}{\textit{Part B: In-House Zero-Leakage 59-Rule Chemoselectivity Library (\texttt{configs/chemoselectivity\_rules\_v1.json}, cap $0.55$/step)}} \\
+Category & Rule IDs & Count & Penalty Range & \multicolumn{3}{l}{Representative Chemical Incompatibilities Checked} \\
+\midrule
+Electrophile--nucleophile clash & \texttt{CS01}--\texttt{CS10} & 10 & $-0.20$ to $-0.30$ & \multicolumn{3}{l}{$-\mathrm{SO}_2\mathrm{F}/\mathrm{COCl}/\mathrm{SO}_2\mathrm{Cl}/\mathrm{NCO}/\mathrm{CHO}/\text{epoxide/anhydride/Michael/R-X}$ + free amine/OH/SH} \\
+Orthogonal PG / harsh cond. & \texttt{CS11}, \texttt{CS21} & 2 & $-0.18$ to $-0.20$ & \multicolumn{3}{l}{Unprotected boronic acid or diazo/azide under acyl/sulfonyl chloride} \\
+Reagent incompatibility & \texttt{CS12}, \texttt{CS23} & 2 & $-0.24$ to $-0.28$ & \multicolumn{3}{l}{$\mathrm{SOCl}_2$ with unprotected amine/phenol; alkyl halide with free $-\mathrm{NH}-$} \\
+Competing halide / nucleophile & \texttt{CS13}--\texttt{CS15}, \texttt{CS22} & 4 & $-0.18$ to $-0.22$ & \multicolumn{3}{l}{Competing aryl Br/I; competing amine/phenol/thiol in amide or ether coupling} \\
+Implausible naked ion / radical & \texttt{CS16}--\texttt{CS19} & 4 & $-0.30$ to $-0.35$ & \multicolumn{3}{l}{Naked $[\mathrm{C}^-]$, $[\mathrm{C}^+]$, $[\mathrm{NH}_2^-]/[\mathrm{H}^-]/[\mathrm{O}^{2-}]$, standalone radical in \twoe{} mode} \\
+Polyfunctional crowding & \texttt{CS20} & 1 & $-0.22$ & \multicolumn{3}{l}{$\ge 3$ unprotected polar FGs surviving simultaneously in bimolecular coupling} \\
+AutoMech-Reward self-evolved & \texttt{CS24\_AUTO}--\texttt{CS59\_AUTO} & 36 & $-0.15$ to $-0.30$ & \multicolumn{3}{l}{Phenol halogenation, $\alpha$-halo imine hydrolysis, intramolecular halohydrin/amino-alcohol cyclizations} \\
 \bottomrule
 \end{tabular}
 \end{table}
-
-\section*{Supplementary Note 1: Prompt Protocols and Verifiable Reward}
-All external frontier LLM evaluations under the fair untruncated protocol (\texttt{v2}) provided three domain-matched training exemplars (strictly drawn from the 18,811 training set with zero InChIKey-14 overlap with the 1,228 heldout test set) and expanded token budgets to \texttt{max\_tokens=6144} for external thinking APIs (\texttt{MiniMax-M4}, \texttt{DeepSeek-V4.1-Flash}, \texttt{Kimi-K3.1-Pro}, \texttt{GLM-5.4}) and \texttt{max\_new\_tokens=1024} for local 8B baselines (\texttt{Qwen3-8B}, \texttt{DeepSeek-R1-Distill-Llama-8B}). Models were instructed to return a strict JSON object \texttt{\{"precursors": ["SMILES\_1", ...], "mechanism": "1e/2e/asymmetric/biocatalytic"\}}.
-
-For RL post-training (GRPO on \texttt{Qwen3-8B}), the verifiable endpoint reward combines: (i) RDKit sanitization and atom/valence conservation; (ii) canonical precursor multiset $F_1$; (iii) symmetry-invariant tetrahedral $R/S$ and alkene $E/Z$ stereochemical match; and (iv) active symbolic critic penalties from the pruned AST verifier.
-
-\section*{Supplementary Note 2: Red-Queen AST Critics and ChemCensor Tiers}
-Executable Red-Queen critics are pure Python AST predicates operating on RDKit molecular graphs (zero neural weights), constrained to bounded syntax depth and verified against a strict anti-reward-hacking validation gate ($\Delta\mathrm{ROC\text{-}AUC} \ge +0.04$ pp on held-out validation splits). Across 50 zero-leakage generations, 326 proposals yielded 29 promoted rules and 297 vetoed proposals (validation ROC-AUC $0.698 \to 0.970$; heldout $0.6845 \to 0.9477$).
-
-ChemCensor evaluates every multi-step route across three cumulative physical tiers: \texttt{Solv-0} (topological stock closure to commercial building blocks), \texttt{Solv-1} (local reaction-centre validity, valence, and stoichiometry), and \texttt{Solv-2} (global nonlocal chemoselectivity across all spectator functional groups, protecting-group compatibility, and redox/acid--base tolerance).
 
 \end{document}
