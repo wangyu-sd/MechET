@@ -1,0 +1,188 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{titlesec}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
+
+\captionsetup{font=small,labelfont=bf,labelsep=period}
+\renewcommand{\tablename}{Supplementary Table}
+\titleformat{\section}{\large\bfseries\sffamily}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalsize\bfseries\sffamily}{\thesubsection}{0.6em}{}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+
+\newcommand{\replan}{\textsc{Retro-E-Plan}}
+\newcommand{\twoe}{\ensuremath{2\mathrm{e}^-}}
+\newcommand{\onee}{\ensuremath{1\mathrm{e}^-}}
+\newcommand{\onetwoe}{\ensuremath{1\mathrm{e}^-/2\mathrm{e}^-}}
+
+\title{\Large\bfseries\sffamily Supplementary Information\\[0.3em]
+\large Retrosynthetic planning through open-system electron-flow reasoning and co-evolving mechanistic critics}
+\author{\normalsize\sffamily Yu Wang, Shenyao Peng, Liuzhenghao Lv, Hao Li, Jingjie Zhang, Yuyang Liu, Yutian Liu, Li Yuan \& Yonghong Tian}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section*{Contents}
+\begin{itemize}
+  \item \textbf{Supplementary Table 1}: Complete 14-model external frontier benchmark breakdown ($n=1,228$) including fair untruncated 3-shot re-evaluations and zero-Murcko OOD ($n=147$).
+  \item \textbf{Supplementary Table 2}: 12-source unified \onetwoe{} curriculum cleaning and InChIKey-14 zero-leakage audit ledger.
+  \item \textbf{Supplementary Table 3}: Comprehensive statistical rigor, confounder controls, strict stock ablations, and mega-scale quantum audit summary.
+  \item \textbf{Supplementary Table 4}: Complete 12-step $(-)$-monomorine~I GFN2-xTB/ALPB solvated reaction-coordinate and barrier table (\texttt{S1}--\texttt{S12}).
+  \item \textbf{Supplementary Table 5}: Multi-step neuro-symbolic AND--OR (\texttt{Exp~4}) and closed-loop 8B planning summary on \texttt{RetroBench-150} and \texttt{FDA-99}.
+  \item \textbf{Supplementary Note 1}: Exact evaluation prompt templates (zero-shot and fair 3-shot) and verifiable endpoint reward formulation.
+  \item \textbf{Supplementary Note 2}: Executable Red-Queen AST critic grammar, anti-reward-hacking validation gate, and ChemCensor \texttt{Solv-0/1/2} tier definitions.
+\end{itemize}
+
+\section*{Supplementary Tables}
+
+\begin{table}[htbp]
+\centering
+\caption{\textbf{Complete 14-model evaluation on the zero-leakage external frontier benchmark ($n=1,228$).} Thinking APIs (\texttt{MiniMax-M4}, \texttt{DeepSeek-V4.1}, \texttt{Kimi-K3.1}, \texttt{GLM-5.4}) and same-scale open-8B baselines (\texttt{Qwen3-8B}, \texttt{R1-Distill-8B}) were re-evaluated under the fair untruncated 3-shot protocol (\texttt{max\_tokens=6144} for APIs; \texttt{1024} for local 8B); \texttt{GLM-5.4} reports its stronger zero-shot score (14.41\%; fair 3-shot exact 6.11\%, valid 46.58\%). Zero-Murcko OOD evaluates the $n=147$ targets with strictly unseen Bemis--Murcko scaffolds.}
+\label{tab:si_14models}
+\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Model & Protocol & Valid (\%) & Exact (\%) & \onee{} Rad.\ (\%) & Asym.\ $R/S$ (\%) & Zero-Murcko (\%) \\
+\midrule
+\textbf{Co-Evolved 8B (\texttt{r64})} & Greedy Top-1 & \textbf{97.72} & \textbf{59.28} & \textbf{83.46} & \textbf{38.41} & \textbf{9.52} \\
+Pre-RL SFT 8B & Greedy Top-1 & 97.48 & 58.14 & 82.41 & 37.47 & 8.16 \\
+Doubao-Seed-2.0-Lite & Zero-shot API & 93.32 & 27.44 & 38.65 & 15.22 & 6.80 \\
+GLM-5.4 & Zero-shot API & 30.54 & 14.41 & 20.45 & 9.60 & 0.68 \\
+MiniMax-M4 & Fair 3-shot (6144) & 25.16 & 11.24 & 0.75 & 29.04 & 4.76 \\
+DeepSeek-V4.1-Flash & Fair 3-shot (6144) & 40.15 & 9.77 & 0.75 & 24.82 & 5.44 \\
+Kimi-K3.1-Pro & Fair 3-shot (6144) & 32.08 & 9.12 & 0.45 & 24.12 & 2.04 \\
+Qwen3.5-397B-A17B & Zero-shot API & 81.84 & 3.50 & 2.41 & 6.32 & 2.04 \\
+RetroChimera (Specialist) & Top-1 Ensemble & 100.00 & 3.50 & 0.00 & 9.37 & 0.68 \\
+Qwen3-235B-A22B & Zero-shot API & 86.24 & 2.36 & 1.20 & 4.92 & 0.00 \\
+Qwen4-35B-A3B & Zero-shot API & 72.15 & 1.47 & 0.30 & 3.75 & 0.00 \\
+Qwen3-8B (Open Base) & Fair 3-shot (1024) & 81.68 & 0.57 & 0.15 & 1.41 & 0.00 \\
+DeepSeek-R1-Distill-8B & Fair 3-shot (1024) & 7.49 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Static \twoe{} Base 8B & Greedy Top-1 & 100.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{\textbf{Audited 12-source unified \onetwoe{} curriculum cleaning and InChIKey-14 zero-leakage ledger.} Every heldout product molecule ($n=1,228$) is strictly disjoint from all 18,811 training targets by InChIKey-14 connectivity block.}
+\label{tab:si_corpus}
+\small
+\begin{tabular}{@{}llrrl@{}}
+\toprule
+Domain & Source corpus & Train ($n$) & Heldout ($n$) & Audit filter applied \\
+\midrule
+Multi-step tree & Hard-FG / Milestones / Targets & 6,600 & --- & Stock-closed, conserved routes \\
+Elementary \onetwoe{} & ChemSelML Radical C--H & 5,863 & 580 & Purged 31,919 small fragments \\
+Elementary \onetwoe{} & Radical \onee{} HAT/BDE & 504 & 50 & Balanced spin \& heavy atoms \\
+Elementary \onetwoe{} & Atom-mapped E2/S$_{\text{N}}$2 Polar & 374 & 35 & Exact leaving-group conservation \\
+Asymmetric catalysis & AHO Asym.\ Hydrogenation & 2,285 & 241 & Purged 2,397 unmapped/racemic \\
+Asymmetric catalysis & Chiral Rhea Biocatalysis & 1,736 & 182 & Explicit $R/S$ stereocentre check \\
+Asymmetric catalysis & Asym.\ Electrochemical C--H & 35 & 4 & Verified enantioselectivity \\
+Biocatalysis \& hard & Rhea Biocatalysis & 1,310 & 136 & Purged 18,514 invalid/outliers \\
+Biocatalysis \& hard & FDA-99 / Buchwald--Hartwig & 104 & --- & Clinical physics boundary set \\
+\midrule
+\textbf{Total audited} & \textbf{12 sources across 4 domains} & \textbf{18,811} & \textbf{1,228} & \textbf{Zero InChIKey-14 overlap} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{\textbf{Summary of debiased clinical controls, confounder regressions, strict stock ablations, and mega-scale quantum-chemical audits.}}
+\label{tab:si_stats}
+\small
+\begin{tabular}{@{}llrrl@{}}
+\toprule
+Audit pillar & Cohort / Test & Sample ($n$) & Effect size & Exact $p$-value \\
+\midrule
+Drug Solv-2 failure logit & Bertz complexity (per SD) & 1,907 & $\mathrm{aOR}=1.51$ & $p = 0.0130$ \\
+Drug Solv-2 failure logit & 3D $\mathrm{Fsp}^3$ saturation (per SD) & 1,907 & $\mathrm{aOR}=1.47$ & $p = 6.9 \times 10^{-10}$ \\
+Drug Solv-2 failure logit & Approval year (per SD) & 1,907 & $\mathrm{aOR}=0.95$ & $p = 0.3387$ (ns) \\
+Rxn nonlocal conflict logit & Molecular weight (per SD) & 10,084 & $\mathrm{aOR}=1.30$ & $p < 10^{-15}$ \\
+Rxn nonlocal conflict logit & Topological bond distance (per SD) & 10,084 & $\mathrm{aOR}=1.003$ & $p = 0.9167$ (ns) \\
+3D ETKDGv3 distance & Fail vs.\ pass inter-FG span & 369 & $10.54$ vs.\ $8.96$~\AA & $p = 0.0018$ \\
+Strict multi-step economy & Routes with $\ge 2$ steps & 1,317 & $\Delta = -0.350$ steps & $p = 7.0 \times 10^{-20}$ \\
+Leaf-MW-controlled economy & \replan{} leaf MW $\le$ Pure RC & 2,081 & $\Delta = -0.118$ steps & $p = 8.8 \times 10^{-10}$ \\
+Strict commodity stock & All leaves $\mathrm{MW}\le 200$ Da & 545 & $\Delta = -0.108$ steps & $p = 2.0 \times 10^{-4}$ \\
+Green waste-to-drug economy & Paired waste-feedstock routes & 1,168 & $\Delta = -0.107$ steps & $p = 2.2 \times 10^{-5}$ \\
+Mega-scale GFN2-xTB (all) & Pred.\ vs.\ bystander barrier & 1,047 & $74.9$ vs.\ $86.6$ kcal/mol & $p = 2.0 \times 10^{-18}$ \\
+Mega-scale GFN2-xTB (saddles) & Verified interior saddles & 606 & $69.8$ vs.\ $83.2$ kcal/mol & $p = 2.2 \times 10^{-10}$ \\
+Full-universe Fukui alignment & Pred.\ vs.\ null $\Delta f$ & 2,204 & $89.7\%$ downhill & $p < 10^{-300}$ \\
+Frontier RL vs.\ SFT & Exact paired McNemar (\texttt{r64}) & 1,228 & $+1.14$ pp (24 vs.\ 10) & $p = 0.0243$ \\
+Frontier RL vs.\ SFT (OOD) & Novel $0.40$--$0.60$ Tanimoto & 162 & $+2.47$ pp (5 vs.\ 1) & $p = 0.2188$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{\textbf{Complete 12-step $(-)$-monomorine~I GFN2-xTB reaction-coordinate audit (\texttt{S1}--\texttt{S12}).} Implicit ALPB solvation was applied to 9/12 steps; \texttt{S2}, \texttt{S5}, and \texttt{S6} reflect gas-phase constrained scans, and \texttt{S9} models uncatalyzed $\mathrm{H}_2$ addition in ALPB methanol without explicit Pd surface.}
+\label{tab:si_mono12}
+\small
+\begin{tabular}{@{}lllrrr@{}}
+\toprule
+Step & Reaction description & Solvation model & $r^\ddagger$ (\AA) & $E_a$ (kcal/mol) & $\Delta E_{\text{rxn}}$ (kcal/mol) \\
+\midrule
+S1 & Iminium C--C addition & ALPB THF & 2.44 & 3.2 & $-41.2$ \\
+S2 & Intramolecular S$_{\text{N}}$2 cyclization & Gas-phase & 2.25 & 13.1 & $-0.6$ \\
+S3 & $N$-Boc cleavage & ALPB $\mathrm{CH}_2\mathrm{Cl}_2$ & 2.74 & 30.2 & $+30.1$ \\
+S4 & $O$-Mesylation & ALPB $\mathrm{CH}_2\mathrm{Cl}_2$ & 2.57 & 1.4 & $-45.4$ \\
+S5 & Ketone reduction & Gas-phase & 2.01 & 24.8 & $-12.1$ \\
+S6 & MeMgBr Grignard addition & Gas-phase & 1.68 & 30.4 & $-53.3$ \\
+S7 & Weinreb amide coupling & ALPB $\mathrm{CH}_2\mathrm{Cl}_2$ & 2.86 & 6.2 & $-8.4$ \\
+S8 & Ester hydrolysis & ALPB $\mathrm{H}_2\mathrm{O}$ & 2.94 & 3.4 & $+1.9$ \\
+S9 & Alkene hydrogenation & ALPB MeOH (no Pd) & 2.02 & 3.1 & $-1.9$ \\
+S10 & HWE olefination & ALPB THF & 2.70 & 3.6 & $-12.0$ \\
+S11 & Enol ether hydrolysis & ALPB $\mathrm{H}_2\mathrm{O}$ & 2.53 & 8.8 & $-3.6$ \\
+S12 & Wittig homologation & ALPB THF & 2.57 & 4.4 & $-48.8$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{\textbf{Multi-step neuro-symbolic AND--OR (\texttt{Exp~4}) and closed-loop 8B search results on \texttt{RetroBench-150} ($n=150$) and unsolved \texttt{FDA-99} ($n=99$).}}
+\label{tab:si_multistep}
+\small
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Suite & Planner / Policy & Solved ($n$) & Closure (\%) & Closed routes & Mean steps / Valid & vLLM calls \\
+\midrule
+RetroBench-150 & \replan{} AND--OR & 150/150 & 100.00 & 2,280 & 2.69 min steps & 69,080 \\
+RetroBench-150 & Pure RC + Retro* & 150/150 & 100.00 & 2,327 & 2.68 min steps & 0 \\
+RetroBench-150 & Static Base 8B (Closed-Loop) & 19/150 & 12.67 & 19 & 2.02 valid steps & --- \\
+RetroBench-150 & Pre-RL SFT 8B (Closed-Loop) & 6/150 & 4.00 & 6 & 1.50 valid steps & --- \\
+RetroBench-150 & Co-Evolved 8B (Closed-Loop) & 5/150 & 3.33 & 5 & 2.16 valid steps & --- \\
+\midrule
+FDA-99 Clinical & \replan{} AND--OR & 29/99 & 29.29 & 444 & 4.86 min steps & 40,331 \\
+FDA-99 Clinical & Pure RC + Retro* & 33/99 & 33.33 & 468 & 5.03 min steps & 0 \\
+FDA-99 Clinical & Static Base 8B (Closed-Loop) & 7/99 & 7.07 & 7 & 1.22 valid steps & --- \\
+FDA-99 Clinical & Pre-RL SFT 8B (Closed-Loop) & 2/99 & 2.02 & 2 & 0.62 valid steps & --- \\
+FDA-99 Clinical & Co-Evolved 8B (Closed-Loop) & 2/99 & 2.02 & 2 & 0.93 valid steps & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section*{Supplementary Note 1: Prompt Protocols and Verifiable Reward}
+All external frontier LLM evaluations under the fair untruncated protocol (\texttt{v2}) provided three domain-matched training exemplars (strictly drawn from the 18,811 training set with zero InChIKey-14 overlap with the 1,228 heldout test set) and expanded token budgets to \texttt{max\_tokens=6144} for external thinking APIs (\texttt{MiniMax-M4}, \texttt{DeepSeek-V4.1-Flash}, \texttt{Kimi-K3.1-Pro}, \texttt{GLM-5.4}) and \texttt{max\_new\_tokens=1024} for local 8B baselines (\texttt{Qwen3-8B}, \texttt{DeepSeek-R1-Distill-Llama-8B}). Models were instructed to return a strict JSON object \texttt{\{"precursors": ["SMILES\_1", ...], "mechanism": "1e/2e/asymmetric/biocatalytic"\}}.
+
+For RL post-training (GRPO on \texttt{Qwen3-8B}), the verifiable endpoint reward combines: (i) RDKit sanitization and atom/valence conservation; (ii) canonical precursor multiset $F_1$; (iii) symmetry-invariant tetrahedral $R/S$ and alkene $E/Z$ stereochemical match; and (iv) active symbolic critic penalties from the pruned AST verifier.
+
+\section*{Supplementary Note 2: Red-Queen AST Critics and ChemCensor Tiers}
+Executable Red-Queen critics are pure Python AST predicates operating on RDKit molecular graphs (zero neural weights), constrained to bounded syntax depth and verified against a strict anti-reward-hacking validation gate ($\Delta\mathrm{ROC\text{-}AUC} \ge +0.04$ pp on held-out validation splits). Across 50 zero-leakage generations, 326 proposals yielded 29 promoted rules and 297 vetoed proposals (validation ROC-AUC $0.698 \to 0.970$; heldout $0.6845 \to 0.9477$).
+
+ChemCensor evaluates every multi-step route across three cumulative physical tiers: \texttt{Solv-0} (topological stock closure to commercial building blocks), \texttt{Solv-1} (local reaction-centre validity, valence, and stoichiometry), and \texttt{Solv-2} (global nonlocal chemoselectivity across all spectator functional groups, protecting-group compatibility, and redox/acid--base tolerance).
+
+\end{document}
