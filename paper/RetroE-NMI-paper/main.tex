@@ -38,10 +38,24 @@
 
 \title{\Large\bfseries\sffamily Retrosynthetic planning through open-system electron-flow reasoning and co-evolving mechanistic critics}
 
-\author{
-  \normalsize\sffamily \replan{} Research Team\thanks{Correspondence: \texttt{retro-e-plan@example.org}}
+\author{%
+  \normalsize\sffamily
+  Yu Wang\textsuperscript{1},\enspace
+  Shenyao Peng\textsuperscript{1},\enspace
+  Liuzhenghao Lv\textsuperscript{1},\enspace
+  Hao Li\textsuperscript{1},\enspace
+  Jingjie Zhang\textsuperscript{2},\\[0.15em]
+  \normalsize\sffamily
+  Yuyang Liu\textsuperscript{1},\enspace
+  Yutian Liu\textsuperscript{1},\enspace
+  Li Yuan\textsuperscript{1}\enspace \&\enspace
+  Yonghong Tian\textsuperscript{1}\\[0.6em]
+  \small\sffamily\color{black!70}
+  \textsuperscript{1}Peking University, Beijing, China\\
+  \small\sffamily\color{black!70}
+  \textsuperscript{2}The Chinese University of Hong Kong, Hong Kong SAR, China%
 }
-\date{\small\sffamily Manuscript Draft --- Prepared for \textit{Nature Machine Intelligence}}
+\date{}
 
 \begin{document}
 
@@ -60,6 +74,20 @@
 \includegraphics[width=\textwidth]{figures/extended_fig_redqueen_v7.pdf}
 \caption{\textbf{Autonomous Red-Queen symbolic critic co-evolution and mechanistic rule discovery.} \textbf{a}, Executable symbolic critic AST topology distilled across 50 zero-leakage generations (29 promoted rules, 297 vetoed proposals). \textbf{b}, Fifty-generation verifier ROC-AUC evolution ($0.698\to 0.970$ validation; $0.6845\to 0.9477$ heldout, $+26.3$ pp) with domain-stratified heldout gains (biocatalysis $0.995$, \onee{} radical $0.991$, chiral $R/S$ $0.788$). \textbf{c}, Semantic clustering (TF-IDF + SVD) of 315 embedded rule proposals into four mechanistic themes (\onee{} spin parity, cyclization/TPSA, prochiral/$E/Z$ geometry, and explicit $R/S$ stereochemistry; 11 syntax-rejected proposals omitted from embedding). \textbf{d}, Heldout trigger coverage ($n=1,072$) versus leave-one-out validation causal impact ($\Delta\mathrm{AUC}$) separating promoted from vetoed rules. \textbf{e}, Anti-reward-hacking validation gate raincloud ($\Delta\mathrm{AUC}\ge +0.04$ pp; 29 promoted, median $+0.15$ pp vs.\ 286 gate-rejected, median $-0.14$ pp). \textbf{f}, Chronological timeline of all 326 proposals across generations 1--50 (29 promoted, 280 filtered, 17 harmful vetoes). \textbf{g}, Online co-evolution telemetry across all 55 waves (228 rounds across base \twoe{} and unified \onetwoe{} runs): pre-wave gradient norm versus post-wave $\Delta\mathrm{Solve}$. \textbf{h}, Online Darwinian critic pruning ($36\to 12$ active AST critics) and \onee{} radical / chiral $R/S$ solve trajectory across 128 unified rounds, marking the published co-evolved checkpoint.}
 \label{fig:ext_redqueen}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/extended_fig2_frontier_diagnostics.pdf}
+\caption{\textbf{External frontier granular diagnostics, fair-protocol audit, zero-Murcko generalization, and RL checkpoint dynamics ($n=1,228$).} \textbf{a}, Proportional bubble matrix of exact stereochemical solve across 14 models and 7 reaction sub-sources (radical C--H $n=580$, asymmetric $\mathrm{H}_2$ $n=241$, E2/S$_{\text{N}}$2 $n=35$, Rhea biocatalysis $n=136$, Rhea chiral $R/S$ $n=182$, HAT/BDE $n=50$, electrochemical C--H $n=4$). \textbf{b}, Paired slopegraph comparing truncated zero-shot (`v1`, 1,024/192 tokens) versus fair untruncated 3-shot (`v2`, 6,144/1,024 tokens) RDKit validity (dashed) and exact solve (solid) for thinking APIs and open-weight 8B models relative to Co-Evolved 8B (59.3\%). \textbf{c}, Strict zero-Murcko-scaffold out-of-distribution generalization ($n=147$) versus seen-Murcko performance ($n=1,081$; Co-Evolved 9.5\%, $14.0\times$ RetroChimera). \textbf{d}, Synchronized multi-domain RL gain relative to Pre-RL SFT ($\Delta$ pp) across checkpoints \texttt{SFT} through \texttt{r128}, peaking simultaneously at \texttt{r64} across novel OOD ($+2.5$ pp), biocatalysis ($+2.2$ pp), overall ($+1.1$ pp), and asymmetric $R/S$ ($+0.9$ pp). \textbf{e}, Predicted-versus-gold precursor Morgan ECFP4 Tanimoto similarity boxplots on valid outputs across 7 models (median 1.00 at 98\% validity for Co-Evolved 8B). \textbf{f}, Paired \texttt{r64} versus Pre-RL SFT rescue (24) and regression (10; exact McNemar $p=0.0243$) structural anatomy in Tanimoto--MW space with marginal boxplots. \textbf{g}, Nine-model exact stereochemical solve stratified across four nearest-neighbor training Tanimoto novelty bins ($<0.40$ to $0.80$--$1.00$).}
+\label{fig:ext_frontier}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/extended_fig3_fda_controls.pdf}
+\caption{\textbf{FDA-2329 debiased clinical controls, molecular confounder distributions, and WHO ATC therapeutic stratification.} \textbf{a}, Standardized unclipped descriptor boxplots (mean diamonds) comparing Solv-2 pass ($n=1,276$) and fail ($n=631$) FDA drugs ($1955$--$2024$, $n=1,907$), annotated with multivariate logistic regression aORs (Bertz complexity $\mathrm{aOR}=1.51, p=0.013$; 3D $\mathrm{Fsp}^3$ $\mathrm{aOR}=1.47, p<10^{-9}$; approval year $\mathrm{aOR}=0.95$, ns). \textbf{b}, Disjoint multi-FG Solv-2 failure rates ($n=11,766$, mutually exclusive SMARTS, heavy atoms $\ge 6$) across maximum intramolecular FG span stratified by 9 structural and electronic subsets ($\mathrm{MW}>500$, $\mathrm{MW}>400$, $\mathrm{Fsp}^3\ge 0.4$, $\ge 4$/3/2 FGs, protic FGs, $\mathrm{MW}\le 400$, all), alongside full reaction-level logit controls ($\mathrm{MW}$ $\mathrm{aOR}=1.30, p<10^{-9}$; topological distance $\mathrm{aOR}=1.00, p=0.92$ ns) and 3D Euclidean distance ($10.54$ vs.\ $8.96$~\AA, $p=0.0018$). \textbf{c}, Eight disjoint functional groups across short (1--3), medium (4--7), and long (8+ bonds) spans showing pronounced positive conflict increments for protic/electrophilic groups ($+6$ to $+10$ pp) versus flat profiles for amides, N-heterocycles, and aryl halides. \textbf{d}, Unclipped paired route-length boxplots comparing \replan{} and Pure RC across six strict clinical and commodity-stock cohorts (ATC-J, multi-step $\ge 2$, ATC-L, leaf-MW-controlled $n=2,081$, strict commodity $\mathrm{MW}\le 200$ $n=545$, and green waste-to-drug $n=1,168$; all Wilcoxon $p\le 0.0015$). \textbf{e}, Seven-decade trajectory ($1934$--$2024$, $n=2,015$) across five verification and sustainability metrics (Solv-0, Solv-1, Solv-2, $\mathrm{Bertz}\ge 800$ Solv-2, and Solv-0 green waste-to-drug). \textbf{f}, Diverging $6\times 6$ paired step-count transition matrix ($n=2,081$ MW-controlled; 160 \replan{}-shorter vs.\ 90 Pure RC-shorter, $1.78\times$, including pairs within the $6+$ bin). \textbf{g}, True 14 WHO ATC therapeutic classes ($n=1,796$, separating true Class~V $n=68$ from unassigned $n=533$) across five clinical and Solv-0 green metrics, highlighting oncology (L), anti-infectives (J), and hormones (H) as the steepest green-feasibility gap (17--28\%).}
+\label{fig:ext_fda_controls}
 \end{figure}
 
 \section*{Data Availability}
