@@ -21,6 +21,7 @@
 
 \captionsetup{font=small,labelfont=bf,labelsep=period}
 \renewcommand{\tablename}{Supplementary Table}
+\renewcommand{\figurename}{Supplementary Figure}
 \titleformat{\section}{\large\bfseries\sffamily}{\thesection}{0.8em}{}
 \titleformat{\subsection}{\normalsize\bfseries\sffamily}{\thesubsection}{0.6em}{}
 \setlength{\parskip}{3.5pt}
@@ -1226,5 +1227,236 @@ Dual-use / chemical safety & Exclusively public academic/patent/FDA corpora; man
 \end{tabular}
 }
 \end{table}
+
+
+\clearpage
+
+%==============================================================================
+\section*{Supplementary Figures}
+\addcontentsline{toc}{section}{Supplementary Figures}
+%==============================================================================
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/supp_fig1_r64_rescues.pdf}
+\caption{\textbf{Verified 2D chemical structure rescues comparing \texttt{Co-Evolved 8B (r64)} against \texttt{Pre-RL SFT 8B} on \texttt{heldout\_1228}.} Four representative reactions from the 24 paired RL rescues (exact two-sided McNemar $p=0.0243$): \textbf{a}, open-shell \onee{} Minisci radical C--H functionalization (\texttt{retroe\_chemselml:2893}), where \texttt{r64} recovers the exact 2-cyanopyridine regioisomer ($F_1=1.0$) while \texttt{Pre-RL SFT} hallucinates 4-cyanopyridine ($F_1=0.5$); \textbf{b}, asymmetric hydrogenation of a levetiracetam-type pyrrolidinone (\texttt{retroe\_aho:7579}), where \texttt{r64} predicts the exact prochiral $(Z)$-alkene geometry while \texttt{SFT} predicts the inverted $(E)$-isomer; \textbf{c}, polar \twoe{} $\mathrm{S_N2}$ fluorination (\texttt{retroe\_e2sn2\_polar:1078}), where \texttt{r64} enforces backside Walden inversion while \texttt{SFT} predicts unphysical stereoretention; and \textbf{d}, biocatalytic sesquiterpene synthase cyclization (\texttt{retroe\_rhea:30424}), where \texttt{r64} recovers farnesyl diphosphate (FPP) while \texttt{SFT} hallucinates an NADPH redox cofactor step.}
+\label{fig:supp_r64_rescues}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/supp_fig2_fda99_routes.pdf}
+\caption{\textbf{Neuro-symbolic AND--OR (\texttt{Exp~4}) 2D chemical routes on unsolved clinical \texttt{FDA-99} targets.} Teal-bordered frames highlight open-system LLM+JEPA mechanistic steps that unlock routes inaccessible to template-only search: \textbf{a}, \textbf{Buprenorphine} (\texttt{CHEMBL511142}, 8 rings, 7 chiral centres), where a single LLM+JEPA selective dienol $O$-methylation ($g_{\text{JEPA}}=0.919$) enables direct 5-step entry from commercial naltrexone (versus an 8-step route from morphine for \texttt{Pure RC+Retro*}); and \textbf{b}, \textbf{Fluocortolone} (\texttt{CHEMBL251634}, 9 chiral centres), an exclusive 6-step \replan{} rescue (0 routes for \texttt{Pure RC+Retro*}) closed by LLM+JEPA C17 $\alpha$-hydroxyketone acyl substitution ($g_{\text{JEPA}}=0.761$).}
+\label{fig:supp_fda99_routes}
+\end{figure}
+
+\clearpage
+
+% --- TABLE S27 ---
+\begin{table}[htbp]
+\centering
+\caption{\textbf{Electronic Forward CRN-JEPA pretraining convergence, bidirectional FlowER dev accuracy ($n=5,752$ cases / $7,454,592$ expanded moves / $0$ executor exceptions), and Schneider-50k frozen-representation linear probe ($n=7,924$ dev rows, 2,000-draw bootstrap 95\% CIs).}}
+\label{tab:si_jepa_val}
+\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+\multicolumn{7}{l}{\textit{Part A: FlowER Dev Bidirectional Elementary-Step Benchmark (\texttt{CRN-JEPA-pr18}, 8,480 steps, Val Action NLL $=0.0796$, Zero Collapse)}} \\
+Evaluation Direction & Cases ($n$) & Exact Top-1 & Exact Top-5 & Exact Top-10 & Exact Top-32 & Executor Top-1 Acc. \\
+\midrule
+Overall Bidirectional & 5,752 & \textbf{78.53\%} (79.87\% equiv.) & 96.71\% & 98.21\% & 99.39\% & \textbf{97.18\%} (5,590/5,752) \\
+Chemical Forward & 2,876 & 74.90\% & 96.07\% & 97.88\% & 99.58\% & 94.96\% \\
+Retrosynthetic Inverse & 2,876 & \textbf{82.16\%} (84.60\% equiv.) & 97.36\% & 98.54\% & 99.20\% & \textbf{99.41\%} \\
+\midrule
+\multicolumn{7}{l}{\textit{Part B: Schneider-50k Reaction-Class Frozen-Representation Linear Probe ($n=7,924$ dev rows; 2,000-resample bootstrap 95\% CIs)}} \\
+Label Fraction & Train Rows ($n$) & \multicolumn{2}{r}{Top-1 Accuracy [95\% CI]} & \multicolumn{3}{r}{Macro-F1 [95\% CI]} \\
+\midrule
+1\% labels & 322 & \multicolumn{2}{r}{\textbf{83.14\%} [82.32, 83.91]} & \multicolumn{3}{r}{68.89\% [66.55, 70.97]} \\
+5\% labels & 1,589 & \multicolumn{2}{r}{\textbf{91.85\%} [91.24, 92.44]} & \multicolumn{3}{r}{85.90\% [84.18, 87.36]} \\
+10\% labels & 3,175 & \multicolumn{2}{r}{\textbf{94.62\%} [94.12, 95.10]} & \multicolumn{3}{r}{90.40\% [88.91, 91.67]} \\
+100\% labels & 31,710 & \multicolumn{2}{r}{\textbf{97.80\%} [97.48, 98.11]} & \multicolumn{3}{r}{\textbf{96.87\%} [96.11, 97.53]} \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+% --- TABLE S28 ---
+\begin{table}[htbp]
+\centering
+\caption{\textbf{Multi-step planner runtime, wall-clock latency (s/mol), throughput, and vLLM call efficiency across 10 complete benchmarks, including the large-scale Clinical Phase~II/III ($N=7,582$) campaign.}}
+\label{tab:si_runtime}
+\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Benchmark Suite ($N$) & Budget & \replan{} Solved & RE Routes & RE vLLM Calls & RE Wall (s/mol) & Pure RC Solved & RC Wall (s/mol) \\
+\midrule
+\textbf{Clinical Phase II/III (7,582)} & $E=40$ & \textbf{7,221 (95.24\%)} & 83,580 & 300,674 (39.7/mol) & \textbf{6.15 s/mol} & 7,218 (95.20\%) & 6.28 s/mol \\
+FDA-2329 Standard (2,329) & $E=48$ & \textbf{2,230 (95.75\%)} & 25,060 & 92,775 (39.8/mol) & 7.23 s/mol & 2,227 (95.62\%) & 6.79 s/mol \\
+FDA-2329 Green-Waste (2,329) & $E=48$ & 1,200 (51.52\%) & 14,016 & 92,515 (39.7/mol) & 7.40 s/mol & 1,205 (51.74\%) & 7.40 s/mol \\
+FDA Hub-50 Shock (922) & $E=48$ & 909 (98.59\%) & 10,660 & 37,140 (40.3/mol) & \textbf{6.34 s/mol} & 911 (98.81\%) & 6.73 s/mol \\
+RetroBench-heldout300 (300) & $E=24$ & 300 (100.0\%) & 3,520 & 12,201 (40.7/mol) & 8.60 s/mol & --- & --- \\
+RetroBench-test150 (150) & $E=24$ & 150 (100.0\%) & 1,758 & 6,182 (41.2/mol) & 12.19 s/mol & --- & --- \\
+Exp~4 Deep RB-150 (150) & $E=140$ & 150 (100.0\%) & 2,280 & 69,080 (460.5/mol) & 22.79 s/mol & 150 (100.0\%) & 7.83 s/mol \\
+Exp~4 Deep FDA-99 (99) & $E=140$ & 29 (29.29\%) & 444 & 40,331 (407.4/mol) & 83.03 s/mol & 33 (33.33\%) & 36.80 s/mol \\
+URSA-drugs / expert (100 / 100) & $E=140$ & 100 / 100 & --- & 18,119 / 17,313 & 33.1 / 35.4 s/mol & 100 / 100 & --- \\
+PaRoutes / RetroCast / CbyD & $E=140$--$200$ & 100 / 159 / 123 & --- & --- & 27.8 / 21.0 / 61.4 & 100 / 159 / 120 & 8.4 / 7.9 / 16.3 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+% --- TABLE S29 ---
+\begin{table}[htbp]
+\centering
+\caption{\textbf{FDA-2329 deep mechanistic stratifications (chiral centres, spectator-FG distance shift, 10-FG incompatibility) and RetroBench 2026 Tanimoto OOD audit ($n=450$).}}
+\label{tab:si_fda_deep}
+\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\multicolumn{7}{l}{\textit{Part A: FDA-2329 Chiral-Centre Stratification ($N=2,329$; \replan{} vs.\ Pure RetroChimera+Retro*)}} \\
+Chiral Centres & $n$ & Solv-0 RE / RC & Solv-2 RE / RC & Mean Steps RE & Mean Steps RC & $\Delta$ Steps \\
+\midrule
+0 chiral centres & 940 & 99.6\% / 99.6\% & \textbf{76.49\%} / 76.28\% & 2.075 & 2.191 & $-0.116$ \\
+1 chiral centre & 522 & 99.0\% / 98.9\% & \textbf{77.20\%} / 76.63\% & 2.332 & 2.512 & $-0.180$ \\
+2 chiral centres & 245 & 97.6\% / 97.6\% & 64.90\% / 66.12\% & \textbf{3.144} & 3.543 & \textbf{$-0.399$} \\
+3 chiral centres & 128 & \textbf{91.41\%} / 89.84\% & \textbf{61.72\%} / 60.94\% & 3.034 & 3.270 & $-0.236$ \\
+4+ chiral centres & 494 & \textbf{83.20\%} / 83.00\% & \textbf{45.14\%} / 44.13\% & \textbf{3.012} & 3.285 & \textbf{$-0.273$} \\
+\midrule
+\multicolumn{7}{l}{\textit{Part B: Spectator-FG Short-Range (1--3 Bonds) vs.\ Long-Range (8+ Bonds) Nonlocal Failure ($n=10,084$ S1-passing rxns)}} \\
+Spectator FG & Short Fail (1--3 b) & Long Fail (8+ b) & Fold Shift & \multicolumn{3}{l}{10-FG Drug-Level Solv-2 Rates ($N=2,329$)} \\
+\midrule
+Carboxylic $-\mathrm{COOH}$ & 5.06\% & \textbf{19.28\%} & \textbf{3.81$\times$} & \multicolumn{3}{l}{Epoxide/Aziridine ($n=13$): 30.8\%; Acetal/Ketal ($136$): 52.9\%} \\
+Free $-\mathrm{OH}$ & 12.14\% & \textbf{25.44\%} & \textbf{2.10$\times$} & \multicolumn{3}{l}{Michael acceptor ($299$): 53.5\%; Sulfonamide ($211$): 58.8\%} \\
+Carbonyl $\mathrm{C=O}$ & 14.61\% & \textbf{23.38\%} & 1.60$\times$ & \multicolumn{3}{l}{Phenol/OH ($1,081$): 64.7\%; Aldehyde/Ketone ($1,432$): 67.6\%} \\
+Amine $-\mathrm{NH/NH_2}$ & 16.44\% & 21.26\% & 1.29$\times$ & \multicolumn{3}{l}{Ester/Amide ($1,315$): 68.4\%; Het-Ar Halide ($534$): 70.4\%} \\
+Aryl Halide / $N$-Het & 23.0\% / 22.0\% & 20.4\% / 19.6\% & 0.89$\times$ (flat) & \multicolumn{3}{l}{Carboxylic Acid ($369$): 71.3\%; Free Amine ($703$): 72.8\%} \\
+\midrule
+\multicolumn{7}{l}{\textit{Part C: RetroBench 2026 Nearest-Neighbour ECFP4 Tanimoto OOD Distribution ($n=450$)}} \\
+Split & $n$ & Median Tan. & Mean Tan. & Frac.\ $<0.40$ & Frac.\ $<0.50$ & Exact $1.0$ \\
+\midrule
+\texttt{heldout300} & 300 & 0.3947 & 0.4459 & \textbf{52.00\%} & \textbf{72.67\%} & 2.67\% \\
+\texttt{test150} & 150 & 0.4098 & 0.4701 & \textbf{49.33\%} & \textbf{69.33\%} & 4.67\% \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\clearpage
+
+% --- TABLE S30 (LONGTABLE: ALL 36 AUTOMECH-REWARD SELF-EVOLVED RULES) ---
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}rllrrrp{4.3cm}@{}}
+\caption{\textbf{Complete catalog of all 36 AutoMech-Reward self-evolved chemoselectivity rules (\texttt{CS24\_AUTO}--\texttt{CS59\_AUTO}) from \texttt{configs/chemoselectivity\_rules\_v1.json}.} Together with \texttt{CS01}--\texttt{CS23} (Supplementary Table~S24), these constitute the complete 59-rule zero-leakage chemoselectivity library.}
+\label{tab:si_automech36}\\
+\toprule
+\# & Rule ID & Mode & Pen. & Recall & Gold FP & Chemical Incompatibility Summary \\
+\midrule
+\endfirsthead
+\toprule
+\# & Rule ID & Mode & Pen. & Recall & Gold FP & Chemical Incompatibility Summary \\
+\midrule
+\endhead
+\midrule
+\multicolumn{7}{r}{\textit{Continued on next page}} \\
+\endfoot
+\bottomrule
+\endlastfoot
+1 & \texttt{CS24\_AUTO} & \texttt{surviving\_clash} & $-0.24$ & 9 & 0.50\% &  \\
+2 & \texttt{CS25\_AUTO} & \texttt{surviving\_clash} & $-0.26$ & 7 & 0.13\% &  \\
+3 & \texttt{CS26\_AUTO} & \texttt{surviving\_clash} & $-0.29$ & 7 & 0.63\% & Flags reactions where a primary or secondary aliphatic amine is proposed to survive a \\
+4 & \texttt{CS27\_AUTO} & \texttt{competing\_nucleophile} & $-0.24$ & 3 & 0.00\% & Catches failures where an intramolecular cyclization is proposed to form a medium/lar \\
+5 & \texttt{CS28\_AUTO\_V2} & \texttt{surviving\_clash} & $-0.28$ & 11 & 1.87\% & Prevents proposals where a reactive alkyl/aryl halide coexists with an unprotected al \\
+6 & \texttt{CS29\_AUTO} & \texttt{surviving\_clash} & $-0.28$ & 5 & 0.63\% & Surviving alkyl/aryl halide (Cl/Br/I) clashes with unprotected primary/secondary amin \\
+7 & \texttt{CS30\_AUTO} & \texttt{surviving\_clash} & $-0.30$ & 2 & 0.00\% & Surviving alpha-halo imine, alpha-halo amidine, or gem-halo-iminium species clashes w \\
+8 & \texttt{CS31\_CS28\_AUTO\_V2} & \texttt{surviving\_clash} & $-0.24$ & 2 & 0.00\% & Catches the dehydration of beta-hydroxy carbonyls (aldol adducts) or alpha-hydroxy im \\
+9 & \texttt{CS32\_CS27\_AUTO} & \texttt{competing\_nucleophile} & $-0.26$ & 2 & 1.75\% & Flags reactions where an alkyl halide (primary/secondary) is intended to react with a \\
+10 & \texttt{CS36\_AMINO\_ALCOHOL\_INTRAMOL\_CYCLIZATION} & \texttt{surviving\_clash} & $-0.25$ & 2 & 0.37\% & Flags proposals where a molecule contains both a primary/secondary amine and a hydrox \\
+11 & \texttt{CS34\_AUTO} & \texttt{surviving\_clash} & $-0.28$ & 7 & 0.25\% &  \\
+12 & \texttt{CS35\_AUTO} & \texttt{surviving\_clash} & $-0.24$ & 4 & 0.25\% &  \\
+13 & \texttt{CS39\_OXIME\_ETHER\_ALKYL\_HALIDE\_INSTABILITY} & \texttt{surviving\_clash} & $-0.26$ & 4 & 0.25\% &  \\
+14 & \texttt{CS38\_HALOHYDRIN\_CYCLIZATION\_V2} & \texttt{surviving\_clash} & $-0.28$ & 2 & 0.37\% & Strictly flags intramolecular SN2 cyclization of halohydrins to epoxides/ethers. Requ \\
+15 & \texttt{CS38\_CS39\_OXIME\_ETHER\_ALK} & \texttt{surviving\_clash} & $-0.25$ & 4 & 0.00\% & Catches Reactions 13, 15, 16, 18, 32. The model proposes alkylation or substitution i \\
+16 & \texttt{CS34\_HALOHYDRIN\_LACTOL\_CYCLIZATION} & \texttt{surviving\_clash} & $-0.28$ & 2 & 0.50\% & Catches proposals where a molecule contains both a halohydrin motif (halogen and hydr \\
+17 & \texttt{CS40\_AUTO} & \texttt{surviving\_clash} & $-0.28$ & 6 & 1.50\% & Refined rule to penalize the survival of a beta-halo alcohol motif where the halogen  \\
+18 & \texttt{CS41\_AUTO} & \texttt{competing\_nucleophile} & $-0.24$ & 2 & 0.50\% &  \\
+19 & \texttt{CS43\_HALOHYDRIN\_LACTOL\_CYCLIZATION} & \texttt{surviving\_clash} & $-0.26$ & 2 & 0.50\% &  \\
+20 & \texttt{CS44\_IMIDATE\_OXIME\_ALKYL\_HALIDE\_INSTABILITY} & \texttt{surviving\_clash} & $-0.29$ & 4 & 1.63\% &  \\
+21 & \texttt{CS44\_AUTO} & \texttt{surviving\_clash} & $-0.26$ & 3 & 1.63\% & Catches Reactions 7, 8, 9, 21, 24, 30 where the model proposes dehydration or substit \\
+22 & \texttt{CS45\_AUTO} & \texttt{surviving\_clash} & $-0.25$ & 4 & 1.63\% & Addresses Reactions 13, 15, 17, 18, 31 where the model attempts to alkylate an oxime  \\
+23 & \texttt{CS46\_AUTO} & \texttt{surviving\_clash} & $-0.28$ & 6 & 0.00\% & Refined rule to detect intramolecular cyclization risks between specific activated el \\
+24 & \texttt{CS47\_AUTO} & \texttt{surviving\_clash} & $-0.29$ & 4 & 1.25\% &  \\
+25 & \texttt{CS48\_AUTO} & \texttt{competing\_nucleophile} & $-0.24$ & 2 & 0.13\% &  \\
+26 & \texttt{CS49\_AUTO} & \texttt{surviving\_clash} & $-0.25$ & 4 & 1.63\% & Targets the instability of O-alkylated oximes or imidates when an alkyl halide is pre \\
+27 & \texttt{CS50\_AUTO} & \texttt{surviving\_clash} & $-0.25$ & 2 & 0.25\% & Targets geminal dihalides (especially gem-dichlorides or chloro-fluorides) adjacent t \\
+28 & \texttt{CS51\_AUTO} & \texttt{surviving\_clash} & $-0.29$ & 4 & 1.00\% & Flags substrates containing an amidine (or guanidine) and a proximal ketone/aldehyde  \\
+29 & \texttt{CS52\_AUTO} & \texttt{surviving\_clash} & $-0.29$ & 4 & 0.25\% & Addresses Reactions 13, 14, 18, 21, 22, 23, 26. The model proposes reactions on subst \\
+30 & \texttt{CS54\_HALOHYDRIN\_BASE\_CYCLIZATION\_V2} & \texttt{surviving\_clash} & $-0.26$ & 3 & 2.00\% & Refined rule to catch intramolecular epoxide/ether formation from halohydrins under b \\
+31 & \texttt{CS54\_AUTO} & \texttt{surviving\_clash} & $-0.27$ & 2 & 0.00\% & CS55\_AMIDINE\_OXIME\_HALIDE\_INSTABILITY \\
+32 & \texttt{CS57\_AMIDINE\_OXIME\_INTRAMOL\_CYCLIZATION} & \texttt{surviving\_clash} & $-0.29$ & 3 & 0.25\% & Flags substrates containing an amidine, oxime, or hydrazone functionality in proximit \\
+33 & \texttt{CS61\_UNSTABLE\_ALPHA\_HALO\_IMINE\_ENAMINE} & \texttt{surviving\_clash} & $-0.22$ & 2 & 0.00\% & Flags structures containing an alpha-halo imine or enamine motif (C=C(N)-C-X or C=N-C \\
+34 & \texttt{CS64\_HALOHYDRIN\_HETEROCYCLE\_CYCLIZATION\_V3} & \texttt{surviving\_clash} & $-0.29$ & 3 & 0.00\% & Catches Reactions 7, 8, 9, 15, 17, 19. The model proposes dehydration or simple subst \\
+35 & \texttt{CS67\_AMIDINE\_OXIME\_INTRAMOL\_CYCLIZATION\_V2} & \texttt{surviving\_clash} & $-0.29$ & 4 & 0.25\% & Addresses failures where substrates containing both an alkyl/vinyl halide and an amid \\
+36 & \texttt{CS59\_AUTO} & \texttt{surviving\_clash} & $-0.27$ & 2 & 0.50\% &  \\
+\end{longtable}
+\setlength{\tabcolsep}{6pt}
+\normalsize
+
+\clearpage
+
+% --- TABLE S31 (LONGTABLE: ALL 30 PRE-REGISTERED TIER-3 BLINDED SURVEY DRUGS) ---
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}lllrrrrr@{}}
+\caption{\textbf{Complete pre-registered Tier-3 blinded organic chemist survey manifest (\texttt{Q01}--\texttt{Q30}; \texttt{survey\_manifest\_PUBLIC.json}).} Blinded 3-block BIBD across the top-30 unique-Murcko-scaffold FDA drugs ranked strictly by structural complexity (zero conditioning on model or ChemCensor outcomes).}
+\label{tab:si_tier3_30}\\
+\toprule
+Case ID & BIBD Block & Molecular Formula & MW (Da) & BertzCT & Chiral & Rings & Route A vs.\ B Steps \\
+\midrule
+\endfirsthead
+\toprule
+Case ID & BIBD Block & Molecular Formula & MW (Da) & BertzCT & Chiral & Rings & Route A vs.\ B Steps \\
+\midrule
+\endhead
+\midrule
+\multicolumn{8}{r}{\textit{Continued on next page}} \\
+\endfoot
+\bottomrule
+\endlastfoot
+\texttt{Q01} & Block 1 & \texttt{C53H83NO14} & 958.2 & 1809.1 & 15 & 4 & 4 vs.\ 5 \\
+\texttt{Q02} & Block 1 & \texttt{C49H54F2N8O6} & 889.0 & 2742.5 & 6 & 10 & 8 vs.\ 5 \\
+\texttt{Q03} & Block 1 & \texttt{C45H57NO14} & 835.9 & 2011.6 & 11 & 6 & 4 vs.\ 3 \\
+\texttt{Q04} & Block 1 & \texttt{C32H32O13S} & 656.7 & 1601.1 & 10 & 8 & 4 vs.\ 5 \\
+\texttt{Q05} & Block 1 & \texttt{C29H32O13} & 588.6 & 1352.5 & 10 & 7 & 5 vs.\ 4 \\
+\texttt{Q06} & Block 1 & \texttt{C28H45NO5S} & 507.7 & 851.2 & 11 & 4 & 6 vs.\ 5 \\
+\texttt{Q07} & Block 1 & \texttt{C50H67N7O8} & 894.1 & 2045.0 & 6 & 6 & 5 vs.\ 8 \\
+\texttt{Q08} & Block 1 & \texttt{C31H47O6-} & 515.7 & 993.7 & 10 & 4 & 5 vs.\ 4 \\
+\texttt{Q09} & Block 1 & \texttt{C38H50N6O5} & 670.9 & 1625.6 & 6 & 5 & 4 vs.\ 6 \\
+\texttt{Q10} & Block 1 & \texttt{C24H31FO6} & 434.5 & 894.5 & 9 & 4 & 3 vs.\ 3 \\
+\texttt{Q11} & Block 2 & \texttt{C33H44F2N2O3} & 554.7 & 1299.3 & 7 & 5 & 3 vs.\ 3 \\
+\texttt{Q12} & Block 2 & \texttt{C36H53N7O6} & 679.9 & 1387.6 & 6 & 5 & 4 vs.\ 6 \\
+\texttt{Q13} & Block 2 & \texttt{C26H25F3N6O5} & 558.5 & 1614.6 & 5 & 5 & 4 vs.\ 6 \\
+\texttt{Q14} & Block 2 & \texttt{C26H27FN10} & 498.6 & 1530.2 & 1 & 6 & 8 vs.\ 8 \\
+\texttt{Q15} & Block 2 & \texttt{C29H41F2N5O} & 513.7 & 1047.5 & 4 & 5 & 4 vs.\ 4 \\
+\texttt{Q16} & Block 2 & \texttt{C23H30Cl2NO6P-2} & 518.4 & 920.2 & 5 & 4 & 4 vs.\ 5 \\
+\texttt{Q17} & Block 2 & \texttt{C25H36N3O9PS} & 585.6 & 1217.1 & 3 & 3 & 6 vs.\ 7 \\
+\texttt{Q18} & Block 2 & \texttt{C23H36N6O5S} & 508.6 & 1062.5 & 4 & 3 & 5 vs.\ 5 \\
+\texttt{Q19} & Block 2 & \texttt{C23H26N5O7S-} & 516.6 & 1127.1 & 4 & 4 & 3 vs.\ 3 \\
+\texttt{Q20} & Block 2 & \texttt{C17H17N7O8S4} & 575.6 & 1225.2 & 2 & 4 & 6 vs.\ 7 \\
+\texttt{Q21} & Block 3 & \texttt{C32H35N5O5} & 569.7 & 1591.8 & 2 & 4 & 4 vs.\ 4 \\
+\texttt{Q22} & Block 3 & \texttt{C28H31NO2} & 413.6 & 993.3 & 2 & 5 & 5 vs.\ 5 \\
+\texttt{Q23} & Block 3 & \texttt{C25H30N3O8+} & 500.5 & 1078.0 & 3 & 3 & 5 vs.\ 5 \\
+\texttt{Q24} & Block 3 & \texttt{C24H30ClN7O4S} & 548.1 & 1186.3 & 3 & 4 & 3 vs.\ 3 \\
+\texttt{Q25} & Block 3 & \texttt{C23H24N4O3} & 404.5 & 1084.3 & 1 & 4 & 7 vs.\ 7 \\
+\texttt{Q26} & Block 3 & \texttt{C19H14F2N6O} & 380.4 & 1263.9 & 2 & 5 & 3 vs.\ 7 \\
+\texttt{Q27} & Block 3 & \texttt{C22H14F3N2O7S-} & 507.4 & 1592.9 & 0 & 4 & 8 vs.\ 6 \\
+\texttt{Q28} & Block 3 & \texttt{C27H28ClFN2OS} & 483.1 & 1211.6 & 1 & 4 & 6 vs.\ 6 \\
+\texttt{Q29} & Block 3 & \texttt{C20H21N7O6S2} & 519.6 & 1216.1 & 2 & 4 & 4 vs.\ 4 \\
+\texttt{Q30} & Block 3 & \texttt{C22H21N6O7S2-} & 545.6 & 1323.8 & 2 & 4 & 3 vs.\ 3 \\
+\end{longtable}
+\setlength{\tabcolsep}{6pt}
+\normalsize
 
 \end{document}
